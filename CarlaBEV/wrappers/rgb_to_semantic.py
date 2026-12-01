@@ -156,14 +156,20 @@ def rgb_to_semantic_mask(rgb_image, mode="6-class"):
 def flatten_stacked_frames(obs: np.ndarray) -> np.ndarray:
     stacked = np.asarray(obs, dtype=np.float32)
     if stacked.ndim != 4:
-        raise ValueError(f"Expected stacked observation with shape (frames, channels, H, W), got {stacked.shape}")
+        raise ValueError(
+            f"Expected stacked observation with shape (frames, channels, H, W), got {stacked.shape}"
+        )
     return stacked.reshape(-1, *stacked.shape[2:])
 
 
-def fuse_vehicle_temporal_channels(obs: np.ndarray, mode: str, history_frames: int = 3) -> np.ndarray:
+def fuse_vehicle_temporal_channels(
+    obs: np.ndarray, mode: str, history_frames: int = 3
+) -> np.ndarray:
     stacked = np.asarray(obs, dtype=np.float32)
     if stacked.ndim != 4:
-        raise ValueError(f"Expected stacked observation with shape (frames, channels, H, W), got {stacked.shape}")
+        raise ValueError(
+            f"Expected stacked observation with shape (frames, channels, H, W), got {stacked.shape}"
+        )
     if stacked.shape[0] < history_frames:
         raise ValueError(
             f"Vehicle temporal fusion requires at least {history_frames} stacked frames, got {stacked.shape[0]}"
@@ -175,7 +181,9 @@ def fuse_vehicle_temporal_channels(obs: np.ndarray, mode: str, history_frames: i
 
     static_without_vehicle = np.delete(current, vehicle_idx, axis=0)
     vehicle_history = history[::-1, vehicle_idx, :, :]
-    return np.concatenate([static_without_vehicle, vehicle_history], axis=0).astype(np.float32)
+    return np.concatenate([static_without_vehicle, vehicle_history], axis=0).astype(
+        np.float32
+    )
 
 
 def fuse_weighted_vehicle_history(
@@ -185,7 +193,9 @@ def fuse_weighted_vehicle_history(
 ) -> np.ndarray:
     stacked = np.asarray(obs, dtype=np.float32)
     if stacked.ndim != 4:
-        raise ValueError(f"Expected stacked observation with shape (frames, channels, H, W), got {stacked.shape}")
+        raise ValueError(
+            f"Expected stacked observation with shape (frames, channels, H, W), got {stacked.shape}"
+        )
     history_frames = len(weights)
     if stacked.shape[0] < history_frames:
         raise ValueError(
@@ -201,7 +211,9 @@ def fuse_weighted_vehicle_history(
     for frame, weight in zip(history, weights, strict=True):
         weighted_vehicle += weight * frame[vehicle_idx]
     weighted_vehicle = np.clip(weighted_vehicle, 0.0, 1.0)
-    return np.concatenate([static_without_vehicle, weighted_vehicle[None, ...]], axis=0).astype(np.float32)
+    return np.concatenate(
+        [static_without_vehicle, weighted_vehicle[None, ...]], axis=0
+    ).astype(np.float32)
 
 
 def stacked_semantic_channel_labels(mode: str, num_frames: int) -> tuple[str, ...]:
@@ -214,7 +226,9 @@ def stacked_semantic_channel_labels(mode: str, num_frames: int) -> tuple[str, ..
     return tuple(labels)
 
 
-def vehicle_temporal_channel_labels(mode: str, history_frames: int = 3) -> tuple[str, ...]:
+def vehicle_temporal_channel_labels(
+    mode: str, history_frames: int = 3
+) -> tuple[str, ...]:
     channels = list(semantic_mask_channels(mode))
     channels.remove("vehicle")
     labels = list(channels)
@@ -229,6 +243,7 @@ def weighted_vehicle_history_channel_labels(mode: str) -> tuple[str, ...]:
     channels.remove("vehicle")
     channels.append("vehicle_history_weighted")
     return tuple(channels)
+
 
 class SemanticMaskWrapper(gym.ObservationWrapper):
     """
@@ -268,6 +283,7 @@ class FlattenStackedFrames(gym.ObservationWrapper):
     """
     Merge frame and channel dimensions: (num_frames, num_channels, H, W) → (num_frames * num_channels, H, W)
     """
+
     def __init__(self, env):
         super().__init__(env)
         obs_shape = env.observation_space.shape  # e.g. (4, 6, 96, 96)
@@ -310,7 +326,9 @@ class VehicleTemporalFusionWrapper(gym.ObservationWrapper):
         )
 
     def observation(self, obs):
-        return fuse_vehicle_temporal_channels(obs, mode=self.mode, history_frames=self.history_frames)
+        return fuse_vehicle_temporal_channels(
+            obs, mode=self.mode, history_frames=self.history_frames
+        )
 
 
 class WeightedVehicleHistoryWrapper(gym.ObservationWrapper):
@@ -319,7 +337,12 @@ class WeightedVehicleHistoryWrapper(gym.ObservationWrapper):
     Output: current static channels without vehicle + weighted vehicle history.
     """
 
-    def __init__(self, env, mode="6-class", weights: tuple[float, float, float] = (1.0, 0.5, 0.25)):
+    def __init__(
+        self,
+        env,
+        mode="6-class",
+        weights: tuple[float, float, float] = (1.0, 0.5, 0.25),
+    ):
         super().__init__(env)
         self.mode = mode
         self.weights = weights

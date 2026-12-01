@@ -1,11 +1,12 @@
-import pygame 
+import pygame
 
 from CarlaBEV.src.gui.settings import Settings as cfg
+
 
 class TextBox:
     def __init__(self, rect, font, text=""):
         self.rect = pygame.Rect(rect)
-        self.color = cfg.white 
+        self.color = cfg.white
         self.text = text
         self.font = font
         self.active = False
@@ -48,4 +49,10 @@ class TextBox:
         border = self.active_border_color if self.active else self.border_color
         pygame.draw.rect(screen, border, self.rect, 2, border_radius=12)
         txt_surface = self.font.render(self.text, True, self.text_color)
-        screen.blit(txt_surface, (self.rect.x + 12, self.rect.y + (self.rect.height - txt_surface.get_height()) // 2))
+        screen.blit(
+            txt_surface,
+            (
+                self.rect.x + 12,
+                self.rect.y + (self.rect.height - txt_surface.get_height()) // 2,
+            ),
+        )

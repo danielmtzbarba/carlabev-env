@@ -2,7 +2,7 @@
 
 This page describes the current time and unit contracts. Configuration defaults
 are listed in the [configuration reference](config_reference.md); the original
-finding-by-finding audit is retained in [history](history/simulation_clock_audit.md).
+finding-by-finding audit is retained in [history](https://github.com/danielmtzbarba/carlabev-env/blob/main/CarlaBEV/docs/history/simulation_clock_audit.md).
 
 ## Physics and control time
 

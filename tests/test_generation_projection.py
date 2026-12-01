@@ -26,7 +26,7 @@ def legacy_project_point_to_route(metric, point, route_points):
         seg_len = np.linalg.norm(seg)
         if seg_len <= 1e-9:
             continue
-        t = float(np.clip(np.dot(point - start, seg) / (seg_len ** 2), 0.0, 1.0))
+        t = float(np.clip(np.dot(point - start, seg) / (seg_len**2), 0.0, 1.0))
         proj = start + (t * seg)
         dist_surface = float(np.linalg.norm(point - proj))
         tangent = seg / seg_len
@@ -51,7 +51,9 @@ def _assert_bitwise_equal(test, a, b, label):
     for key in ("dist_surface", "dist_m", "progress_surface", "progress_m"):
         test.assertEqual(float(a[key]), float(b[key]), f"{label}: {key}")
     for key in ("tangent", "projection"):
-        test.assertTrue(np.array_equal(np.asarray(a[key]), np.asarray(b[key])), f"{label}: {key}")
+        test.assertTrue(
+            np.array_equal(np.asarray(a[key]), np.asarray(b[key])), f"{label}: {key}"
+        )
 
 
 class BatchProjectionBitIdentityTests(unittest.TestCase):
@@ -61,7 +63,9 @@ class BatchProjectionBitIdentityTests(unittest.TestCase):
         cls.metric = DEFAULT_UNIT_CONTRACT.metric
         cls.planner = cls.gen.planners.get("vehicle-canonical")
         cls.node_ids = list(cls.planner.nodes.get("vehicle", []))
-        cls.node_pos = np.asarray([cls.planner.get_node_pos_surface(n) for n in cls.node_ids], dtype=float)
+        cls.node_pos = np.asarray(
+            [cls.planner.get_node_pos_surface(n) for n in cls.node_ids], dtype=float
+        )
 
     def _routes(self, count, rng):
         """Real graph routes (inexact 2^-19 coordinates) plus synthetic degenerate ones."""
@@ -70,13 +74,28 @@ class BatchProjectionBitIdentityTests(unittest.TestCase):
         routes = []
         for _ in range(count):
             _, path, _, _ = find_route_in_range(
-                self.gen.planners.all, "agent", "vehicle", 30, 120, rng=rng,
-                planner_key="vehicle-canonical", node_cls="vehicle", turn_metric_mode="semantic",
+                self.gen.planners.all,
+                "agent",
+                "vehicle",
+                30,
+                120,
+                rng=rng,
+                planner_key="vehicle-canonical",
+                node_cls="vehicle",
+                turn_metric_mode="semantic",
             )
             if path is not None and len(path[0]) > 1:
-                routes.append(np.column_stack((np.asarray(path[0], float), np.asarray(path[1], float))))
+                routes.append(
+                    np.column_stack(
+                        (np.asarray(path[0], float), np.asarray(path[1], float))
+                    )
+                )
         # Degenerate: repeated vertex (zero-length segment) and a point exactly on a vertex.
-        routes.append(np.array([[10.0, 10.0], [20.0, 10.0], [20.0, 10.0], [20.0, 30.0], [40.0, 30.5]]))
+        routes.append(
+            np.array(
+                [[10.0, 10.0], [20.0, 10.0], [20.0, 10.0], [20.0, 30.0], [40.0, 30.5]]
+            )
+        )
         return routes
 
     def test_graph_nodes_project_identically(self):
@@ -87,8 +106,18 @@ class BatchProjectionBitIdentityTests(unittest.TestCase):
             batch = self.gen._project_points_to_route(self.node_pos, route)
             self.assertEqual(len(batch), len(self.node_pos))
             for node, got in zip(self.node_pos, batch):
-                _assert_bitwise_equal(self, got, legacy_project_point_to_route(self.metric, node, route), f"node {node}")
-                _assert_bitwise_equal(self, got, self.gen._project_point_to_route(node, route), f"ref {node}")
+                _assert_bitwise_equal(
+                    self,
+                    got,
+                    legacy_project_point_to_route(self.metric, node, route),
+                    f"node {node}",
+                )
+                _assert_bitwise_equal(
+                    self,
+                    got,
+                    self.gen._project_point_to_route(node, route),
+                    f"ref {node}",
+                )
 
     def test_random_inexact_points_project_identically(self):
         import random
@@ -102,7 +131,12 @@ class BatchProjectionBitIdentityTests(unittest.TestCase):
             points = np.vstack([points, route, (route[:-1] + route[1:]) / 2.0])
             batch = self.gen._project_points_to_route(points, route)
             for point, got in zip(points, batch):
-                _assert_bitwise_equal(self, got, legacy_project_point_to_route(self.metric, point, route), f"pt {point}")
+                _assert_bitwise_equal(
+                    self,
+                    got,
+                    legacy_project_point_to_route(self.metric, point, route),
+                    f"pt {point}",
+                )
 
     def test_candidate_summary_and_role_decisions_match_the_legacy_path(self):
         """Role decisions must be identical to the exhaustive legacy projection.
@@ -124,7 +158,8 @@ class BatchProjectionBitIdentityTests(unittest.TestCase):
                 summary = self.gen._summarize_candidate_route(ego, candidate)
                 original = self.gen._project_points_to_route
                 self.gen._project_points_to_route = lambda pts, rp, skip=None: [
-                    legacy_project_point_to_route(self.metric, p, rp) for p in np.asarray(pts, float)
+                    legacy_project_point_to_route(self.metric, p, rp)
+                    for p in np.asarray(pts, float)
                 ]
                 try:
                     legacy_summary = self.gen._summarize_candidate_route(ego, candidate)
@@ -139,13 +174,29 @@ class BatchProjectionBitIdentityTests(unittest.TestCase):
                     for role in ("lead", "rear", "cross_path", "opposite_lane")
                 }
                 self.assertEqual(decisions, legacy_decisions)
-                for key in ("lead_progress_m", "opposite_progress_m", "cross_progress_m", "rear_longitudinal_m", "start_dot"):
+                for key in (
+                    "lead_progress_m",
+                    "opposite_progress_m",
+                    "cross_progress_m",
+                    "rear_longitudinal_m",
+                    "start_dot",
+                ):
                     self.assertEqual(summary[key], legacy_summary[key], key)
-                if legacy_summary["min_dist_m"] is not None and legacy_summary["min_dist_m"] <= cutoff:
-                    self.assertEqual(summary["min_dist_m"], legacy_summary["min_dist_m"])
-                    self.assertEqual(summary["min_dist_progress_m"], legacy_summary["min_dist_progress_m"])
+                if (
+                    legacy_summary["min_dist_m"] is not None
+                    and legacy_summary["min_dist_m"] <= cutoff
+                ):
+                    self.assertEqual(
+                        summary["min_dist_m"], legacy_summary["min_dist_m"]
+                    )
+                    self.assertEqual(
+                        summary["min_dist_progress_m"],
+                        legacy_summary["min_dist_progress_m"],
+                    )
                 else:
-                    self.assertTrue(summary["min_dist_m"] is None or summary["min_dist_m"] > 6.0)
+                    self.assertTrue(
+                        summary["min_dist_m"] is None or summary["min_dist_m"] > 6.0
+                    )
                 compared += 1
         self.assertGreater(compared, 20)
 
@@ -164,7 +215,9 @@ class BatchProjectionBitIdentityTests(unittest.TestCase):
             for point, is_far in zip(points, far):
                 exact = legacy_project_point_to_route(self.metric, point, route)
                 if is_far:
-                    self.assertGreater(exact["dist_m"], 10.0 + 1e-9)  # widest role threshold
+                    self.assertGreater(
+                        exact["dist_m"], 10.0 + 1e-9
+                    )  # widest role threshold
                     self.assertGreater(exact["dist_m"], cutoff_m - 1e-6)
                     checked += 1
         self.assertGreater(checked, 100)
@@ -179,12 +232,18 @@ class BatchProjectionBitIdentityTests(unittest.TestCase):
         self.assertEqual(len(self.gen._scene_projection_cache), 1)
         self.gen._candidate_node_ids_for_role(self.planner, ego, "rear")
         self.gen._candidate_node_ids_for_role(self.planner, ego, "opposite_lane")
-        self.assertEqual(len(self.gen._scene_projection_cache), 1)  # vehicle nodes projected once
+        self.assertEqual(
+            len(self.gen._scene_projection_cache), 1
+        )  # vehicle nodes projected once
         self.gen._candidate_node_ids_for_role(self.planner, ego, "cross_path")
-        self.assertEqual(len(self.gen._scene_projection_cache), 2)  # + intersection nodes
+        self.assertEqual(
+            len(self.gen._scene_projection_cache), 2
+        )  # + intersection nodes
         # Same answer with a cold cache.
         self.gen._scene_projection_cache = {}
-        self.assertEqual(lead, self.gen._candidate_node_ids_for_role(self.planner, ego, "lead"))
+        self.assertEqual(
+            lead, self.gen._candidate_node_ids_for_role(self.planner, ego, "lead")
+        )
 
 
 if __name__ == "__main__":

@@ -158,7 +158,9 @@ def find_route_in_range(
         actor: with updated route assigned via actor.set_route_wp(...)
         (rx, ry): list of float BEV coords of the route
     """
-    planner_id = planner_key or ("pedestrian" if actor_type == "pedestrian" else f"vehicle-{lane}")
+    planner_id = planner_key or (
+        "pedestrian" if actor_type == "pedestrian" else f"vehicle-{lane}"
+    )
     lane_planner = planner[planner_id]
     sampled_node_cls = node_cls or lane
 
@@ -177,8 +179,12 @@ def find_route_in_range(
             start_node = get_random_node(planner, actor_type, lane, rng=rng)
             end_node = get_random_node(planner, actor_type, lane, rng=rng)
         else:
-            start_node = get_random_node_from_planner(lane_planner, sampled_node_cls, rng=rng)
-            end_node = get_random_node_from_planner(lane_planner, sampled_node_cls, rng=rng)
+            start_node = get_random_node_from_planner(
+                lane_planner, sampled_node_cls, rng=rng
+            )
+            end_node = get_random_node_from_planner(
+                lane_planner, sampled_node_cls, rng=rng
+            )
 
         # Skip if identical nodes
         if start_node.id == end_node.id:
@@ -213,7 +219,9 @@ def find_route_in_range(
             if use_semantic_turn_metrics:
                 route_metrics = lane_planner.compute_path_route_metrics(raw_path)
             else:
-                route_metrics = compute_route_profile_metrics(rx, ry, metric=lane_planner.metric)
+                route_metrics = compute_route_profile_metrics(
+                    rx, ry, metric=lane_planner.metric
+                )
             if not matches_route_profile(
                 route_metrics,
                 route_profile=route_profile,
@@ -223,7 +231,11 @@ def find_route_in_range(
             ):
                 continue
             # Assign route to actor
-            actor = Vehicle(start_node=start_node, end_node=end_node, map_size=lane_planner.metric.surface_size)
+            actor = Vehicle(
+                start_node=start_node,
+                end_node=end_node,
+                map_size=lane_planner.metric.surface_size,
+            )
             return actor, (rx, ry), total_dist_meters, route_metrics
 
     # Fallback: no route within range
@@ -272,13 +284,21 @@ def scripted_route_length_m(
     speed_mps = max(0.0, float(speed_mps))
     length_m = speed_mps * float(horizon_s)
     if brake_delay_s is not None and brake_decel_mps2:
-        brake_m = speed_mps * max(0.0, float(brake_delay_s)) + speed_mps**2 / (2.0 * abs(float(brake_decel_mps2)))
+        brake_m = speed_mps * max(0.0, float(brake_delay_s)) + speed_mps**2 / (
+            2.0 * abs(float(brake_decel_mps2))
+        )
         length_m = max(length_m, brake_m)
     return length_m + float(margin_m)
 
 
 def straight_route_surface(
-    x_surface, y_start_surface, *, length_m: float, step_m: float, direction: int, metric=None
+    x_surface,
+    y_start_surface,
+    *,
+    length_m: float,
+    step_m: float,
+    direction: int,
+    metric=None,
 ):
     """Axis-aligned straight route in surface px along +/-y.
 
@@ -288,7 +308,9 @@ def straight_route_surface(
     """
     metric = metric if metric is not None else DEFAULT_METRIC_FRAME
     step_px = max(1.0, metric.distance_meters_to_surface(step_m))
-    num_points = max(2, int(np.ceil(metric.distance_meters_to_surface(length_m) / step_px)) + 1)
+    num_points = max(
+        2, int(np.ceil(metric.distance_meters_to_surface(length_m) / step_px)) + 1
+    )
     rx = [float(x_surface)] * num_points
     ry = [float(y_start_surface) + direction * i * step_px for i in range(num_points)]
     return rx, ry

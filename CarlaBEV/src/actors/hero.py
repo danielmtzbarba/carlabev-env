@@ -39,10 +39,18 @@ class BaseAgent(Controller):
         ego = units.ego
         # ``dt`` defaults to the contract's clock; an explicit value overrides it.
         dt = units.time.physics_dt_s if dt is None else float(dt)
-        Controller.__init__(self, target_speed=target_speed, L=ego.wheelbase_m, dt=dt, metric=units.metric)
+        Controller.__init__(
+            self,
+            target_speed=target_speed,
+            L=ego.wheelbase_m,
+            dt=dt,
+            metric=units.metric,
+        )
         self.units = units
         self.window_size = int(window_size)
-        self.color = color if color is not None else semantic_color_tuple(SemanticClass.EGO)
+        self.color = (
+            color if color is not None else semantic_color_tuple(SemanticClass.EGO)
+        )
         # Footprint is defined in meters by the unit contract and derived to px.
         self.footprint = units.footprints.ego
         self.length_m = self.footprint.length_m
@@ -99,7 +107,7 @@ class BaseAgent(Controller):
             drivable_mask=self.drivable_mask,
             spawn_offset_m=spawn_jitter_m,
         )
-        
+
         # Initial control step to set target_idx
         _, self.target_idx = self.stanley_control()
 
@@ -162,7 +170,7 @@ class BaseAgent(Controller):
     @property
     def speed_mps(self) -> float:
         return float(self.v_mps)
-    
+
     def steering(self, steer_action):
         """Map normalized steering actions to a meaningful wheel angle."""
         speed_mps = abs(self.speed_mps)
@@ -185,7 +193,9 @@ class BaseAgent(Controller):
     def brake(self, amount):
         """Brake deceleration [m/s^2]; authority tapers below brake_speed_ref_mps."""
         speed_factor = np.clip(
-            abs(self.speed_mps) / self.brake_speed_ref_mps, self.brake_low_speed_floor, 1.0
+            abs(self.speed_mps) / self.brake_speed_ref_mps,
+            self.brake_low_speed_floor,
+            1.0,
         )
         return max(0.0, amount) * self.max_brake_mps2 * speed_factor
 
@@ -198,7 +208,7 @@ class DiscreteAgent(BaseAgent):
         gas = action[0]
         steer = action[1]
         brake = action[2]
-        
+
         self.physics_step(gas, steer, brake)
 
 
@@ -211,7 +221,7 @@ class ContinuousAgent(BaseAgent):
         gas = np.clip(action[0], 0.0, 1.0)
         steer = np.clip(action[1], -1.0, 1.0)
         brake = np.clip(action[2], 0.0, 1.0)
-        
+
         self.physics_step(gas, steer, brake)
 
 

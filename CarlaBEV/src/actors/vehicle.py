@@ -45,7 +45,9 @@ class Vehicle(Actor):
         return "vehicle"
 
     def _apply_footprint(self):
-        self.footprint = self.units.footprints.vehicle_footprint(getattr(self, "vehicle_class", "car"))
+        self.footprint = self.units.footprints.vehicle_footprint(
+            getattr(self, "vehicle_class", "car")
+        )
         self.length_m = self.footprint.length_m
         self.width_m = self.footprint.width_m
         self.size = self.units.px_int(self.length_m)

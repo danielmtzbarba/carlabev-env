@@ -71,7 +71,7 @@ decimals flips whenever a value sits on a rounding boundary.
 ## Incidents R-01..R-03 — replay determinism (fixed, Stage 2 of the replay plan)
 
 Found while building `carlabev validate replay`; see
-[replay_and_scene_cache_plan.md](history/replay_and_scene_cache_plan.md) for the
+[replay_and_scene_cache_plan.md](https://github.com/danielmtzbarba/carlabev-env/blob/main/CarlaBEV/docs/history/replay_and_scene_cache_plan.md) for the
 full analysis and the design that fixed them.
 
 | ID | Symptom | Cause | Fix |
@@ -162,7 +162,7 @@ and now explicitly select `fillet_v1`).
 - Anything drawn at *load* time that defines the initial state (spawn offsets)
   must be resolved at *generation* time and persisted with the scene, otherwise
   a scene-library hit is not a replay of the miss. See
-  [replay_and_scene_cache_plan.md](history/replay_and_scene_cache_plan.md).
+  [replay_and_scene_cache_plan.md](https://github.com/danielmtzbarba/carlabev-env/blob/main/CarlaBEV/docs/history/replay_and_scene_cache_plan.md).
 - When a test depends on a route that is exactly axis-aligned, remember that it
   is a degenerate case for any tangent computation; prefer a slightly oblique
   route unless the straight case is what is under test.

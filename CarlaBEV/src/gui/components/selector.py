@@ -1,4 +1,4 @@
-import pygame 
+import pygame
 
 
 class Selector:
@@ -41,8 +41,10 @@ class Selector:
 
             text_color = (29, 31, 36) if i != self.selected else (18, 73, 170)
             text_surf = self.font.render(self.options[i], True, text_color)
-            screen.blit(text_surf, (r.x + 14, r.y + (r.height - text_surf.get_height()) // 2))
-    
+            screen.blit(
+                text_surf, (r.x + 14, r.y + (r.height - text_surf.get_height()) // 2)
+            )
+
     @property
     def selection(self):
         return self.options[self.selected]

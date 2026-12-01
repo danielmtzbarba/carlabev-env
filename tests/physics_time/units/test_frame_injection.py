@@ -87,7 +87,9 @@ def test_state_and_controller_convert_through_injected_frame():
     vehicle.reset()
     assert vehicle._controller.metric is frame
     assert math.isclose(vehicle._controller.cx_m[-1], 20.0)  # 128 px @ 256-scale = 20 m
-    assert vehicle.size == units.px_int(vehicle.length_m) == 29  # 4.5 m car -> 29 px at 256
+    assert (
+        vehicle.size == units.px_int(vehicle.length_m) == 29
+    )  # 4.5 m car -> 29 px at 256
     ped = Pedestrian(map_size=256, routeX=[0, 64], routeY=[0, 0], units=units)
     assert ped.size == 4  # 0.6 m circle -> 4 px at 256
 

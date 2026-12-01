@@ -1,6 +1,7 @@
 import numpy as np
 import networkx as nx
 
+
 def offset_point(p1, p2, point, offset):
     """
     Compute offset point from line segment p1->p2.
@@ -10,14 +11,15 @@ def offset_point(p1, p2, point, offset):
     nvec = np.array([-d[1], d[0]])  # left normal
     return np.array(point) + offset * nvec
 
+
 def create_lane_graphs(G, offset):
     """
     Given a centerline graph G, create left and right lane graphs.
-    
+
     Args:
         G (nx.Graph): Graph with node positions as attributes {"pos": (x,y)}
         offset (float): Half-lane width
-    
+
     Returns:
         G_left, G_right (nx.Graph, nx.Graph)
     """
@@ -28,8 +30,8 @@ def create_lane_graphs(G, offset):
         print(u, v)
         continue
         try:
-            p1 = np.array(G.nodes[u]['pos'])
-            p2 = np.array(G.nodes[v]['pos'])
+            p1 = np.array(G.nodes[u]["pos"])
+            p2 = np.array(G.nodes[v]["pos"])
         except Exception:
             continue
 

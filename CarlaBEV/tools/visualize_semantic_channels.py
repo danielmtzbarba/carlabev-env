@@ -71,7 +71,9 @@ def _capture_rgb_frame(args: Args) -> np.ndarray:
     try:
         obs, _ = env.reset(options=_build_reset_options(args))
         for _ in range(args.warmup_steps):
-            action = 0 if cfg.action_mode == "discrete" else np.zeros(3, dtype=np.float32)
+            action = (
+                0 if cfg.action_mode == "discrete" else np.zeros(3, dtype=np.float32)
+            )
             obs, _, terminated, truncated, _ = env.step(action)
             if terminated or truncated:
                 obs, _ = env.reset(options=_build_reset_options(args))

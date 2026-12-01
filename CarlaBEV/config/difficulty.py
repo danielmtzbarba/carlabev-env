@@ -175,7 +175,9 @@ def list_route_extent_ids() -> list[str]:
     return sorted(preset.value for preset in RouteExtentId)
 
 
-def get_traffic_density_spec(traffic_density: TrafficDensityId | str) -> TrafficDensitySpec:
+def get_traffic_density_spec(
+    traffic_density: TrafficDensityId | str,
+) -> TrafficDensitySpec:
     try:
         return TRAFFIC_DENSITY_PRESETS[TrafficDensityId(traffic_density)]
     except (KeyError, ValueError) as exc:

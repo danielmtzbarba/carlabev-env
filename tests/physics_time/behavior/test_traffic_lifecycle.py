@@ -51,13 +51,16 @@ def test_random_traffic_density_is_maintained():
                 and lc.is_out_of_view(vehicle, hero)
             )
             key = vehicle.npc_id
-            stopped_duration[key] = stopped_duration.get(key, 0.0) + dt if stopped_at_end else 0.0
+            stopped_duration[key] = (
+                stopped_duration.get(key, 0.0) + dt if stopped_at_end else 0.0
+            )
             # Finishing integration and lifecycle dispatch occur on successive
             # steps. Check sustained stalls, not a particular snapshot's timing.
             assert stopped_duration[key] < 1.0, f"NPC {key} was not recycled within 1 s"
 
     lc, hero, moving, vehicles, _ = _run(
-        {**RANDOM_NAV_OPTIONS, "num_vehicles": 6}, on_step=check_recycle_delay,
+        {**RANDOM_NAV_OPTIONS, "num_vehicles": 6},
+        on_step=check_recycle_delay,
     )
     assert lc is not None and lc.enabled
     assert all(v.recyclable for v in vehicles)

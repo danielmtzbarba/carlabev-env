@@ -36,11 +36,15 @@ class IntRect(NamedTuple):
     def from_center(cx: float, cy: float, width: int, height: int) -> "IntRect":
         """Same rounding as ``pygame.Rect(0, 0, w, h)`` with ``rect.center = (round(cx), round(cy))``."""
         width, height = int(width), int(height)
-        return IntRect(int(round(cx)) - width // 2, int(round(cy)) - height // 2, width, height)
+        return IntRect(
+            int(round(cx)) - width // 2, int(round(cy)) - height // 2, width, height
+        )
 
 
 def rects_overlap(a: IntRect, b: IntRect) -> bool:
-    return a.left < b.right and b.left < a.right and a.top < b.bottom and b.top < a.bottom
+    return (
+        a.left < b.right and b.left < a.right and a.top < b.bottom and b.top < a.bottom
+    )
 
 
 def body_surface_rect(body: Body, metric) -> IntRect:

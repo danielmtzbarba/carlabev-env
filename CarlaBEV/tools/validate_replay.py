@@ -126,7 +126,9 @@ def build_action_sequence(
         with open(actions_file, encoding="utf-8") as handle:
             actions = json.load(handle)
         if not isinstance(actions, list) or not actions:
-            raise ValueError(f"{actions_file}: expected a non-empty JSON list of actions")
+            raise ValueError(
+                f"{actions_file}: expected a non-empty JSON list of actions"
+            )
         return actions[:steps] if steps else actions
 
     continuous = action_mode == "continuous"
@@ -137,9 +139,13 @@ def build_action_sequence(
         space, _ = get_action_space(EnvConfig(**cfg_kwargs))
         rng = np.random.default_rng(int(action_seed))
         if continuous:
-            low, high = np.asarray(space.low, dtype=float), np.asarray(space.high, dtype=float)
+            low, high = (
+                np.asarray(space.low, dtype=float),
+                np.asarray(space.high, dtype=float),
+            )
             return [
-                [float(v) for v in rng.uniform(low, high).astype(np.float32)] for _ in range(steps)
+                [float(v) for v in rng.uniform(low, high).astype(np.float32)]
+                for _ in range(steps)
             ]
         return [int(v) for v in rng.integers(0, int(space.n), size=steps)]
 
@@ -171,7 +177,9 @@ def build_action_sequence(
 # State fingerprints
 # ---------------------------------------------------------------------------
 def _digest(values) -> str:
-    return hashlib.sha256(json.dumps(_jsonable(values)).encode("utf-8")).hexdigest()[:16]
+    return hashlib.sha256(json.dumps(_jsonable(values)).encode("utf-8")).hexdigest()[
+        :16
+    ]
 
 
 def npc_identity(actor, kind: str, ordinal: int) -> str:
@@ -214,7 +222,9 @@ def reset_fingerprint(env, info: dict) -> dict[str, Any]:
                 "startup_ramp_duration_s": float(actor.startup_ramp_duration_s),
                 "behavior": type(actor.behavior).__name__ if actor.behavior else None,
                 "obeys_signals": bool(getattr(actor, "obeys_signals", True)),
-                "yields_at_junctions": bool(getattr(actor, "yields_at_junctions", True)),
+                "yields_at_junctions": bool(
+                    getattr(actor, "yields_at_junctions", True)
+                ),
                 "recyclable": bool(getattr(actor, "recyclable", False)),
                 "length_m": float(actor.length_m),
                 "width_m": float(actor.width_m),
@@ -252,7 +262,9 @@ def reset_fingerprint(env, info: dict) -> dict[str, Any]:
             "y_m": float(hero.y_m),
             "yaw": float(hero.yaw),
             "v_mps": float(hero.v_mps),
-            "route_digest": _digest([[int(v) for v in route_x], [int(v) for v in route_y]]),
+            "route_digest": _digest(
+                [[int(v) for v in route_x], [int(v) for v in route_y]]
+            ),
             "route_len": int(len(route_x)),
             "route_length_m": float(env.len_ego_route),
         },
@@ -262,7 +274,9 @@ def reset_fingerprint(env, info: dict) -> dict[str, Any]:
     }
 
 
-def step_fingerprint(env, k: int, reward, terminated, truncated, obs, *, include_obs: bool) -> dict[str, Any]:
+def step_fingerprint(
+    env, k: int, reward, terminated, truncated, obs, *, include_obs: bool
+) -> dict[str, Any]:
     hero = env.map.hero
     current = getattr(env, "current_info", {}) or {}
     cause = (current.get("reward") or {}).get("cause")
@@ -288,7 +302,10 @@ def step_fingerprint(env, k: int, reward, terminated, truncated, obs, *, include
             }
             for npc_id, _, actor in _iter_npcs(env)
         },
-        "signals": [str(light.state_name) for light in env.map.actor_manager.actors.get("traffic_light", [])],
+        "signals": [
+            str(light.state_name)
+            for light in env.map.actor_manager.actors.get("traffic_light", [])
+        ],
         "reward": float(reward),
         "terminated": bool(terminated),
         "truncated": bool(truncated),
@@ -296,7 +313,9 @@ def step_fingerprint(env, k: int, reward, terminated, truncated, obs, *, include
         "recycled": 0 if lifecycle is None else int(lifecycle.stats.recycled),
     }
     if include_obs:
-        record["obs_sha256"] = hashlib.sha256(np.ascontiguousarray(obs).tobytes()).hexdigest()[:16]
+        record["obs_sha256"] = hashlib.sha256(
+            np.ascontiguousarray(obs).tobytes()
+        ).hexdigest()[:16]
     return record
 
 
@@ -330,10 +349,20 @@ def run_replay(spec: ReplaySpec) -> dict[str, Any]:
         }
         for k, action in enumerate(spec.actions):
             obs, reward, terminated, truncated, _ = env.step(
-                np.asarray(action, dtype=np.float32) if isinstance(action, list) else action
+                np.asarray(action, dtype=np.float32)
+                if isinstance(action, list)
+                else action
             )
             trace["steps"].append(
-                step_fingerprint(env, k, reward, terminated, truncated, obs, include_obs=spec.include_obs)
+                step_fingerprint(
+                    env,
+                    k,
+                    reward,
+                    terminated,
+                    truncated,
+                    obs,
+                    include_obs=spec.include_obs,
+                )
             )
             if terminated or truncated:
                 break
@@ -370,31 +399,62 @@ def _compare_values(path: str, a: Any, b: Any, atol: float, out: list[dict]) -> 
     if isinstance(a, dict) and isinstance(b, dict):
         keys_a, keys_b = list(a.keys()), list(b.keys())
         if keys_a != keys_b:
-            out.append({"key": path, "a": keys_a, "b": keys_b, "delta": None, "what": "keys differ"})
+            out.append(
+                {
+                    "key": path,
+                    "a": keys_a,
+                    "b": keys_b,
+                    "delta": None,
+                    "what": "keys differ",
+                }
+            )
             return
         for key in keys_a:
-            _compare_values(f"{path}.{key}" if path else str(key), a[key], b[key], atol, out)
+            _compare_values(
+                f"{path}.{key}" if path else str(key), a[key], b[key], atol, out
+            )
         return
     if isinstance(a, list) and isinstance(b, list):
         if len(a) != len(b):
-            out.append({"key": path, "a": len(a), "b": len(b), "delta": None, "what": "length differs"})
+            out.append(
+                {
+                    "key": path,
+                    "a": len(a),
+                    "b": len(b),
+                    "delta": None,
+                    "what": "length differs",
+                }
+            )
             return
         for idx, (va, vb) in enumerate(zip(a, b)):
             _compare_values(f"{path}[{idx}]", va, vb, atol, out)
         return
-    if isinstance(a, (int, float)) and not isinstance(a, bool) and isinstance(b, (int, float)) and not isinstance(b, bool):
+    if (
+        isinstance(a, (int, float))
+        and not isinstance(a, bool)
+        and isinstance(b, (int, float))
+        and not isinstance(b, bool)
+    ):
         if path.endswith("yaw"):
             delta = _angle_difference(float(a), float(b))
         else:
             delta = abs(float(a) - float(b))
-        if delta > atol or (math.isnan(delta) and not (math.isnan(a) and math.isnan(b))):
-            out.append({"key": path, "a": a, "b": b, "delta": delta, "what": "value differs"})
+        if delta > atol or (
+            math.isnan(delta) and not (math.isnan(a) and math.isnan(b))
+        ):
+            out.append(
+                {"key": path, "a": a, "b": b, "delta": delta, "what": "value differs"}
+            )
         return
     if a != b:
-        out.append({"key": path, "a": a, "b": b, "delta": None, "what": "value differs"})
+        out.append(
+            {"key": path, "a": a, "b": b, "delta": None, "what": "value differs"}
+        )
 
 
-def compare_traces(reference: dict, other: dict, *, atol: float = 0.0) -> dict[str, Any]:
+def compare_traces(
+    reference: dict, other: dict, *, atol: float = 0.0
+) -> dict[str, Any]:
     """Compare ``other`` against ``reference``; report the first divergence and totals."""
     reset_mismatches: list[dict] = []
     _compare_values("reset", reference["reset"], other["reset"], atol, reset_mismatches)
@@ -412,7 +472,11 @@ def compare_traces(reference: dict, other: dict, *, atol: float = 0.0) -> dict[s
                 if m["delta"] is not None and math.isfinite(m["delta"]):
                     max_delta = max(max_delta, m["delta"])
             if first is None:
-                first = {"step": step_ref["step"], "sim_t": step_ref["sim_t"], **mismatches[0]}
+                first = {
+                    "step": step_ref["step"],
+                    "sim_t": step_ref["sim_t"],
+                    **mismatches[0],
+                }
     length_mismatch = len(ref_steps) != len(oth_steps)
     if length_mismatch and first is None:
         first = {
@@ -441,7 +505,14 @@ def compare_traces(reference: dict, other: dict, *, atol: float = 0.0) -> dict[s
     }
 
 
-IDENTITY_RESET_KEYS = ("scene_key", "seeds", "ego.route_digest", "ego.route_len", "targets", "signals")
+IDENTITY_RESET_KEYS = (
+    "scene_key",
+    "seeds",
+    "ego.route_digest",
+    "ego.route_len",
+    "targets",
+    "signals",
+)
 
 
 def compare_variation_independence(reference: dict, variant: dict) -> dict[str, Any]:
@@ -460,17 +531,46 @@ def compare_variation_independence(reference: dict, variant: dict) -> dict[str, 
         return d
 
     for key in IDENTITY_RESET_KEYS:
-        _compare_values(f"reset.{key}", get(ref_reset, key), get(var_reset, key), 0.0, identity_mismatches)
+        _compare_values(
+            f"reset.{key}",
+            get(ref_reset, key),
+            get(var_reset, key),
+            0.0,
+            identity_mismatches,
+        )
     ref_npcs = {n["npc_id"]: n for n in ref_reset["npcs"]}
     var_npcs = {n["npc_id"]: n for n in var_reset["npcs"]}
     if list(ref_npcs) != list(var_npcs):
-        identity_mismatches.append({"key": "reset.npcs[ids]", "a": list(ref_npcs), "b": list(var_npcs), "delta": None, "what": "npc set differs"})
+        identity_mismatches.append(
+            {
+                "key": "reset.npcs[ids]",
+                "a": list(ref_npcs),
+                "b": list(var_npcs),
+                "delta": None,
+                "what": "npc set differs",
+            }
+        )
     else:
         for npc_id, ref_npc in ref_npcs.items():
             var_npc = var_npcs[npc_id]
-            for key in ("kind", "traffic_role", "behavior", "cruise_speed_mps", "obeys_signals", "yields_at_junctions"):
-                _compare_values(f"reset.npcs[{npc_id}].{key}", ref_npc[key], var_npc[key], 0.0, identity_mismatches)
-    state_keys = ["ego.x_m", "ego.y_m"] + [f"npcs[{i}].x_m" for i in range(len(ref_reset["npcs"]))]
+            for key in (
+                "kind",
+                "traffic_role",
+                "behavior",
+                "cruise_speed_mps",
+                "obeys_signals",
+                "yields_at_junctions",
+            ):
+                _compare_values(
+                    f"reset.npcs[{npc_id}].{key}",
+                    ref_npc[key],
+                    var_npc[key],
+                    0.0,
+                    identity_mismatches,
+                )
+    state_keys = ["ego.x_m", "ego.y_m"] + [
+        f"npcs[{i}].x_m" for i in range(len(ref_reset["npcs"]))
+    ]
     state_diffs = []
     for key in state_keys:
         if key.startswith("npcs["):
@@ -480,16 +580,18 @@ def compare_variation_independence(reference: dict, variant: dict) -> dict[str, 
             a, b = get(ref_reset, key), get(var_reset, key)
         if a != b:
             state_diffs.append(key)
-    same_variation_seed = (
-        ref_reset["descriptor"].get("variation_seed") == var_reset["descriptor"].get("variation_seed")
-    )
+    same_variation_seed = ref_reset["descriptor"].get("variation_seed") == var_reset[
+        "descriptor"
+    ].get("variation_seed")
     return {
         "identity_preserved": not identity_mismatches,
         "identity_mismatches": identity_mismatches[:20],
         "state_differs": bool(state_diffs),
         "state_diff_keys": state_diffs[:20],
         "variant_seed_recorded": var_reset["descriptor"].get("variation_seed"),
-        "passed": not identity_mismatches and bool(state_diffs) and not same_variation_seed,
+        "passed": not identity_mismatches
+        and bool(state_diffs)
+        and not same_variation_seed,
     }
 
 
@@ -501,7 +603,9 @@ def _hash_seed_for_run(index: int, *, vary: bool) -> str:
     return str(1009 * (index + 1) + 7) if vary else "0"
 
 
-def _run_in_subprocess(spec: ReplaySpec, workdir: Path, index: int, hash_seed: str) -> dict[str, Any]:
+def _run_in_subprocess(
+    spec: ReplaySpec, workdir: Path, index: int, hash_seed: str
+) -> dict[str, Any]:
     spec_path = workdir / f"spec_{index}.json"
     out_path = workdir / f"trace_{index}.json"
     spec_path.write_text(json.dumps(spec.to_dict()), encoding="utf-8")
@@ -510,7 +614,14 @@ def _run_in_subprocess(spec: ReplaySpec, workdir: Path, index: int, hash_seed: s
     env.setdefault("SDL_VIDEODRIVER", "dummy")
     env.setdefault("SDL_AUDIODRIVER", "dummy")
     proc = subprocess.run(
-        [sys.executable, "-m", WORKER_MODULE, "--worker", str(spec_path), str(out_path)],
+        [
+            sys.executable,
+            "-m",
+            WORKER_MODULE,
+            "--worker",
+            str(spec_path),
+            str(out_path),
+        ],
         cwd=str(REPO_ROOT),
         env=env,
         capture_output=True,
@@ -543,7 +654,11 @@ def run_validation(
     if runs < 2:
         raise ValueError("--runs must be >= 2 (run 0 is the reference)")
     started = time.perf_counter()
-    workdir = Path(tempfile.mkdtemp(prefix="carlabev-replay-")) if workdir is None else Path(workdir)
+    workdir = (
+        Path(tempfile.mkdtemp(prefix="carlabev-replay-"))
+        if workdir is None
+        else Path(workdir)
+    )
     traces: list[dict[str, Any] | None] = []
     errors: list[dict[str, Any]] = []
     for index in range(runs):
@@ -570,7 +685,12 @@ def run_validation(
     if variation_independence_spec is not None and reference is not None:
         try:
             if isolation == "process":
-                variant = _run_in_subprocess(variation_independence_spec, workdir, runs, _hash_seed_for_run(runs, vary=vary_hash_seed))
+                variant = _run_in_subprocess(
+                    variation_independence_spec,
+                    workdir,
+                    runs,
+                    _hash_seed_for_run(runs, vary=vary_hash_seed),
+                )
             else:
                 variant = run_replay(variation_independence_spec)
             variation_check = compare_variation_independence(reference, variant)
@@ -613,13 +733,19 @@ def run_validation(
         "results": [
             {
                 "run": index,
-                "python_hash_seed": None if trace is None else trace.get("python_hash_seed"),
+                "python_hash_seed": None
+                if trace is None
+                else trace.get("python_hash_seed"),
                 "pid": None if trace is None else trace.get("pid"),
                 "cache_enabled": None if trace is None else trace["cache"]["enabled"],
                 "cache_hit": None if trace is None else trace["cache"]["hit"],
                 "steps": None if trace is None else len(trace["steps"]),
-                "cause": None if trace is None or not trace["steps"] else trace["steps"][-1]["cause"],
-                "recycled": None if trace is None or not trace["steps"] else trace["steps"][-1]["recycled"],
+                "cause": None
+                if trace is None or not trace["steps"]
+                else trace["steps"][-1]["cause"],
+                "recycled": None
+                if trace is None or not trace["steps"]
+                else trace["steps"][-1]["recycled"],
                 "num_npcs": None if trace is None else len(trace["reset"]["npcs"]),
                 "digest": None if trace is None else trace["digest"],
                 "wall_time_s": None if trace is None else trace["wall_time_s"],
@@ -647,49 +773,108 @@ def _build_parser() -> argparse.ArgumentParser:
         description="Replay the same seeded episode N times in isolated processes and assert identical state at every step.",
     )
     group = parser.add_argument_group("replay")
-    group.add_argument("--seed", type=int, default=0, help="Reset seed (= scene_seed unless overridden)")
+    group.add_argument(
+        "--seed",
+        type=int,
+        default=0,
+        help="Reset seed (= scene_seed unless overridden)",
+    )
     group.add_argument("--route-seed", type=int, default=None)
     group.add_argument("--traffic-seed", type=int, default=None)
     group.add_argument("--scenario-seed", type=int, default=None)
-    group.add_argument("--runs", type=int, default=3, help="Independent runs (run 0 is the reference)")
-    group.add_argument("--steps", type=int, default=200, help="Actions applied per run (episode may end earlier)")
+    group.add_argument(
+        "--runs", type=int, default=3, help="Independent runs (run 0 is the reference)"
+    )
+    group.add_argument(
+        "--steps",
+        type=int,
+        default=200,
+        help="Actions applied per run (episode may end earlier)",
+    )
     group.add_argument("--policy", choices=POLICIES, default="scripted")
-    group.add_argument("--action-seed", type=int, default=None, help="Seed for --policy random (default: --seed)")
-    group.add_argument("--actions", default=None, metavar="FILE.json", help="Explicit action list (--policy explicit)")
+    group.add_argument(
+        "--action-seed",
+        type=int,
+        default=None,
+        help="Seed for --policy random (default: --seed)",
+    )
+    group.add_argument(
+        "--actions",
+        default=None,
+        metavar="FILE.json",
+        help="Explicit action list (--policy explicit)",
+    )
     group.add_argument(
         "--isolation",
         choices=("process", "in-process"),
         default="process",
         help="process = fresh interpreter per run with a distinct PYTHONHASHSEED (default)",
     )
-    group.add_argument("--no-vary-hash-seed", action="store_true", help="Use PYTHONHASHSEED=0 for every run")
-    group.add_argument("--atol", type=float, default=0.0, help="Tolerance (0 = bit-identical; 1e-7 across machines)")
-    group.add_argument("--no-obs", action="store_true", help="Do not include the observation hash in the fingerprint")
     group.add_argument(
-        "--variation-seed", type=int, default=None,
+        "--no-vary-hash-seed",
+        action="store_true",
+        help="Use PYTHONHASHSEED=0 for every run",
+    )
+    group.add_argument(
+        "--atol",
+        type=float,
+        default=0.0,
+        help="Tolerance (0 = bit-identical; 1e-7 across machines)",
+    )
+    group.add_argument(
+        "--no-obs",
+        action="store_true",
+        help="Do not include the observation hash in the fingerprint",
+    )
+    group.add_argument(
+        "--variation-seed",
+        type=int,
+        default=None,
         help="Replay a specific variant of the scene (default: frozen realization)",
     )
-    group.add_argument("--variation-profile", default=None, help="Variation profile (spawn_v1 | spawn_phase_v1)")
     group.add_argument(
-        "--variation-independence", action="store_true",
+        "--variation-profile",
+        default=None,
+        help="Variation profile (spawn_v1 | spawn_phase_v1)",
+    )
+    group.add_argument(
+        "--variation-independence",
+        action="store_true",
         help="Extra run with a different variation seed: same scene identity, different spawn state",
     )
     # --- cache
     group = parser.add_argument_group("scene cache")
     group.add_argument(
-        "--cache-mode", choices=CACHE_MODES, default="off",
+        "--cache-mode",
+        choices=CACHE_MODES,
+        default="off",
         help="off | miss-then-hit (run 0 populates a temp library) | hit-only (existing library opened read-only with require-hit)",
     )
-    group.add_argument("--scene-library", default=None, metavar="PATH", help="SQLite library (default: temp file)")
-    group.add_argument("--keep-workdir", action="store_true", help="Keep specs/traces/temp library on disk")
+    group.add_argument(
+        "--scene-library",
+        default=None,
+        metavar="PATH",
+        help="SQLite library (default: temp file)",
+    )
+    group.add_argument(
+        "--keep-workdir",
+        action="store_true",
+        help="Keep specs/traces/temp library on disk",
+    )
     # --- env
     group = parser.add_argument_group("environment")
     group.add_argument("--size", type=int, default=128)
     group.add_argument("--physics-dt", type=float, default=0.1)
     group.add_argument("--action-repeat", type=int, default=1)
-    group.add_argument("--action-mode", choices=("continuous", "discrete"), default="continuous")
-    group.add_argument("--obs-mode", choices=("bev_rgb", "bev_semantic"), default="bev_rgb")
-    group.add_argument("--geometry-profile", choices=("legacy", "realistic"), default="realistic")
+    group.add_argument(
+        "--action-mode", choices=("continuous", "discrete"), default="continuous"
+    )
+    group.add_argument(
+        "--obs-mode", choices=("bev_rgb", "bev_semantic"), default="bev_rgb"
+    )
+    group.add_argument(
+        "--geometry-profile", choices=("legacy", "realistic"), default="realistic"
+    )
     group.add_argument("--max-episode-duration-s", type=float, default=None)
     group.add_argument("--car-following", choices=("idm", "legacy"), default="idm")
     group.add_argument("--no-signals", action="store_true")
@@ -713,8 +898,14 @@ def _build_parser() -> argparse.ArgumentParser:
     group.add_argument("--scene-file", default=None)
     # --- output
     group = parser.add_argument_group("output")
-    group.add_argument("--report", default=None, metavar="FILE.json", help="Write the JSON report")
-    group.add_argument("--save-traces", action="store_true", help="Embed the full per-run traces in the report")
+    group.add_argument(
+        "--report", default=None, metavar="FILE.json", help="Write the JSON report"
+    )
+    group.add_argument(
+        "--save-traces",
+        action="store_true",
+        help="Embed the full per-run traces in the report",
+    )
     group.add_argument("--quiet", action="store_true")
     return parser
 
@@ -749,7 +940,9 @@ def _build_reset_options(args) -> dict[str, Any]:
         )
         return build_random_navigation_options(request)
     if args.reset_mode == "scenario":
-        request = ScenarioConfigReset(scenario_id=args.scenario_id or "lead_brake", level=int(args.scenario_level))
+        request = ScenarioConfigReset(
+            scenario_id=args.scenario_id or "lead_brake", level=int(args.scenario_level)
+        )
         options = build_scenario_config_options(request)
         if args.variation_seed is not None:
             options["variation_seed"] = int(args.variation_seed)
@@ -758,12 +951,18 @@ def _build_reset_options(args) -> dict[str, Any]:
         return options
     if args.reset_mode == "scenario-preset":
         if not args.preset_id:
-            raise SystemExit("--preset-id is required with --reset-mode scenario-preset")
-        return build_scenario_preset_options(ScenarioPresetReset(preset_id=args.preset_id))
+            raise SystemExit(
+                "--preset-id is required with --reset-mode scenario-preset"
+            )
+        return build_scenario_preset_options(
+            ScenarioPresetReset(preset_id=args.preset_id)
+        )
     if args.reset_mode == "authored":
         if not args.scene_file:
             raise SystemExit("--scene-file is required with --reset-mode authored")
-        return build_authored_scene_options(AuthoredSceneReset(config_file=args.scene_file))
+        return build_authored_scene_options(
+            AuthoredSceneReset(config_file=args.scene_file)
+        )
     raise SystemExit(f"Unsupported --reset-mode {args.reset_mode}")
 
 
@@ -824,7 +1023,11 @@ def _fmt(value, digits=6):
 def _describe_divergence(comparison: dict[str, Any]) -> str:
     if not comparison["reset_identical"]:
         m = comparison["reset_mismatches"][0]
-        extra = f" (+{comparison['reset_mismatch_count'] - 1} more)" if comparison["reset_mismatch_count"] > 1 else ""
+        extra = (
+            f" (+{comparison['reset_mismatch_count'] - 1} more)"
+            if comparison["reset_mismatch_count"] > 1
+            else ""
+        )
         return f"reset differs at {m['key']}: {_fmt(m['a'])} vs {_fmt(m['b'])}{extra}"
     first = comparison["first_divergence"]
     if first is None:
@@ -851,7 +1054,18 @@ def render_report(report: dict[str, Any]) -> None:
         f"variation_seed={spec['options'].get('variation_seed')}"
     )
     table = Table(show_lines=False, pad_edge=False)
-    for column in ("run", "hash", "cache", "npcs", "steps", "end", "recyc", "digest", "time", "vs run 0"):
+    for column in (
+        "run",
+        "hash",
+        "cache",
+        "npcs",
+        "steps",
+        "end",
+        "recyc",
+        "digest",
+        "time",
+        "vs run 0",
+    ):
         table.add_column(column, no_wrap=True)
     details = []
     for result in report["results"]:
@@ -867,7 +1081,11 @@ def render_report(report: dict[str, Any]) -> None:
             details.append((result["run"], _describe_divergence(comparison)))
         else:
             first = comparison["first_divergence"]
-            status = f"[red]DIVERGED @ step {first['step']}[/red]" if first else "[red]DIFFERS[/red]"
+            status = (
+                f"[red]DIVERGED @ step {first['step']}[/red]"
+                if first
+                else "[red]DIFFERS[/red]"
+            )
             details.append((result["run"], _describe_divergence(comparison)))
         if result["cache_hit"] is None:
             cache = "-"
@@ -903,11 +1121,23 @@ def render_report(report: dict[str, Any]) -> None:
         console.print(
             f"  variation independence (variant seed {check['variant_seed_recorded']}): {status} — "
             f"identity_preserved={check['identity_preserved']} state_differs={check['state_differs']}"
-            + (f" mismatches={check['identity_mismatches'][:3]}" if check["identity_mismatches"] else "")
-            + (f" diff_keys={check['state_diff_keys'][:4]}" if check["state_diff_keys"] else ""),
+            + (
+                f" mismatches={check['identity_mismatches'][:3]}"
+                if check["identity_mismatches"]
+                else ""
+            )
+            + (
+                f" diff_keys={check['state_diff_keys'][:4]}"
+                if check["state_diff_keys"]
+                else ""
+            ),
             highlight=False,
         )
-    verdict = "[bold green]PASS[/bold green]" if report["passed"] else "[bold red]FAIL[/bold red]"
+    verdict = (
+        "[bold green]PASS[/bold green]"
+        if report["passed"]
+        else "[bold red]FAIL[/bold red]"
+    )
     console.print(
         f"{verdict}  all_identical={report['all_identical']}  cache_expectation_ok={report['cache_expectation_ok']}  "
         f"wall={report['wall_time_s']:.1f}s"
@@ -930,7 +1160,9 @@ def main(argv: list[str] | None = None) -> int:
     if args.cache_mode != "off":
         scene_library_path = args.scene_library or str(workdir / "scene_library.db")
         if args.cache_mode == "hit-only" and not Path(scene_library_path).exists():
-            raise SystemExit(f"--cache-mode hit-only requires an existing --scene-library (got {scene_library_path})")
+            raise SystemExit(
+                f"--cache-mode hit-only requires an existing --scene-library (got {scene_library_path})"
+            )
 
     spec = build_spec_from_args(args, scene_library_path=scene_library_path)
     variation_spec = None
@@ -939,8 +1171,11 @@ def main(argv: list[str] | None = None) -> int:
         variation_spec = ReplaySpec(
             env=dict(spec.env),
             seed=spec.seed,
-            options={**spec.options, "variation_seed": base_seed + 1,
-                     "variation_profile": args.variation_profile or "spawn_phase_v1"},
+            options={
+                **spec.options,
+                "variation_seed": base_seed + 1,
+                "variation_profile": args.variation_profile or "spawn_phase_v1",
+            },
             actions=list(spec.actions),
             include_obs=spec.include_obs,
             label={**spec.label, "variant": True},

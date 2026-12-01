@@ -26,7 +26,9 @@ class Target:
         self.position = np.array([self.x0, self.y0], dtype=float)
 
     def surface_rect(self) -> IntRect:
-        return IntRect.from_center(self.position[0], self.position[1], self.width, self.lenght)
+        return IntRect.from_center(
+            self.position[0], self.position[1], self.width, self.lenght
+        )
 
     def rect_px(self) -> tuple[float, float, float, float]:
         """(left, top, width, height) in surface px for the renderer."""

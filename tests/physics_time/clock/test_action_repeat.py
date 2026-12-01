@@ -156,10 +156,18 @@ def test_return_per_simulated_second_is_physics_step_invariant(reward_mode):
             # progress/turn/acceleration terms are tested analytically in
             # test_shaping_reward_time.py (without a convergence allowance).
             if reward_mode == "shaping":
-                options = {**LEAD_BRAKE_OPTIONS, "ego_speed": 3.0,
-                           "lead_gap": 30.0, "brake_delay": 50.0}
-                traj = _rollout(env, lambda _: np.array([0.0, 0.0, 1.0], dtype=np.float32),
-                                30, options=options)
+                options = {
+                    **LEAD_BRAKE_OPTIONS,
+                    "ego_speed": 3.0,
+                    "lead_gap": 30.0,
+                    "brake_delay": 50.0,
+                }
+                traj = _rollout(
+                    env,
+                    lambda _: np.array([0.0, 0.0, 1.0], dtype=np.float32),
+                    30,
+                    options=options,
+                )
             else:
                 traj = _rollout(env, scripted_action, 30)
             assert traj[-1]["t"] == pytest.approx(3.0)

@@ -72,9 +72,13 @@ def test_every_pipeline_phase_is_recorded_once_per_step():
         <= step * 1.05
     )
     # Physics children live under env.simulate; drawing under env.render (Phase 5 split).
-    physics_children = sum(stats[n].total_ms for n in ("scene.hero_step", "scene.npc_step"))
+    physics_children = sum(
+        stats[n].total_ms for n in ("scene.hero_step", "scene.npc_step")
+    )
     assert physics_children <= simulate * 1.05
-    draw_children = sum(stats[n].total_ms for n in ("scene.draw_actors", "map.draw_fov"))
+    draw_children = sum(
+        stats[n].total_ms for n in ("scene.draw_actors", "map.draw_fov")
+    )
     assert draw_children <= stats["env.render"].total_ms * 1.05
     table = reg.table()
     assert "env.step" in table and "scene.draw_actors" in table

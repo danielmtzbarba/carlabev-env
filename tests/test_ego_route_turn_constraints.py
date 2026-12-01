@@ -17,9 +17,20 @@ def test_semantic_turn_metrics_count_junction_turns():
     graph.add_node("B", pos_raw=(10.0, 0.0), node_kind="lane", legacy_lane="L")
     graph.add_node("C", pos_raw=(20.0, 0.0), node_kind="lane", legacy_lane="L")
     graph.add_node("D", pos_raw=(20.0, 10.0), node_kind="lane", legacy_lane="L")
-    graph.add_edge("A", "B", edge_kind="forward", turn_class="straight", length_m=5.0, cost_m=5.0)
-    graph.add_edge("B", "C", edge_kind="junction_connector", turn_class="left", length_m=3.0, cost_m=3.0)
-    graph.add_edge("C", "D", edge_kind="forward", turn_class="straight", length_m=5.0, cost_m=5.0)
+    graph.add_edge(
+        "A", "B", edge_kind="forward", turn_class="straight", length_m=5.0, cost_m=5.0
+    )
+    graph.add_edge(
+        "B",
+        "C",
+        edge_kind="junction_connector",
+        turn_class="left",
+        length_m=3.0,
+        cost_m=3.0,
+    )
+    graph.add_edge(
+        "C", "D", edge_kind="forward", turn_class="straight", length_m=5.0, cost_m=5.0
+    )
 
     planner = _planner_from_graph(graph)["vehicle-canonical"]
     metrics = planner.compute_path_route_metrics(["A", "B", "C", "D"])
@@ -40,13 +51,30 @@ def test_find_route_in_range_applies_semantic_min_turns_for_ego():
     graph.add_node("T2", pos_raw=(20.0, 20.0), node_kind="lane", legacy_lane="L")
     graph.add_node("T3", pos_raw=(30.0, 20.0), node_kind="lane", legacy_lane="L")
 
-    graph.add_edge("S0", "S1", edge_kind="forward", turn_class="straight", length_m=5.0, cost_m=5.0)
-    graph.add_edge("S1", "S2", edge_kind="forward", turn_class="straight", length_m=5.0, cost_m=5.0)
-    graph.add_edge("S2", "S3", edge_kind="forward", turn_class="straight", length_m=5.0, cost_m=5.0)
+    graph.add_edge(
+        "S0", "S1", edge_kind="forward", turn_class="straight", length_m=5.0, cost_m=5.0
+    )
+    graph.add_edge(
+        "S1", "S2", edge_kind="forward", turn_class="straight", length_m=5.0, cost_m=5.0
+    )
+    graph.add_edge(
+        "S2", "S3", edge_kind="forward", turn_class="straight", length_m=5.0, cost_m=5.0
+    )
 
-    graph.add_edge("T0", "T1", edge_kind="forward", turn_class="straight", length_m=5.0, cost_m=5.0)
-    graph.add_edge("T1", "T2", edge_kind="junction_connector", turn_class="left", length_m=3.0, cost_m=3.0)
-    graph.add_edge("T2", "T3", edge_kind="forward", turn_class="straight", length_m=5.0, cost_m=5.0)
+    graph.add_edge(
+        "T0", "T1", edge_kind="forward", turn_class="straight", length_m=5.0, cost_m=5.0
+    )
+    graph.add_edge(
+        "T1",
+        "T2",
+        edge_kind="junction_connector",
+        turn_class="left",
+        length_m=3.0,
+        cost_m=3.0,
+    )
+    graph.add_edge(
+        "T2", "T3", edge_kind="forward", turn_class="straight", length_m=5.0, cost_m=5.0
+    )
 
     planners = _planner_from_graph(graph)
 

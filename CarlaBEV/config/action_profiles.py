@@ -23,12 +23,16 @@ class ActionProfileSpec(BaseModel):
             if not self.discrete_actions:
                 raise ValueError("discrete action profiles require discrete_actions")
             if self.low is not None or self.high is not None:
-                raise ValueError("discrete action profiles cannot define low/high bounds")
+                raise ValueError(
+                    "discrete action profiles cannot define low/high bounds"
+                )
         else:
             if self.low is None or self.high is None:
                 raise ValueError("continuous action profiles require low/high bounds")
             if self.discrete_actions:
-                raise ValueError("continuous action profiles cannot define discrete_actions")
+                raise ValueError(
+                    "continuous action profiles cannot define discrete_actions"
+                )
         return self
 
 

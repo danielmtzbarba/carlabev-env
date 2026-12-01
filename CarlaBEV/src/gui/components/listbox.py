@@ -75,7 +75,9 @@ class ListBox:
             self.scroll_offset = self.selected - self.visible_capacity + 1
 
     def scroll(self, delta):
-        self.scroll_offset = max(0, min(self.max_scroll_offset, self.scroll_offset + delta))
+        self.scroll_offset = max(
+            0, min(self.max_scroll_offset, self.scroll_offset + delta)
+        )
         self._build_item_rects()
 
     def handle_event(self, event):
@@ -154,13 +156,24 @@ class ListBox:
                 track_w,
                 self.rect.height - 2 * self.padding,
             )
-            pygame.draw.rect(screen, (220, 225, 232), track_rect, border_radius=track_w // 2)
-            thumb_h = max(20, int(track_rect.height * (self.visible_capacity / max(1, len(self.items)))))
+            pygame.draw.rect(
+                screen, (220, 225, 232), track_rect, border_radius=track_w // 2
+            )
+            thumb_h = max(
+                20,
+                int(
+                    track_rect.height
+                    * (self.visible_capacity / max(1, len(self.items)))
+                ),
+            )
             thumb_y = track_rect.y + int(
-                (track_rect.height - thumb_h) * (self.scroll_offset / max(1, self.max_scroll_offset))
+                (track_rect.height - thumb_h)
+                * (self.scroll_offset / max(1, self.max_scroll_offset))
             )
             thumb_rect = pygame.Rect(track_rect.x, thumb_y, track_rect.width, thumb_h)
-            pygame.draw.rect(screen, (178, 186, 197), thumb_rect, border_radius=track_w // 2)
+            pygame.draw.rect(
+                screen, (178, 186, 197), thumb_rect, border_radius=track_w // 2
+            )
 
     @property
     def selected_item(self):

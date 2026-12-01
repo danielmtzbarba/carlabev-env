@@ -66,7 +66,9 @@ def load_map(map_name, size, metric=None, *, return_labels=False):
     planning_map = Image.open(map_path)
     x, y = planning_map.size
     scale = metric.raw_to_surface_scale
-    pmap = np.array(planning_map.resize((int(x / scale), int(y / scale))), dtype=np.uint8)
+    pmap = np.array(
+        planning_map.resize((int(x / scale), int(y / scale))), dtype=np.uint8
+    )
     if return_labels:
         return arr, map_img, pmap, labels
     return arr, map_img, pmap

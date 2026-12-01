@@ -2,32 +2,49 @@
 
 A lightweight bird’s-eye-view driving simulator for reinforcement-learning research, with a Gymnasium API, procedural traffic, and repeatable scenarios on Town01. It uses simplified vehicle dynamics for fast experimentation.
 
-![CarlaBEV random traffic rendered at 512 × 512](CarlaBEV/assets/images/carlabev-sim-512.png)
+![CarlaBEV random traffic rendered at 512 × 512](https://raw.githubusercontent.com/danielmtzbarba/carlabev-env/main/CarlaBEV/assets/images/carlabev-sim-512.png)
 
 *Random Town01 traffic, rendered at 512 × 512: ego in cyan, traffic in blue, and route checkpoints in green.*
 
 ## Install and run
 
-Requires Python 3.12+ and [uv](https://docs.astral.sh/uv/).
+Requires Python 3.12 or newer. Once the first PyPI release is available, install it in your Python environment:
+
+```bash
+python -m pip install carlabev
+carlabev run sim --size 512
+```
+
+In the meantime, you can install the current GitHub version with pip:
+
+```bash
+python -m pip install "carlabev @ git+https://github.com/danielmtzbarba/carlabev-env.git"
+```
+
+For development, use a checkout and [uv](https://docs.astral.sh/uv/):
 
 ```bash
 git clone https://github.com/danielmtzbarba/carlabev-env.git
 cd carlabev-env
 uv sync
-uv run carlabev run sim --size 512
+bash scripts/setup-hooks.sh
 ```
 
-Drive with the arrow keys; press **Q** to quit. For a smoother display:
+The pre-push hook checks Ruff lint, Ruff formatting, and pytest using the
+locked development dependencies. GitHub Actions repeats those checks on pull
+requests and pushes to `main`.
+
+Drive with the arrow keys and press **Q** to quit. For a smoother display:
 
 ```bash
-uv run carlabev run sim --size 512 --display-fps 60
+carlabev run sim --size 512 --display-fps 60
 ```
 
 Run headless episodes or change traffic difficulty:
 
 ```bash
-uv run carlabev run sim --control random --episodes 5
-uv run carlabev run sim --size 512 --difficulty-preset-id hard --seed 1
+carlabev run sim --control random --episodes 5
+carlabev run sim --size 512 --difficulty-preset-id hard --seed 1
 ```
 
 ## Settings
@@ -42,7 +59,7 @@ uv run carlabev run sim --size 512 --difficulty-preset-id hard --seed 1
 | `--seed 5` | Set the base scene seed. |
 | `--record-video runs/videos` | Record episode videos. |
 
-`--display-fps` changes presentation; `--physics-dt` changes simulation time. Use `uv run carlabev run sim --help` for all options, or see the [configuration reference](CarlaBEV/docs/config_reference.md) for Python configuration.
+`--display-fps` changes presentation, and `--physics-dt` changes simulation time. Use `carlabev run sim --help` for all options. See the [configuration reference](https://github.com/danielmtzbarba/carlabev-env/blob/main/CarlaBEV/docs/config_reference.md) for Python configuration. In a development checkout, prefix CLI commands with `uv run`.
 
 ## Features
 
@@ -79,14 +96,14 @@ finally:
     envs.close()
 ```
 
-The example samples random actions; replace that line with your policy. Actions and transitions are batched across environments. Autoreset is disabled, so reset completed environments using `reset_mask`. Keep `terminated` and `truncated` separate when computing learning targets. See the [training integration contract](CarlaBEV/docs/downstream_integration_api.md) for details.
+The example samples random actions; replace that line with your policy. Actions and transitions are batched across environments. Autoreset is disabled, so reset completed environments using `reset_mask`. Keep `terminated` and `truncated` separate when computing learning targets. See the [training integration contract](https://github.com/danielmtzbarba/carlabev-env/blob/main/CarlaBEV/docs/downstream_integration_api.md) for details.
 
 ## Architecture
 
-![CarlaBEV systems and DRL interaction](CarlaBEV/assets/images/carlabev-architecture.png)
+![CarlaBEV systems and DRL interaction](https://raw.githubusercontent.com/danielmtzbarba/carlabev-env/main/CarlaBEV/assets/images/carlabev-architecture.png)
 
 The simulation advances on an explicit clock. Rendering observes its state and does not control physics timing.
 
-[Documentation](CarlaBEV/docs/README.md) · [Python integration](CarlaBEV/docs/downstream_integration_api.md) · [Scenarios](CarlaBEV/docs/scenario_specifications.md) · [Diagnostics and validation](CarlaBEV/docs/debugging_and_diagnostics.md)
+[Documentation](https://github.com/danielmtzbarba/carlabev-env/tree/main/CarlaBEV/docs) · [Python integration](https://github.com/danielmtzbarba/carlabev-env/blob/main/CarlaBEV/docs/downstream_integration_api.md) · [Scenarios](https://github.com/danielmtzbarba/carlabev-env/blob/main/CarlaBEV/docs/scenario_specifications.md) · [Diagnostics and validation](https://github.com/danielmtzbarba/carlabev-env/blob/main/CarlaBEV/docs/debugging_and_diagnostics.md)
 
-Original software and documentation are licensed under [Apache-2.0](LICENSE.md). Planning and control code adapted from [PythonRobotics](https://github.com/AtsushiSakai/PythonRobotics) retains its [MIT notice](LICENSES/PythonRobotics-MIT.txt). CARLA-derived Town01 maps retain their [asset attribution and upstream terms](CarlaBEV/assets/Town01/NOTICE).
+Original software and documentation are licensed under [Apache-2.0](https://github.com/danielmtzbarba/carlabev-env/blob/main/LICENSE.md). Planning and control code adapted from [PythonRobotics](https://github.com/AtsushiSakai/PythonRobotics) retains its [MIT notice](https://github.com/danielmtzbarba/carlabev-env/blob/main/LICENSES/PythonRobotics-MIT.txt). CARLA-derived Town01 maps retain their [asset attribution and upstream terms](https://github.com/danielmtzbarba/carlabev-env/blob/main/CarlaBEV/assets/Town01/NOTICE).

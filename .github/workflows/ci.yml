@@ -6,6 +6,9 @@ on:
       - main
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   test-and-build:
     runs-on: ubuntu-latest
@@ -22,16 +25,22 @@ jobs:
         uses: astral-sh/setup-uv@v4
 
       - name: Sync dependencies
-        run: uv sync --dev
+        run: uv sync --locked --dev
 
-      - name: Run Ruff
-        run: uv run ruff check .
+      - name: Check Ruff lint
+        run: uv run --locked ruff check .
+
+      - name: Check Ruff formatting
+        run: uv run --locked ruff format --check .
 
       - name: Run tests
-        run: uv run pytest
+        run: uv run --locked python -m pytest
 
       - name: Build distribution artifacts
         run: uv build
 
       - name: Check distribution metadata
-        run: uvx twine check dist/*
+        run: uvx twine check --strict dist/*
+
+      - name: Smoke-test pip installation
+        run: bash scripts/smoke-test-install.sh dist/*.whl

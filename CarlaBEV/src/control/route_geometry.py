@@ -39,7 +39,9 @@ def sampled_path_geometry(cx_m, cy_m):
     """
     cx, cy = np.asarray(cx_m, dtype=float), np.asarray(cy_m, dtype=float)
     if cx.ndim != 1 or cy.ndim != 1 or len(cx) != len(cy) or not len(cx):
-        raise RouteGeometryError("path must have matching, nonempty one-dimensional coordinates")
+        raise RouteGeometryError(
+            "path must have matching, nonempty one-dimensional coordinates"
+        )
     if not np.isfinite(cx).all() or not np.isfinite(cy).all():
         raise RouteGeometryError("path coordinates must be finite")
     cx, cy = _dedupe(cx, cy)
@@ -56,11 +58,15 @@ def sampled_path_geometry(cx_m, cy_m):
     chord = np.hypot(across[:, 0], across[:, 1])
     cross = before[:, 0] * after[:, 1] - before[:, 1] * after[:, 0]
     denominator = ds[:-1] * ds[1:] * chord
-    interior = np.divide(2.0 * cross, denominator, out=np.zeros_like(cross), where=chord > 1e-6)
+    interior = np.divide(
+        2.0 * cross, denominator, out=np.zeros_like(cross), where=chord > 1e-6
+    )
     # A reversal has no finite osculating circle. Represent its sampled turn
     # rate rather than rejecting the navigation route or pretending it is straight.
     reversing = np.abs(np.diff(headings)) >= math.pi - 1e-6
-    interior[reversing] = np.diff(headings)[reversing] / (0.5 * (ds[:-1] + ds[1:]))[reversing]
+    interior[reversing] = (
+        np.diff(headings)[reversing] / (0.5 * (ds[:-1] + ds[1:]))[reversing]
+    )
     ck = np.concatenate(([interior[0]], interior, [interior[-1]]))
     # Tangent at each point of its local circle; exact on a sampled circular arc.
     yaw = np.empty(len(cx))
@@ -156,7 +162,9 @@ def _merge_short_connectors(points, max_leg_m, max_deviation_m):
                 a = (rel[0] * d2[1] - rel[1] * d2[0]) / cross
                 corner = p0 + a * d1
                 chain = pts[i : j + 1]
-                deviation = float(np.min(np.hypot(chain[:, 0] - corner[0], chain[:, 1] - corner[1])))
+                deviation = float(
+                    np.min(np.hypot(chain[:, 0] - corner[0], chain[:, 1] - corner[1]))
+                )
                 if a > -1e-6 and deviation <= max_deviation_m:
                     out.pop()  # the run's first vertex (end of the long leg) is replaced by the corner
                     out.append(corner)
@@ -171,7 +179,9 @@ def _arc_points(center, radius, start_angle, sweep, spacing):
     """Points along an arc (excluding the start point, including the end point)."""
     n = max(1, int(math.ceil(abs(sweep) * radius / spacing)))
     angles = start_angle + sweep * np.arange(1, n + 1) / n
-    return np.column_stack((center[0] + radius * np.cos(angles), center[1] + radius * np.sin(angles)))
+    return np.column_stack(
+        (center[0] + radius * np.cos(angles), center[1] + radius * np.sin(angles))
+    )
 
 
 def _line_points(p0, p1, spacing):
@@ -217,7 +227,9 @@ def fillet_route(
     if len(ax) == 1:
         return ax.copy(), ay.copy(), np.zeros(1), np.zeros(1), np.zeros(1)
     points = _simplify(np.column_stack((ax, ay)), simplify_tol_m)
-    points = _merge_short_connectors(points, connector_max_leg_m, connector_max_deviation_m)
+    points = _merge_short_connectors(
+        points, connector_max_leg_m, connector_max_deviation_m
+    )
     ax, ay = points[:, 0], points[:, 1]
     n = len(ax)
     spacing = float(sample_spacing_m)
@@ -229,7 +241,9 @@ def fillet_route(
     sharp_vertices = {}  # vertex index -> turn sign, for corners where no feasible fillet fits
     # Lengths of the legs and how much of each leg is still free for a fillet.
     seg_len = np.hypot(np.diff(ax), np.diff(ay))
-    free_before = seg_len.copy()  # free length at the end of segment i (towards vertex i+1)
+    free_before = (
+        seg_len.copy()
+    )  # free length at the end of segment i (towards vertex i+1)
 
     for i in range(1, n - 1):
         d_in, len_in = _unit(points[i] - points[i - 1])
@@ -240,7 +254,9 @@ def fillet_route(
         turn = math.acos(cos_turn)
         if turn < min_turn_rad or turn > math.pi - 1e-6:
             continue  # straight enough, or a U-turn (no fillet possible)
-        sign = 1.0 if (d_in[0] * d_out[1] - d_in[1] * d_out[0]) > 0.0 else -1.0  # +1 = left turn
+        sign = (
+            1.0 if (d_in[0] * d_out[1] - d_in[1] * d_out[0]) > 0.0 else -1.0
+        )  # +1 = left turn
         tan_half = math.tan(turn / 2.0)
         # Tangent length available on each leg: half of an interior leg (shared
         # with the neighbouring vertex), the whole leg at the route ends.
@@ -261,7 +277,9 @@ def fillet_route(
             t = radius * tan_half
             entry = points[i] - d_in * t
             exit_ = points[i] + d_out * t
-            normal_in = np.array([-d_in[1], d_in[0]]) * sign  # towards the inside of the turn
+            normal_in = (
+                np.array([-d_in[1], d_in[0]]) * sign
+            )  # towards the inside of the turn
             center = entry + normal_in * radius
             start_angle = math.atan2(entry[1] - center[1], entry[0] - center[0])
             sweep = sign * turn
@@ -273,17 +291,29 @@ def fillet_route(
             if not centre_ok:
                 continue
             if inner_clearance_m > 0.0 and radius > inner_clearance_m:
-                inner = _arc_points(center, radius - inner_clearance_m, start_angle, sweep, spacing)
+                inner = _arc_points(
+                    center, radius - inner_clearance_m, start_angle, sweep, spacing
+                )
                 if not all(is_drivable(float(x), float(y)) for x, y in inner):
                     if fallback is None:
-                        fallback = (entry, exit_, center, radius, start_angle, sweep, sign)
+                        fallback = (
+                            entry,
+                            exit_,
+                            center,
+                            radius,
+                            start_angle,
+                            sweep,
+                            sign,
+                        )
                     continue
             chosen = (entry, exit_, center, radius, start_angle, sweep, sign)
             break
         if chosen is None:
             chosen = fallback
         if chosen is None:
-            sharp_vertices[i] = sign  # kept sharp; flagged with the turn direction for the speed cap
+            sharp_vertices[i] = (
+                sign  # kept sharp; flagged with the turn direction for the speed cap
+            )
             continue
         entry, exit_, center, radius, start_angle, sweep, sign = chosen
         fillets.append((i, chosen))
@@ -325,7 +355,17 @@ def fillet_route(
     return cx, cy, cyaw, ck, s
 
 
-def nudge_from_blocking(cx_m, cy_m, clearance_px, meters_per_pixel, *, target_clearance_m, max_shift_m, is_drivable=None, window=2):
+def nudge_from_blocking(
+    cx_m,
+    cy_m,
+    clearance_px,
+    meters_per_pixel,
+    *,
+    target_clearance_m,
+    max_shift_m,
+    is_drivable=None,
+    window=2,
+):
     """Shift path points that run closer than ``target_clearance_m`` to blocking pixels away from them.
 
     ``clearance_px`` is the Euclidean distance transform of the non-blocking
@@ -381,7 +421,13 @@ def nudge_from_blocking(cx_m, cy_m, clearance_px, meters_per_pixel, *, target_cl
     pending = moving
     sx, sy = shift_x[moving].copy(), shift_y[moving].copy()
     for _ in range(3):
-        ok = np.array([is_drivable(float(cx[i] + dx), float(cy[i] + dy)) for i, dx, dy in zip(pending, sx, sy)], dtype=bool)
+        ok = np.array(
+            [
+                is_drivable(float(cx[i] + dx), float(cy[i] + dy))
+                for i, dx, dy in zip(pending, sx, sy)
+            ],
+            dtype=bool,
+        )
         cx[pending[ok]] += sx[ok]
         cy[pending[ok]] += sy[ok]
         pending, sx, sy = pending[~ok], sx[~ok] * 0.5, sy[~ok] * 0.5
@@ -391,7 +437,12 @@ def nudge_from_blocking(cx_m, cy_m, clearance_px, meters_per_pixel, *, target_cl
 
 
 def route_has_uturn(
-    ax_m, ay_m, *, max_turn_rad: float = math.radians(150.0), window_m: float = 12.0, simplify_tol_m: float = 0.35
+    ax_m,
+    ay_m,
+    *,
+    max_turn_rad: float = math.radians(150.0),
+    window_m: float = 12.0,
+    simplify_tol_m: float = 0.35,
 ) -> bool:
     """True if the route reverses direction within a short distance (dead-end turnarounds in the graph).
 
@@ -412,7 +463,9 @@ def route_has_uturn(
         if d_in is None or d_out is None:
             turns.append((0.0, len_out))
             continue
-        turns.append((math.acos(float(np.clip(np.dot(d_in, d_out), -1.0, 1.0))), len_out))
+        turns.append(
+            (math.acos(float(np.clip(np.dot(d_in, d_out), -1.0, 1.0))), len_out)
+        )
     for i in range(len(turns)):
         total = turns[i][0]
         if total >= max_turn_rad:
@@ -426,7 +479,9 @@ def route_has_uturn(
     return False
 
 
-def curvature_speed_profile(ck, s, *, lat_accel_mps2: float, decel_mps2: float, v_max_mps: float = 1e9):
+def curvature_speed_profile(
+    ck, s, *, lat_accel_mps2: float, decel_mps2: float, v_max_mps: float = 1e9
+):
     """Speed cap per path point: lateral-acceleration limit on curves, propagated backwards by ``decel``.
 
     Returns an array (same length as ``ck``); ``inf``-free (capped by ``v_max_mps``).
@@ -434,7 +489,11 @@ def curvature_speed_profile(ck, s, *, lat_accel_mps2: float, decel_mps2: float, 
     ck = np.asarray(ck, dtype=float)
     s = np.asarray(s, dtype=float)
     with np.errstate(divide="ignore"):
-        cap = np.where(np.abs(ck) > 1e-9, np.sqrt(lat_accel_mps2 / np.maximum(np.abs(ck), 1e-9)), v_max_mps)
+        cap = np.where(
+            np.abs(ck) > 1e-9,
+            np.sqrt(lat_accel_mps2 / np.maximum(np.abs(ck), 1e-9)),
+            v_max_mps,
+        )
     cap = np.minimum(cap, v_max_mps)
     for i in range(len(cap) - 2, -1, -1):
         ds = max(float(s[i + 1] - s[i]), 0.0)

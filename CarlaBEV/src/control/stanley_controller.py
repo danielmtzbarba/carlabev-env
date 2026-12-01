@@ -77,8 +77,10 @@ class Controller(State):
         self.speed_kp = self.Kp if speed_kp is None else float(speed_kp)
         self.max_accel_mps2 = None if max_accel_mps2 is None else float(max_accel_mps2)
         self.max_decel_mps2 = None if max_decel_mps2 is None else float(max_decel_mps2)
-    
-    def set_target_speed(self, target_speed, *, update_speed_limit=True, target_accel_ff_mps2=0.0):
+
+    def set_target_speed(
+        self, target_speed, *, update_speed_limit=True, target_accel_ff_mps2=0.0
+    ):
         self._target_speed = float(target_speed)
         self._target_speed_mps = self.metric.speed_surface_to_mps(target_speed)
         self._target_accel_ff_mps2 = float(target_accel_ff_mps2)
@@ -146,14 +148,19 @@ class Controller(State):
         ay_m = ay * mpp
         self.curve_speed_cap = None
         if geometry in ("fillet_v1", "fillet_v2"):
-            from CarlaBEV.src.control.route_geometry import curvature_speed_profile, fillet_route
+            from CarlaBEV.src.control.route_geometry import (
+                curvature_speed_profile,
+                fillet_route,
+            )
 
             motion = motion if motion is not None else _default_npc_motion()
             is_drivable = None
             if drivable_mask is not None:
                 height, width = drivable_mask.shape
 
-                def is_drivable(x_m, y_m, _mask=drivable_mask, _h=height, _w=width, _mpp=mpp):
+                def is_drivable(
+                    x_m, y_m, _mask=drivable_mask, _h=height, _w=width, _mpp=mpp
+                ):
                     xi = int(round(x_m / _mpp))
                     yi = int(round(y_m / _mpp))
                     return 0 <= xi < _w and 0 <= yi < _h and bool(_mask[yi, xi])
@@ -175,20 +182,29 @@ class Controller(State):
                     cy_m,
                     blocking_clearance_px,
                     mpp,
-                    target_clearance_m=float(inner_clearance_m) + float(motion.edge_margin_m),
+                    target_clearance_m=float(inner_clearance_m)
+                    + float(motion.edge_margin_m),
                     max_shift_m=float(motion.edge_max_shift_m),
                     is_drivable=is_drivable,
                 )
                 if geometry == "fillet_v1":
-                    dx = np.where(np.abs(np.gradient(cx_m)) < 1e-9, 0.0, np.gradient(cx_m))
-                    dy = np.where(np.abs(np.gradient(cy_m)) < 1e-9, 0.0, np.gradient(cy_m))
+                    dx = np.where(
+                        np.abs(np.gradient(cx_m)) < 1e-9, 0.0, np.gradient(cx_m)
+                    )
+                    dy = np.where(
+                        np.abs(np.gradient(cy_m)) < 1e-9, 0.0, np.gradient(cy_m)
+                    )
                     cyaw = np.arctan2(dy, dx)
-                    s = np.concatenate(([0.0], np.cumsum(np.hypot(np.diff(cx_m), np.diff(cy_m)))))
+                    s = np.concatenate(
+                        ([0.0], np.cumsum(np.hypot(np.diff(cx_m), np.diff(cy_m))))
+                    )
             if geometry == "fillet_v2":
                 from CarlaBEV.src.control.route_geometry import sampled_path_geometry
 
                 cx_m, cy_m, cyaw, ck, s = sampled_path_geometry(cx_m, cy_m)
-            offroad_points, offroad_fraction = self._route_offroad_stats((cx_m, cy_m), drivable_mask)
+            offroad_points, offroad_fraction = self._route_offroad_stats(
+                (cx_m, cy_m), drivable_mask
+            )
             self.route_smoothing_mode = geometry
             self.curve_speed_cap = curvature_speed_profile(
                 ck,
@@ -200,7 +216,9 @@ class Controller(State):
         else:
             raw_route = self._build_raw_controller_path(ax_m, ay_m)
             smoothed_route = smooth_and_compute(ax_m, ay_m, window=11, poly=3)
-            offroad_points, offroad_fraction = self._route_offroad_stats(smoothed_route, drivable_mask)
+            offroad_points, offroad_fraction = self._route_offroad_stats(
+                smoothed_route, drivable_mask
+            )
             if self._should_fallback_to_raw(offroad_points, offroad_fraction):
                 cx_m, cy_m, cyaw, ck, s = raw_route
                 self.route_smoothing_mode = "raw_fallback"
@@ -261,8 +279,16 @@ class Controller(State):
         # Vectorised equivalent of the per-point loop (Python round() == rint for .5 ties on floats).
         xs = np.asarray(cx_m, dtype=float) / mpp
         ys = np.asarray(cy_m, dtype=float) / mpp
-        xi = np.array([int(round(float(v))) for v in xs]) if total_points < 8 else np.rint(xs).astype(int)
-        yi = np.array([int(round(float(v))) for v in ys]) if total_points < 8 else np.rint(ys).astype(int)
+        xi = (
+            np.array([int(round(float(v))) for v in xs])
+            if total_points < 8
+            else np.rint(xs).astype(int)
+        )
+        yi = (
+            np.array([int(round(float(v))) for v in ys])
+            if total_points < 8
+            else np.rint(ys).astype(int)
+        )
         inside = (xi >= 0) & (xi < width) & (yi >= 0) & (yi < height)
         on_road = np.zeros(total_points, dtype=bool)
         on_road[inside] = drivable_mask[yi[inside], xi[inside]]
@@ -388,7 +414,9 @@ class Controller(State):
         feed_forward = self._target_accel_ff_mps2
         if speed_cap_mps is not None and float(speed_cap_mps) < target_mps:
             target_mps = float(speed_cap_mps)
-            feed_forward = min(feed_forward, 0.0)  # never accelerate into a stopping cap
+            feed_forward = min(
+                feed_forward, 0.0
+            )  # never accelerate into a stopping cap
         accel_cmd = self.speed_kp * (target_mps - self.v_mps) + feed_forward
         accel_upper = np.inf if self.max_accel_mps2 is None else self.max_accel_mps2
         decel_lower = -np.inf if self.max_decel_mps2 is None else -self.max_decel_mps2
@@ -398,7 +426,7 @@ class Controller(State):
         speed_mps = abs(self.v_mps)
         if speed_mps <= 1e-6:
             return 0.0
-        return self.rolling_resistance_mps2 + self.aero_drag_coeff * (speed_mps ** 2)
+        return self.rolling_resistance_mps2 + self.aero_drag_coeff * (speed_mps**2)
 
     def calc_target_index(self):
         """
@@ -438,7 +466,7 @@ class Controller(State):
                 self.cy[self.target_idx : -1],
                 self.cyaw[self.target_idx : -1],
             )
-        return wps 
+        return wps
 
     def next_wps_m(self, n):
         if self.target_idx + n <= len(self.cx_m):
@@ -486,7 +514,6 @@ class Controller(State):
             ord=2,
         )
 
-
     @property
     def course(self):
         return (
@@ -494,7 +521,7 @@ class Controller(State):
             self.cy[self.target_idx :],
             self.cyaw[self.target_idx :],
         )
-    
+
     @property
     def controller_info(self):
         info = {

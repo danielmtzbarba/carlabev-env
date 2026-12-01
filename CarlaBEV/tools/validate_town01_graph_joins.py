@@ -48,7 +48,9 @@ def main() -> int:
     graph = _load_graph(rebuild=args.rebuild)
     records = validate_junction_joins(graph)
     if args.junction_id is not None:
-        records = [record for record in records if record.junction_id == args.junction_id]
+        records = [
+            record for record in records if record.junction_id == args.junction_id
+        ]
 
     suspicious = [record for record in records if record.is_suspicious]
     reason_counts = Counter(record.reason for record in suspicious)

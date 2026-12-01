@@ -44,11 +44,18 @@ LEGACY_TRAFFIC = {
     "npc_route_geometry": "legacy",
     "map_collision_mode": "center",
 }
-LEGACY = {"geometry_profile": "legacy", **LEGACY_TRAFFIC}  # + the historical 1.25 m square footprints
+LEGACY = {
+    "geometry_profile": "legacy",
+    **LEGACY_TRAFFIC,
+}  # + the historical 1.25 m square footprints
 REALISTIC = {"geometry_profile": "realistic", **LEGACY_TRAFFIC}
 
 CASES = {
-    "lead_brake_l1_ongrid": {"options": LEAD_BRAKE_OPTIONS, "num_steps": 80, "env": LEGACY},
+    "lead_brake_l1_ongrid": {
+        "options": LEAD_BRAKE_OPTIONS,
+        "num_steps": 80,
+        "env": LEGACY,
+    },
     "jaywalk_l3_ongrid": {"options": JAYWALK_OPTIONS, "num_steps": 80, "env": LEGACY},
     "lead_brake_l1_offgrid": {
         "options": {
@@ -89,7 +96,12 @@ CASES = {
     },
     # Stage 7 defaults: generation policy v3, fillet_v1 NPC geometry, footprint map collision.
     "lead_brake_l1_offgrid_v3": {
-        "options": {**LEAD_BRAKE_OPTIONS, "ego_speed": 8.0, "lead_gap": 20.0, "brake_delay": 1.25},
+        "options": {
+            **LEAD_BRAKE_OPTIONS,
+            "ego_speed": 8.0,
+            "lead_gap": 20.0,
+            "brake_delay": 1.25,
+        },
         "num_steps": 100,
         "env": {"npc_route_geometry": "fillet_v1"},
     },
@@ -98,7 +110,11 @@ CASES = {
         "num_steps": 100,
         "env": {"npc_route_geometry": "fillet_v1"},
     },
-    "random_nav_easy_v3": {"options": RANDOM_NAV_OPTIONS, "num_steps": 60, "env": {"npc_route_geometry": "fillet_v1"}},
+    "random_nav_easy_v3": {
+        "options": RANDOM_NAV_OPTIONS,
+        "num_steps": 60,
+        "env": {"npc_route_geometry": "fillet_v1"},
+    },
 }
 
 

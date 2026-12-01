@@ -6,6 +6,7 @@ import json
 from rich.console import Console
 from rich.table import Table
 
+
 class BaseLogger:
     """Common interface for all logging modules (sim + training)."""
 
@@ -51,7 +52,9 @@ class BaseLogger:
         for key, value in info.items():
             if isinstance(value, (list, tuple)):
                 record[key] = self._to_serializable(value[idx])
-            elif hasattr(value, "__getitem__") and not isinstance(value, (str, bytes, dict)):
+            elif hasattr(value, "__getitem__") and not isinstance(
+                value, (str, bytes, dict)
+            ):
                 try:
                     record[key] = self._to_serializable(value[idx])
                 except Exception:

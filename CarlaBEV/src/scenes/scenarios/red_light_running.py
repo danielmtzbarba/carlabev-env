@@ -9,11 +9,13 @@ from CarlaBEV.src.actors.traffic_light import TrafficLight, TrafficLightState
 from CarlaBEV.envs.utils import asset_path
 from CarlaBEV.src.scenes.utils import compute_total_dist_m
 
+
 class RedLightRunningScenario(Scenario):
     """
     Scenario where another vehicle runs a red light at a legal 4-way intersection
     while ego has green.
     """
+
     def __init__(self, map_size=None, map_name="Town01", units=None):
         super().__init__("red_light_runner", map_size, units=units)
         self.map_name = map_name
@@ -70,7 +72,13 @@ class RedLightRunningScenario(Scenario):
             counts[self._direction_key(delta)] += 1
         return counts
 
-    def _select_intersection(self, intersection_index=None, anchor_x=None, anchor_y=None, anchor_frame_size=None):
+    def _select_intersection(
+        self,
+        intersection_index=None,
+        anchor_x=None,
+        anchor_y=None,
+        anchor_frame_size=None,
+    ):
         if intersection_index is not None:
             requested_idx = int(intersection_index)
             if not (0 <= requested_idx < len(self.intersections)):
@@ -103,11 +111,16 @@ class RedLightRunningScenario(Scenario):
         for idx in candidates:
             center_raw = self._raw_xy(self.intersections[idx])
             counts = self._directional_counts(center_raw)
-            if all(counts[direction] > 0 for direction in ("north", "south", "east", "west")):
+            if all(
+                counts[direction] > 0
+                for direction in ("north", "south", "east", "west")
+            ):
                 valid.append((idx, center_raw, counts))
 
         if not valid:
-            raise RuntimeError("No valid 4-way intersection candidate found for red_light_runner.")
+            raise RuntimeError(
+                "No valid 4-way intersection candidate found for red_light_runner."
+            )
 
         return valid[0][0], valid[0][1]
 
@@ -125,15 +138,21 @@ class RedLightRunningScenario(Scenario):
             node_direction = self._direction_key(delta)
             if node_direction != direction:
                 continue
-            lateral = abs(delta[0]) if direction in {"north", "south"} else abs(delta[1])
+            lateral = (
+                abs(delta[0]) if direction in {"north", "south"} else abs(delta[1])
+            )
             score = abs(dist - target_dist) + corridor_bonus * lateral
             candidates.append((score, node, pos))
         candidates.sort(key=lambda item: item[0])
         return candidates
 
-    def _path_via_intersection(self, start_node, end_node, center_raw, center_threshold=180.0):
+    def _path_via_intersection(
+        self, start_node, end_node, center_raw, center_threshold=180.0
+    ):
         graph = self._load_graph()
-        path = nx.shortest_path(graph, source=start_node, target=end_node, weight="cost")
+        path = nx.shortest_path(
+            graph, source=start_node, target=end_node, weight="cost"
+        )
         coords = [np.array(graph.nodes[node]["pos"], dtype=float) for node in path]
         min_center_dist = min(np.linalg.norm(pos - center_raw) for pos in coords)
         if min_center_dist > center_threshold:
@@ -146,7 +165,9 @@ class RedLightRunningScenario(Scenario):
         for _, start_node, _ in start_candidates[:25]:
             for _, end_node, _ in end_candidates[:25]:
                 try:
-                    result = self._path_via_intersection(start_node, end_node, center_raw)
+                    result = self._path_via_intersection(
+                        start_node, end_node, center_raw
+                    )
                 except nx.NetworkXNoPath:
                     continue
                 if result is None:
@@ -189,7 +210,9 @@ class RedLightRunningScenario(Scenario):
 
         # A strip on the <direction> side of the junction controls traffic
         # travelling *towards* the centre, i.e. heading the opposite way.
-        controls = {"south": "north", "north": "south", "west": "east", "east": "west"}[direction]
+        controls = {"south": "north", "north": "south", "west": "east", "east": "west"}[
+            direction
+        ]
         return TrafficLight(
             pos_x=pos_x,
             pos_y=pos_y,
@@ -202,7 +225,7 @@ class RedLightRunningScenario(Scenario):
             controls_heading=controls,
             cycle=cycle,
         )
-        
+
     def sample(self, level: int = 1, **kwargs):
         if "config_file" in kwargs and kwargs.get("config_file"):
             return super().sample(level=level, **kwargs)
@@ -230,12 +253,12 @@ class RedLightRunningScenario(Scenario):
         )
         adv_speed = kwargs.get("adv_speed", 16.0)
         adversary = Vehicle(
-             map_size=self.map_size,
-             routeX=adv_rx,
-             routeY=adv_ry,
-             target_speed=adv_speed,
-             behavior=None,  # Just drives straight
-             units=self.units,
+            map_size=self.map_size,
+            routeX=adv_rx,
+            routeY=adv_ry,
+            target_speed=adv_speed,
+            behavior=None,  # Just drives straight
+            units=self.units,
         )
         # The red-light runner ignores its (red) signal and junction priority.
         adversary.obeys_signals = False

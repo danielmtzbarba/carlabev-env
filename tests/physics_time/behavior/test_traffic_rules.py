@@ -464,7 +464,9 @@ def _autopilot(hero, gas=0.3):
         hero.min_action_steer_deg,
         hero.max_action_steer_deg,
     )
-    steer = float(np.clip(math.degrees(delta) / steer_deg, -1.0, 1.0)) if v >= 0.1 else 0.0
+    steer = (
+        float(np.clip(math.degrees(delta) / steer_deg, -1.0, 1.0)) if v >= 0.1 else 0.0
+    )
     return np.array([gas, steer, 0.0], dtype=np.float32)
 
 
@@ -473,7 +475,15 @@ def test_ego_red_light_crossings_are_counted_but_never_enforced():
 
     env = make_env(action_mode="continuous")
     try:
-        env.reset(seed=0, options={"scene": "red_light_runner", "level": 1, "ego_speed": 10.0, "adv_speed": 0.0})
+        env.reset(
+            seed=0,
+            options={
+                "scene": "red_light_runner",
+                "level": 1,
+                "ego_speed": 10.0,
+                "adv_speed": 0.0,
+            },
+        )
         scene = env.unwrapped.map.scene
         for light in scene.actor_manager.actors["traffic_light"]:
             if light.controls_heading == "north":
@@ -499,7 +509,9 @@ def test_ego_red_light_crossings_are_counted_but_never_enforced():
             if terminated or truncated:
                 break
         assert "red" in states
-        assert violations[0] == 0 and violations[-1] == 1  # crossed the red line exactly once
+        assert (
+            violations[0] == 0 and violations[-1] == 1
+        )  # crossed the red line exactly once
         assert min(speeds) > 9.0  # the agent was never slowed by the rule engine
         assert info["episode_info"]["red_light_violations"] == 1
         assert info["episode_info"]["termination"] == "success"

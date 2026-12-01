@@ -1,7 +1,11 @@
 import tempfile
 import unittest
 
-from CarlaBEV.config import EnvConfig, RandomNavigationReset, build_random_navigation_options
+from CarlaBEV.config import (
+    EnvConfig,
+    RandomNavigationReset,
+    build_random_navigation_options,
+)
 from CarlaBEV.envs.carlabev import CarlaBEV
 from CarlaBEV.src.managers.scene_library import SceneLibrary
 from CarlaBEV.tools.build_scene_library import build_scene_library
@@ -32,7 +36,13 @@ class SceneLibraryTests(unittest.TestCase):
                     "guaranteed_candidate_role": "lead",
                 },
                 scenario_context={"scene": "rdm"},
-                actors_payload={"agent": None, "vehicle": [], "pedestrian": [], "target": [], "traffic_light": []},
+                actors_payload={
+                    "agent": None,
+                    "vehicle": [],
+                    "pedestrian": [],
+                    "target": [],
+                    "traffic_light": [],
+                },
                 spawn_validation={"valid": True, "reason": "ok"},
                 resolved_options={"scene": "rdm", "difficulty_preset_id": "easy"},
             )
@@ -48,14 +58,24 @@ class SceneLibraryTests(unittest.TestCase):
                     "main_actor_role": "cross_path",
                     "spawned_num_vehicles": 4,
                     "spawned_num_vehicles_near_ego": 3,
-                    "spawned_role_counts": {"cross_path": 2, "rear": 1, "background": 1},
+                    "spawned_role_counts": {
+                        "cross_path": 2,
+                        "rear": 1,
+                        "background": 1,
+                    },
                     "actor_roles": ["cross_path", "cross_path", "rear", "background"],
                     "num_vehicles_near_ego": 4,
                     "traffic_role_profile": "mix",
                     "guaranteed_candidate_role": "mix",
                 },
                 scenario_context={"scene": "rdm"},
-                actors_payload={"agent": None, "vehicle": [], "pedestrian": [], "target": [], "traffic_light": []},
+                actors_payload={
+                    "agent": None,
+                    "vehicle": [],
+                    "pedestrian": [],
+                    "target": [],
+                    "traffic_light": [],
+                },
                 spawn_validation={"valid": True, "reason": "ok"},
                 resolved_options={"scene": "rdm", "difficulty_preset_id": "hard"},
             )
@@ -106,12 +126,18 @@ class SceneLibraryTests(unittest.TestCase):
                 env.close()
 
             library = SceneLibrary(db_path, generator_version="test_cache_v1")
-            records = library.get_scene_by_filters(difficulty_preset_id="easy", limit=10)
+            records = library.get_scene_by_filters(
+                difficulty_preset_id="easy", limit=10
+            )
 
             self.assertEqual(len(records), 1)
             record = records[0]
-            self.assertEqual(record["scene_descriptor"]["scene_benchmark_id"], "navigation_medium_v1")
-            self.assertEqual(record["scene_descriptor"]["scene_profile_id"], "difficulty_easy")
+            self.assertEqual(
+                record["scene_descriptor"]["scene_benchmark_id"], "navigation_medium_v1"
+            )
+            self.assertEqual(
+                record["scene_descriptor"]["scene_profile_id"], "difficulty_easy"
+            )
             self.assertEqual(record["scene_descriptor"]["scene_split"], "train")
             self.assertEqual(record["scene_descriptor"]["difficulty_preset_id"], "easy")
             self.assertEqual(

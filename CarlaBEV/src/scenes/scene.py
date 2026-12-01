@@ -35,13 +35,19 @@ class Scene:
 
         # --- Unit contract & simulation clock (single source of truth) ---
         if units is None:
-            units = UnitContract(time=time_config) if time_config is not None else UnitContract()
+            units = (
+                UnitContract(time=time_config)
+                if time_config is not None
+                else UnitContract()
+            )
         self.units = units
         self.time_config = units.time
         self.clock = SimClock(self.time_config)
 
         # --- Managers ---
-        self.actor_manager = ActorManager(size, action_space=self.action_space, units=self.units)
+        self.actor_manager = ActorManager(
+            size, action_space=self.action_space, units=self.units
+        )
         self._idx = 0
         # Junction zones (right-of-way) from the canonical vehicle graph, in metres.
         self.junctions = None
@@ -49,7 +55,9 @@ class Scene:
             from CarlaBEV.src.actors.junctions import JunctionMap
 
             self.junctions = JunctionMap.from_canonical_graph(
-                self.units.metric, town_name=self.town_name, radius_m=self.units.rules.junction_radius_m
+                self.units.metric,
+                town_name=self.town_name,
+                radius_m=self.units.rules.junction_radius_m,
             )
         self.actor_manager.set_junctions(self.junctions)
 
@@ -62,7 +70,9 @@ class Scene:
         # Ego signal compliance (observational: the agent is never constrained).
         self._signal_prev_gap_m = None
         self._red_light_violations = 0
-        self.render_frame = render_frame if render_frame is not None else self.surface_frame
+        self.render_frame = (
+            render_frame if render_frame is not None else self.surface_frame
+        )
         # Semantic tile queries are answered by the map (set by BaseMap).
         self.tile_provider = None
         # Static-map contact semantics (set by BaseMap from EnvConfig; see docs/actor_geometry.md).
@@ -101,7 +111,9 @@ class Scene:
         actors = self.actor_manager.actors
         for target in actors.get("target", []):
             if target.visible:
-                yield Drawable(class_id=int(target.semantic_class), rect_px=target.rect_px())
+                yield Drawable(
+                    class_id=int(target.semantic_class), rect_px=target.rect_px()
+                )
         for light in actors.get("traffic_light", []):
             yield Drawable(class_id=int(light.semantic_class), rect_px=light.rect_px())
         for key in ("vehicle", "pedestrian"):
@@ -140,7 +152,9 @@ class Scene:
 
     def load_scene(self, actors, hero_np_rng=None, *, copy_actors=True):
         if self.drivable_mask is not None:
-            self.actor_manager.set_drivable_mask(self.drivable_mask, blocking_clearance_px=self.blocking_clearance_px)
+            self.actor_manager.set_drivable_mask(
+                self.drivable_mask, blocking_clearance_px=self.blocking_clearance_px
+            )
         self.actor_manager.load(actors, copy_actors=copy_actors)
         if self.actor_manager.actors.get("agent"):
             cx, cy, initial_speed_mps, target_speed_mps = self.agent_route
@@ -163,7 +177,9 @@ class Scene:
                 self.hero,
                 resolution=(self.size, self.size),
                 frame=self._render_frame(),
-                crop_resolution=getattr(self, "crop_resolution", (self.size, self.size)),
+                crop_resolution=getattr(
+                    self, "crop_resolution", (self.size, self.size)
+                ),
             )
             follow = Follow(self.camera, self.hero)
             self.camera.setmethod(follow)
@@ -206,7 +222,9 @@ class Scene:
             self._signal_state = None
             self._signal_gap_m = None
             return
-        light, gap_m = stop_line_ahead(self.hero, lights, self.units.rules.signal_lookahead_m)
+        light, gap_m = stop_line_ahead(
+            self.hero, lights, self.units.rules.signal_lookahead_m
+        )
         self._signal_state = None if light is None else light.state_name
         self._signal_gap_m = None if gap_m is None else float(gap_m)
         crossed = (
@@ -264,7 +282,9 @@ class Scene:
                 if id_type in ["vehicle", "pedestrian"]:
                     if not hasattr(actor, "body"):
                         continue
-                    contact = collision_system.contact(ego_body, actor.body(), id_type, owner=actor)
+                    contact = collision_system.contact(
+                        ego_body, actor.body(), id_type, owner=actor
+                    )
                     contacts.append(contact)
                     if collision_system.within_proximity(contact):
                         ax, ay, ayaw, av = actor.state
@@ -328,29 +348,46 @@ class Scene:
         mode = str(getattr(self, "map_collision_mode", "footprint"))
         provider = self.tile_provider
         inset_m = float(getattr(self, "map_contact_inset_m", 0.3))
-        if mode == "footprint" and provider is not None and hasattr(provider, "body_map_contact"):
+        if (
+            mode == "footprint"
+            and provider is not None
+            and hasattr(provider, "body_map_contact")
+        ):
             contact = provider.body_map_contact(ego_body, inset_m=inset_m)
             collision["map_contact"] = contact
             collision["map_blocking"] = bool(contact["blocking"])
             collision["map_offroad"] = bool(
-                (1.0 - contact["drivable_fraction"]) >= float(getattr(self, "map_offroad_footprint_fraction", 0.5))
+                (1.0 - contact["drivable_fraction"])
+                >= float(getattr(self, "map_offroad_footprint_fraction", 0.5))
             )
         else:
             collision["map_contact"] = None
-            collision["map_blocking"] = tile_class is not None and int(tile_class) in {int(c) for c in BLOCKING_CLASSES}
-            collision["map_offroad"] = tile_class is not None and int(tile_class) in {int(c) for c in OFFROAD_CLASSES}
+            collision["map_blocking"] = tile_class is not None and int(tile_class) in {
+                int(c) for c in BLOCKING_CLASSES
+            }
+            collision["map_offroad"] = tile_class is not None and int(tile_class) in {
+                int(c) for c in OFFROAD_CLASSES
+            }
         collision["map_collision_mode"] = mode
 
         npc_contact = {"moving": 0, "blocking": 0, "offroad": 0}
-        if getattr(self, "npc_map_contact_metrics_enabled", True) and provider is not None and hasattr(provider, "bodies_map_contact"):
+        if (
+            getattr(self, "npc_map_contact_metrics_enabled", True)
+            and provider is not None
+            and hasattr(provider, "bodies_map_contact")
+        ):
             moving = [
                 actor
                 for key in ("vehicle", "pedestrian")
                 for actor in self.actor_manager.actors.get(key, [])
-                if hasattr(actor, "body") and self.actor_manager._has_valid_route(actor) and actor.state[3] > 0.0
+                if hasattr(actor, "body")
+                and self.actor_manager._has_valid_route(actor)
+                and actor.state[3] > 0.0
             ]
             if moving:
-                for entry in provider.bodies_map_contact([actor.body() for actor in moving], inset_m=inset_m):
+                for entry in provider.bodies_map_contact(
+                    [actor.body() for actor in moving], inset_m=inset_m
+                ):
                     npc_contact["moving"] += 1
                     npc_contact["blocking"] += int(entry["blocking"])
                     npc_contact["offroad"] += int(entry["offroad_fraction"] > 0.0)
@@ -376,7 +413,10 @@ class Scene:
             and provider is not None
             and hasattr(provider, "body_map_contact")
         ):
-            contact = provider.body_map_contact(self.hero.body(), inset_m=float(getattr(self, "map_contact_inset_m", 0.3)))
+            contact = provider.body_map_contact(
+                self.hero.body(),
+                inset_m=float(getattr(self, "map_contact_inset_m", 0.3)),
+            )
             if contact["blocking"]:
                 return {
                     "valid": False,
@@ -408,7 +448,12 @@ class Scene:
     # =====================================================
     def dist2goal(self):
         """Euclidean distance to target (surface px)."""
-        return float(np.linalg.norm(np.asarray(self.hero.position, dtype=float) - np.asarray(self.target_position, dtype=float)))
+        return float(
+            np.linalg.norm(
+                np.asarray(self.hero.position, dtype=float)
+                - np.asarray(self.target_position, dtype=float)
+            )
+        )
 
     @property
     def agent_route(self):
@@ -488,8 +533,12 @@ class Scene:
                 "physics_dt_s": self.clock.dt_s,
                 "dist2goal": self._dist2goal,
                 "dist2goal_t_1": self._dist2goal_t_1,
-                "dist2goal_m": self.units.metric.distance_surface_to_meters(self._dist2goal),
-                "dist2goal_t_1_m": self.units.metric.distance_surface_to_meters(self._dist2goal_t_1),
+                "dist2goal_m": self.units.metric.distance_surface_to_meters(
+                    self._dist2goal
+                ),
+                "dist2goal_t_1_m": self.units.metric.distance_surface_to_meters(
+                    self._dist2goal_t_1
+                ),
                 "num_vehicles": self.actor_manager.num_vehicles,
                 "route_length": self.actor_manager.route_length,
                 "speed_limit_mps": self.units.scene.speed_limit_mps,

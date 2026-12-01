@@ -177,7 +177,9 @@ def matches_route_profile(
         return False
     if max_turns is not None and turn_count > max_turns:
         return False
-    if intersection_required is True and not bool(metrics.get("intersection_like", False)):
+    if intersection_required is True and not bool(
+        metrics.get("intersection_like", False)
+    ):
         return False
     if intersection_required is False and bool(metrics.get("intersection_like", False)):
         return False

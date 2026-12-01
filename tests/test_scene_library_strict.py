@@ -14,21 +14,40 @@ os.environ.setdefault("SDL_AUDIODRIVER", "dummy")
 
 from pydantic import ValidationError  # noqa: E402
 
-from CarlaBEV.config import EnvConfig, RandomNavigationReset, build_random_navigation_options  # noqa: E402
+from CarlaBEV.config import (
+    EnvConfig,
+    RandomNavigationReset,
+    build_random_navigation_options,
+)  # noqa: E402
 from CarlaBEV.envs.carlabev import CarlaBEV  # noqa: E402
 from CarlaBEV.src.diagnostics.rollouts import LEAD_BRAKE_OPTIONS  # noqa: E402
-from CarlaBEV.src.managers.scene_library import SceneLibrary, SceneLibraryError, SceneLibraryMissError  # noqa: E402
+from CarlaBEV.src.managers.scene_library import (
+    SceneLibrary,
+    SceneLibraryError,
+    SceneLibraryMissError,
+)  # noqa: E402
 
 
 def _options(seed=5, **overrides):
-    kwargs = dict(difficulty_preset_id="easy", scene_seed=seed, num_vehicles=4, route_dist_range=(30, 60))
+    kwargs = dict(
+        difficulty_preset_id="easy",
+        scene_seed=seed,
+        num_vehicles=4,
+        route_dist_range=(30, 60),
+    )
     kwargs.update(overrides)
     return build_random_navigation_options(RandomNavigationReset(**kwargs))
 
 
 def _env(db, **overrides):
-    kwargs = dict(render_mode="rgb_array", obs_mode="bev_rgb", action_mode="continuous", size=128,
-                  scene_library_enabled=True, scene_library_path=db)
+    kwargs = dict(
+        render_mode="rgb_array",
+        obs_mode="bev_rgb",
+        action_mode="continuous",
+        size=128,
+        scene_library_enabled=True,
+        scene_library_path=db,
+    )
     kwargs.update(overrides)
     return CarlaBEV(EnvConfig(**kwargs))
 
@@ -40,7 +59,8 @@ def _file_digest(path):
 def _spawn_state(env):
     hero = env.map.hero
     return (round(hero.x_m, 9), round(hero.y_m, 9)), [
-        (a.npc_id, round(a._controller.x_m, 9), round(a._controller.y_m, 9)) for a in env.map.actor_manager.actors["vehicle"]
+        (a.npc_id, round(a._controller.x_m, 9), round(a._controller.y_m, 9))
+        for a in env.map.actor_manager.actors["vehicle"]
     ]
 
 
@@ -63,7 +83,9 @@ class ReadOnlyLibraryTests(unittest.TestCase):
         os.chmod(self.db, 0o444)
         before = _file_digest(self.db)
         with sqlite3.connect(f"file:{self.db}?mode=ro", uri=True) as conn:
-            use_count_before = conn.execute("SELECT use_count FROM scenes").fetchone()[0]
+            use_count_before = conn.execute("SELECT use_count FROM scenes").fetchone()[
+                0
+            ]
         env = _env(self.db, scene_library_read_only=True)
         try:
             for _ in range(2):
@@ -78,21 +100,41 @@ class ReadOnlyLibraryTests(unittest.TestCase):
             env.close()
         self.assertEqual(_file_digest(self.db), before)
         with sqlite3.connect(f"file:{self.db}?mode=ro", uri=True) as conn:
-            self.assertEqual(conn.execute("SELECT COUNT(*) FROM scenes").fetchone()[0], 1)
-            self.assertEqual(conn.execute("SELECT use_count FROM scenes").fetchone()[0], use_count_before)
+            self.assertEqual(
+                conn.execute("SELECT COUNT(*) FROM scenes").fetchone()[0], 1
+            )
+            self.assertEqual(
+                conn.execute("SELECT use_count FROM scenes").fetchone()[0],
+                use_count_before,
+            )
 
     def test_read_only_requires_an_existing_library_with_the_current_schema(self):
         with self.assertRaises(FileNotFoundError):
-            SceneLibrary(f"{self.tmp.name}/missing.db", generator_version="role_traffic_v2", read_only=True)
+            SceneLibrary(
+                f"{self.tmp.name}/missing.db",
+                generator_version="role_traffic_v2",
+                read_only=True,
+            )
         legacy = f"{self.tmp.name}/legacy.db"
         with sqlite3.connect(legacy) as conn:
-            conn.execute("CREATE TABLE scenes (scene_id INTEGER PRIMARY KEY, scene_key TEXT)")
+            conn.execute(
+                "CREATE TABLE scenes (scene_id INTEGER PRIMARY KEY, scene_key TEXT)"
+            )
         with self.assertRaises(SceneLibraryError):
             SceneLibrary(legacy, generator_version="role_traffic_v2", read_only=True)
-        library = SceneLibrary(self.db, generator_version="role_traffic_v2", read_only=True)
-        self.assertIsNone(library.insert_scene(
-            scene_key="x", scene_descriptor={}, scenario_context={}, actors_payload={}, spawn_validation=None, resolved_options={},
-        ))
+        library = SceneLibrary(
+            self.db, generator_version="role_traffic_v2", read_only=True
+        )
+        self.assertIsNone(
+            library.insert_scene(
+                scene_key="x",
+                scene_descriptor={},
+                scenario_context={},
+                actors_payload={},
+                spawn_validation=None,
+                resolved_options={},
+            )
+        )
         library.delete_scene("x")
         library.touch_scene("x")
         self.assertEqual(len(library.get_scene_by_filters(limit=10)), 1)
@@ -113,7 +155,9 @@ class RequireHitTests(unittest.TestCase):
         self.tmp.cleanup()
 
     def test_require_hit_replays_hits_and_raises_on_misses(self):
-        env = _env(self.db, scene_library_read_only=True, scene_library_require_hit=True)
+        env = _env(
+            self.db, scene_library_read_only=True, scene_library_require_hit=True
+        )
         try:
             _, info = env.reset(seed=5, options=_options(5))
             self.assertTrue(info["scene_cache"]["hit"])
@@ -143,8 +187,12 @@ class RequireHitTests(unittest.TestCase):
             self.assertIn("not replayable", ctx.exception.reason)
         finally:
             env.close()
-        with sqlite3.connect(self.db) as conn:  # not evicted either (strict mode never regenerates)
-            self.assertEqual(conn.execute("SELECT COUNT(*) FROM scenes").fetchone()[0], 1)
+        with sqlite3.connect(
+            self.db
+        ) as conn:  # not evicted either (strict mode never regenerates)
+            self.assertEqual(
+                conn.execute("SELECT COUNT(*) FROM scenes").fetchone()[0], 1
+            )
 
     def test_require_hit_needs_the_library_enabled(self):
         with self.assertRaises(ValidationError):

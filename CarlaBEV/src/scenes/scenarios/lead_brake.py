@@ -48,7 +48,9 @@ class LeadBrakeScenario(Scenario):
         brake_strength = kwargs.get("brake_strength", float(np_rng.uniform(2.0, 6.0)))
 
         # --- Base routes (lane centerlines) ---
-        x_center, ego_start_y = self.resolve_anchor(kwargs, (self.DEFAULT_ANCHOR_X_RAW, default_y_raw))
+        x_center, ego_start_y = self.resolve_anchor(
+            kwargs, (self.DEFAULT_ANCHOR_X_RAW, default_y_raw)
+        )
         ego_start_y = int(round(ego_start_y))
         lane_width = self.m_to_px(2.2)
         ego_step = self.m_to_px(6.25)
@@ -137,7 +139,9 @@ class LeadBrakeScenario(Scenario):
                 x_center,
                 rear_ry_start,
                 length_m=scripted_route_length_m(
-                    rear_speed, brake_delay_s=brake_delay, brake_decel_mps2=brake_strength
+                    rear_speed,
+                    brake_delay_s=brake_delay,
+                    brake_decel_mps2=brake_strength,
                 ),
                 step_m=npc_step_m,
                 direction=-1,

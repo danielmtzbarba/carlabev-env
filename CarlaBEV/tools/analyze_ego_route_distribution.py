@@ -68,25 +68,38 @@ def collect_ego_route_distribution(
     return {
         "num_samples": len(contexts),
         "route_profile_counts": route_profile_counts,
-        "mean_turn_count": mean(float(context["route_turn_count"]) for context in contexts),
-        "intersection_like_rate": mean(
-            1.0 if bool(context["route_intersection_like"]) else 0.0 for context in contexts
+        "mean_turn_count": mean(
+            float(context["route_turn_count"]) for context in contexts
         ),
-        "mean_straight_fraction": mean(float(context["route_straight_fraction"]) for context in contexts),
-        "mean_left_turn_fraction": mean(float(context["route_left_turn_fraction"]) for context in contexts),
-        "mean_right_turn_fraction": mean(float(context["route_right_turn_fraction"]) for context in contexts),
+        "intersection_like_rate": mean(
+            1.0 if bool(context["route_intersection_like"]) else 0.0
+            for context in contexts
+        ),
+        "mean_straight_fraction": mean(
+            float(context["route_straight_fraction"]) for context in contexts
+        ),
+        "mean_left_turn_fraction": mean(
+            float(context["route_left_turn_fraction"]) for context in contexts
+        ),
+        "mean_right_turn_fraction": mean(
+            float(context["route_right_turn_fraction"]) for context in contexts
+        ),
         "samples": contexts,
     }
 
 
 def _build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(description="Sample ego routes and summarize turn distribution.")
+    parser = argparse.ArgumentParser(
+        description="Sample ego routes and summarize turn distribution."
+    )
     parser.add_argument("--episodes", type=int, default=100)
     parser.add_argument("--min-distance", type=float, default=30.0)
     parser.add_argument("--max-distance", type=float, default=80.0)
     parser.add_argument("--min-turns", type=int, default=None)
     parser.add_argument("--max-turns", type=int, default=None)
-    parser.add_argument("--intersection-required", choices=("true", "false"), default=None)
+    parser.add_argument(
+        "--intersection-required", choices=("true", "false"), default=None
+    )
     parser.add_argument("--max-retries", type=int, default=30)
     parser.add_argument("--ego-route-graph", default="canonical")
     parser.add_argument("--seed-offset", type=int, default=0)
@@ -100,7 +113,9 @@ def _render_summary(summary: dict, *, console: Console) -> None:
     table.add_column("Value", justify="right")
     table.add_row("Samples", str(summary["num_samples"]))
     table.add_row("Mean Turns", f"{summary['mean_turn_count']:.2f}")
-    table.add_row("Intersection Like %", f"{summary['intersection_like_rate'] * 100.0:.1f}")
+    table.add_row(
+        "Intersection Like %", f"{summary['intersection_like_rate'] * 100.0:.1f}"
+    )
     table.add_row("Straight %", f"{summary['mean_straight_fraction'] * 100.0:.1f}")
     table.add_row("Left %", f"{summary['mean_left_turn_fraction'] * 100.0:.1f}")
     table.add_row("Right %", f"{summary['mean_right_turn_fraction'] * 100.0:.1f}")

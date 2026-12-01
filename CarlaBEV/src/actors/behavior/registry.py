@@ -152,9 +152,13 @@ def build_behavior(actor_type: str, behavior):
         return Behavior.from_spec(normalized["spec"]), normalized
     gap_accept_s = params.get("gap_accept_s", 0.0) or None  # 0 = disabled
     if behavior_id == "cross":
-        return CrossBehavior(start_delay=params.get("start_delay", 0.0), gap_accept_s=gap_accept_s), normalized
+        return CrossBehavior(
+            start_delay=params.get("start_delay", 0.0), gap_accept_s=gap_accept_s
+        ), normalized
     if behavior_id == "stop_mid":
-        return StopMidBehavior(start_delay=params.get("start_delay", 0.0), gap_accept_s=gap_accept_s), normalized
+        return StopMidBehavior(
+            start_delay=params.get("start_delay", 0.0), gap_accept_s=gap_accept_s
+        ), normalized
     if behavior_id == "yield_return":
         return StopReturnBehavior(
             start_delay=params.get("start_delay", 0.0),
@@ -181,26 +185,39 @@ def behavior_to_spec(behavior) -> dict | None:
     if isinstance(behavior, LeadBrakeBehavior):
         return {
             "type": "timed_brake",
-            "params": {"start_brake_t": behavior.start_brake_t, "decel_mps2": behavior.dec_rate},
+            "params": {
+                "start_brake_t": behavior.start_brake_t,
+                "decel_mps2": behavior.dec_rate,
+            },
         }
     if isinstance(behavior, StopReturnBehavior):
         return {
             "type": "yield_return",
             "params": {
                 "start_delay": behavior.start_delay,
-                "yield_duration": float(behavior.stop_duration if behavior.stop_duration is not None else 1.0),
+                "yield_duration": float(
+                    behavior.stop_duration
+                    if behavior.stop_duration is not None
+                    else 1.0
+                ),
                 "gap_accept_s": float(behavior.gap_accept_s or 0.0),
             },
         }
     if isinstance(behavior, StopMidBehavior):
         return {
             "type": "stop_mid",
-            "params": {"start_delay": behavior.start_delay, "gap_accept_s": float(behavior.gap_accept_s or 0.0)},
+            "params": {
+                "start_delay": behavior.start_delay,
+                "gap_accept_s": float(behavior.gap_accept_s or 0.0),
+            },
         }
     if isinstance(behavior, CrossBehavior):
         return {
             "type": "cross",
-            "params": {"start_delay": behavior.start_delay, "gap_accept_s": float(behavior.gap_accept_s or 0.0)},
+            "params": {
+                "start_delay": behavior.start_delay,
+                "gap_accept_s": float(behavior.gap_accept_s or 0.0),
+            },
         }
     if isinstance(behavior, Behavior):
         return {"type": FSM_SPEC_TYPE, "params": {}, "spec": behavior.to_spec()}

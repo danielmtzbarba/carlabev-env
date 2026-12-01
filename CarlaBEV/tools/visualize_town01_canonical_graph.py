@@ -22,10 +22,26 @@ from CarlaBEV.src.planning.town01_canonical_graph import (
 EDGE_STYLES = {
     ("forward", "forward_a"): {"color": "#1f77b4", "width": 1.4, "name": "Forward A"},
     ("forward", "forward_b"): {"color": "#ff7f0e", "width": 1.4, "name": "Forward B"},
-    ("junction_connector", "forward_a"): {"color": "#d62728", "width": 2.2, "name": "Junction Connectors"},
-    ("junction_connector", "forward_b"): {"color": "#d62728", "width": 2.2, "name": "Junction Connectors"},
-    ("lane_change_candidate", "forward_a"): {"color": "#9467bd", "width": 1.2, "name": "Lane Change Candidates"},
-    ("lane_change_candidate", "forward_b"): {"color": "#9467bd", "width": 1.2, "name": "Lane Change Candidates"},
+    ("junction_connector", "forward_a"): {
+        "color": "#d62728",
+        "width": 2.2,
+        "name": "Junction Connectors",
+    },
+    ("junction_connector", "forward_b"): {
+        "color": "#d62728",
+        "width": 2.2,
+        "name": "Junction Connectors",
+    },
+    ("lane_change_candidate", "forward_a"): {
+        "color": "#9467bd",
+        "width": 1.2,
+        "name": "Lane Change Candidates",
+    },
+    ("lane_change_candidate", "forward_b"): {
+        "color": "#9467bd",
+        "width": 1.2,
+        "name": "Lane Change Candidates",
+    },
 }
 
 NODE_KIND_STYLES = {
@@ -92,7 +108,10 @@ def _edge_trace(
             dst_junction = graph.nodes[dst].get("junction_id")
             if str(src_junction) != junction_id and str(dst_junction) != junction_id:
                 continue
-        if src_data.get("flow_group") != flow_group and edge_kind != "junction_connector":
+        if (
+            src_data.get("flow_group") != flow_group
+            and edge_kind != "junction_connector"
+        ):
             continue
         x0, y0 = src_data["pos_raw"]
         x1, y1 = graph.nodes[dst]["pos_raw"]
@@ -122,7 +141,9 @@ def _edge_trace(
     )
 
 
-def _node_trace(graph, node_kind: str, *, junction_id: str | None = None) -> go.Scattergl | None:
+def _node_trace(
+    graph, node_kind: str, *, junction_id: str | None = None
+) -> go.Scattergl | None:
     xs = []
     ys = []
     hover = []
@@ -164,8 +185,12 @@ def _node_trace(graph, node_kind: str, *, junction_id: str | None = None) -> go.
     )
 
 
-def _suspicious_join_trace(graph, *, junction_id: str | None = None) -> go.Scattergl | None:
-    records = [record for record in validate_junction_joins(graph) if record.is_suspicious]
+def _suspicious_join_trace(
+    graph, *, junction_id: str | None = None
+) -> go.Scattergl | None:
+    records = [
+        record for record in validate_junction_joins(graph) if record.is_suspicious
+    ]
     if junction_id is not None:
         records = [record for record in records if record.junction_id == junction_id]
     if not records:
@@ -229,7 +254,9 @@ def _direction_arrow_trace(
     lane_nodes.sort(
         key=lambda item: (
             str(item[1].get("corridor_id")),
-            -1 if item[1].get("legacy_index") is None else int(item[1].get("legacy_index")),
+            -1
+            if item[1].get("legacy_index") is None
+            else int(item[1].get("legacy_index")),
         )
     )
 

@@ -1,7 +1,11 @@
 import math
 import unittest
 
-from CarlaBEV.config import EnvConfig, RandomNavigationReset, build_random_navigation_options
+from CarlaBEV.config import (
+    EnvConfig,
+    RandomNavigationReset,
+    build_random_navigation_options,
+)
 from CarlaBEV.envs.carlabev import CarlaBEV
 
 
@@ -83,14 +87,28 @@ def _capture_spawn_state(
             "scene_seed": info.get("scenario", {}).get("scenario_param_scene_seed"),
             "route_seed": info.get("scenario", {}).get("scenario_param_route_seed"),
             "traffic_seed": info.get("scenario", {}).get("scenario_param_traffic_seed"),
-            "base_vehicle_target_speed_mps": info.get("scenario", {}).get("scenario_param_vehicle_target_speed"),
-            "vehicle_speed_mix": info.get("scenario", {}).get("scenario_param_vehicle_speed_mix"),
-            "requested_num_vehicles": info.get("scenario", {}).get("requested_num_vehicles"),
-            "spawned_num_vehicles": info.get("scenario", {}).get("spawned_num_vehicles"),
-            "vehicle_spawn_shortfall": info.get("scenario", {}).get("vehicle_spawn_shortfall"),
+            "base_vehicle_target_speed_mps": info.get("scenario", {}).get(
+                "scenario_param_vehicle_target_speed"
+            ),
+            "vehicle_speed_mix": info.get("scenario", {}).get(
+                "scenario_param_vehicle_speed_mix"
+            ),
+            "requested_num_vehicles": info.get("scenario", {}).get(
+                "requested_num_vehicles"
+            ),
+            "spawned_num_vehicles": info.get("scenario", {}).get(
+                "spawned_num_vehicles"
+            ),
+            "vehicle_spawn_shortfall": info.get("scenario", {}).get(
+                "vehicle_spawn_shortfall"
+            ),
             "traffic_count_exact": info.get("scenario", {}).get("traffic_count_exact"),
-            "vehicle_spawn_attempts": info.get("scenario", {}).get("vehicle_spawn_attempts"),
-            "vehicle_spawn_retry_limit": info.get("scenario", {}).get("scenario_param_vehicle_spawn_retry_limit"),
+            "vehicle_spawn_attempts": info.get("scenario", {}).get(
+                "vehicle_spawn_attempts"
+            ),
+            "vehicle_spawn_retry_limit": info.get("scenario", {}).get(
+                "scenario_param_vehicle_spawn_retry_limit"
+            ),
         }
     finally:
         env.close()
@@ -112,7 +130,12 @@ def _capture_render_alignment(*, seed: int, anchor_y_frac: float) -> dict[str, o
                 float(hero_surface.y - crop_rect.y),
             ),
             "render_shape": tuple(int(v) for v in env.map._render_layers.render_shape),
-            "crop_rect": (int(crop_rect.x), int(crop_rect.y), int(crop_rect.w), int(crop_rect.h)),
+            "crop_rect": (
+                int(crop_rect.x),
+                int(crop_rect.y),
+                int(crop_rect.w),
+                int(crop_rect.h),
+            ),
         }
     finally:
         env.close()
@@ -154,8 +177,16 @@ class SeededSceneConsistencyTests(unittest.TestCase):
         for snapshot in (center, lookahead):
             expected = snapshot["crop_size"] / 2.0
             hx, hy = snapshot["hero_in_crop"]
-            self.assertTrue(0 < snapshot["crop_rect"][0] < snapshot["render_shape"][0] - snapshot["crop_size"])
-            self.assertTrue(0 < snapshot["crop_rect"][1] < snapshot["render_shape"][1] - snapshot["crop_size"])
+            self.assertTrue(
+                0
+                < snapshot["crop_rect"][0]
+                < snapshot["render_shape"][0] - snapshot["crop_size"]
+            )
+            self.assertTrue(
+                0
+                < snapshot["crop_rect"][1]
+                < snapshot["render_shape"][1] - snapshot["crop_size"]
+            )
             self.assertTrue(math.isclose(hx, expected, abs_tol=1.5))
             self.assertTrue(math.isclose(hy, expected, abs_tol=1.5))
 
@@ -277,7 +308,9 @@ class SeededSceneConsistencyTests(unittest.TestCase):
         self.assertEqual(descriptor["guaranteed_candidate_role"], "mix")
         self.assertEqual(descriptor["requested_num_vehicles_near_ego"], 4)
         self.assertIn("spawned_role_counts", descriptor)
-        self.assertEqual(sum(descriptor["spawned_role_counts"].values()), snapshot["num_vehicles"])
+        self.assertEqual(
+            sum(descriptor["spawned_role_counts"].values()), snapshot["num_vehicles"]
+        )
         self.assertEqual(len(descriptor["actor_roles"]), snapshot["num_vehicles"])
         self.assertIn(
             descriptor["main_actor_role"],

@@ -68,7 +68,9 @@ def _json_dumps(value: Any) -> str:
 
 def _normalize_jsonable(value: Any) -> Any:
     if isinstance(value, dict):
-        return {str(key): _normalize_jsonable(val) for key, val in sorted(value.items())}
+        return {
+            str(key): _normalize_jsonable(val) for key, val in sorted(value.items())
+        }
     if isinstance(value, (list, tuple)):
         return [_normalize_jsonable(item) for item in value]
     if isinstance(value, np.ndarray):
@@ -81,18 +83,29 @@ def _normalize_jsonable(value: Any) -> Any:
 # Reset options that never take part in scene identity.
 def identity_options(options: dict[str, Any]) -> dict[str, Any]:
     """Resolved reset options that define the scene (variation and vector-env keys removed)."""
-    return {key: value for key, value in options.items() if key not in NON_IDENTITY_OPTION_KEYS}
+    return {
+        key: value
+        for key, value in options.items()
+        if key not in NON_IDENTITY_OPTION_KEYS
+    }
 
 
 def scene_identity_key(
-    *, generator_version: str, surface_size: int, options: dict[str, Any], seeds: dict[str, Any],
+    *,
+    generator_version: str,
+    surface_size: int,
+    options: dict[str, Any],
+    seeds: dict[str, Any],
     generation_config: SceneGenerationConfig,
 ) -> str:
     """Hash a complete generation request; a configuration-free key is unsafe."""
     if generation_config.environment.size != int(surface_size):
         raise ValueError("generation identity surface size mismatch")
     return SceneGenerationIdentity.from_request(
-        generator_version=generator_version, config=generation_config, options=options, seeds=seeds,
+        generator_version=generator_version,
+        config=generation_config,
+        options=options,
+        seeds=seeds,
     ).key()
 
 
@@ -142,13 +155,18 @@ class NpcSpec:
 
     def to_dict(self) -> dict[str, Any]:
         data = asdict(self)
-        data["spawn_jitter_m"] = [float(self.spawn_jitter_m[0]), float(self.spawn_jitter_m[1])]
+        data["spawn_jitter_m"] = [
+            float(self.spawn_jitter_m[0]),
+            float(self.spawn_jitter_m[1]),
+        ]
         return _normalize_jsonable(data)
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> "NpcSpec":
         if data.get("spawn_jitter_m") is None:
-            raise ValueError(f"NPC spec {data.get('npc_id')!r} has no resolved spawn offset; rebuild the library.")
+            raise ValueError(
+                f"NPC spec {data.get('npc_id')!r} has no resolved spawn offset; rebuild the library."
+            )
         known = {f for f in cls.__dataclass_fields__}
         kwargs = {key: value for key, value in data.items() if key in known}
         kwargs["route_x"] = [float(v) for v in kwargs["route_x"]]
@@ -157,7 +175,9 @@ class NpcSpec:
         return cls(**kwargs)
 
     @classmethod
-    def from_actor(cls, actor, kind: str, ordinal: int, *, scene_key: str | None = None) -> "NpcSpec":
+    def from_actor(
+        cls, actor, kind: str, ordinal: int, *, scene_key: str | None = None
+    ) -> "NpcSpec":
         """Capture a generated (not necessarily reset) actor."""
         from CarlaBEV.src.actors.behavior.registry import behavior_to_spec
 
@@ -179,16 +199,24 @@ class NpcSpec:
             route_y=[float(y) for y in getattr(actor, "ry", [])],
             spawn_jitter_m=_pair_or_none(spawn_jitter),
             initial_speed_mps=(
-                None if getattr(actor, "initial_speed_mps", None) is None else float(actor.initial_speed_mps)
+                None
+                if getattr(actor, "initial_speed_mps", None) is None
+                else float(actor.initial_speed_mps)
             ),
             cruise_speed_mps=float(getattr(actor, "cruise_speed_mps", 0.0) or 0.0),
-            startup_ramp_duration_s=float(getattr(actor, "startup_ramp_duration_s", 0.0) or 0.0),
+            startup_ramp_duration_s=float(
+                getattr(actor, "startup_ramp_duration_s", 0.0) or 0.0
+            ),
             speed_class=str(getattr(actor, "speed_class", "medium")),
             speed_multiplier=float(getattr(actor, "speed_multiplier", 1.0)),
             speed_jitter=float(getattr(actor, "speed_jitter", 1.0)),
             vehicle_class=getattr(actor, "vehicle_class", None),
-            length_m=float(actor.length_m) if getattr(actor, "length_m", None) is not None else None,
-            width_m=float(actor.width_m) if getattr(actor, "width_m", None) is not None else None,
+            length_m=float(actor.length_m)
+            if getattr(actor, "length_m", None) is not None
+            else None,
+            width_m=float(actor.width_m)
+            if getattr(actor, "width_m", None) is not None
+            else None,
             behavior=behavior_to_spec(getattr(actor, "behavior", None)),
             obeys_signals=bool(getattr(actor, "obeys_signals", True)),
             yields_at_junctions=bool(getattr(actor, "yields_at_junctions", True)),
@@ -220,7 +248,9 @@ class EgoSpec:
             "route_y": [float(y) for y in self.route_y],
             "initial_speed_mps": float(self.initial_speed_mps),
             "target_speed_mps": float(self.target_speed_mps),
-            "spawn_jitter_m": None if self.spawn_jitter_m is None else [float(v) for v in self.spawn_jitter_m],
+            "spawn_jitter_m": None
+            if self.spawn_jitter_m is None
+            else [float(v) for v in self.spawn_jitter_m],
         }
 
     @classmethod
@@ -246,17 +276,27 @@ class EgoSpec:
         )
 
     def to_agent(self):
-        return (list(self.route_x), list(self.route_y), self.initial_speed_mps, self.target_speed_mps, self.spawn_jitter_m)
+        return (
+            list(self.route_x),
+            list(self.route_y),
+            self.initial_speed_mps,
+            self.target_speed_mps,
+            self.spawn_jitter_m,
+        )
 
 
 @dataclass
 class SceneSpec:
     schema_version: int = ACTOR_PAYLOAD_SCHEMA_VERSION
-    frame: dict[str, Any] = field(default_factory=lambda: {"kind": "surface", "size": 128})
+    frame: dict[str, Any] = field(
+        default_factory=lambda: {"kind": "surface", "size": 128}
+    )
     scene_key: str | None = None
     generator_version: str | None = None
     seeds: dict[str, Any] = field(default_factory=dict)
-    identity: dict[str, Any] = field(default_factory=dict)  # map_name, geometry_profile, ...
+    identity: dict[str, Any] = field(
+        default_factory=dict
+    )  # map_name, geometry_profile, ...
     agent: EgoSpec | None = None
     npcs: list[NpcSpec] = field(default_factory=list)
     signals: list[dict[str, Any]] = field(default_factory=list)
@@ -290,7 +330,9 @@ class SceneSpec:
         return payload
 
     @classmethod
-    def from_payload(cls, payload: dict[str, Any], *, npcs: list[dict[str, Any]] | None = None) -> "SceneSpec":
+    def from_payload(
+        cls, payload: dict[str, Any], *, npcs: list[dict[str, Any]] | None = None
+    ) -> "SceneSpec":
         schema_version = int(payload.get("schema_version", 1))
         if schema_version != ACTOR_PAYLOAD_SCHEMA_VERSION:
             raise ValueError(
@@ -299,7 +341,9 @@ class SceneSpec:
             )
         npc_dicts = payload.get("npcs") if npcs is None else npcs
         if npc_dicts is None:
-            raise ValueError("Scene payload has no inline NPCs and no NPC rows were supplied.")
+            raise ValueError(
+                "Scene payload has no inline NPCs and no NPC rows were supplied."
+            )
         agent = payload.get("agent")
         return cls(
             schema_version=schema_version,
@@ -310,11 +354,16 @@ class SceneSpec:
             identity=dict(payload.get("identity") or {}),
             agent=None if agent is None else EgoSpec.from_dict(agent),
             npcs=[NpcSpec.from_dict(d) for d in npc_dicts],
-            signals=[dict(s) for s in (payload.get("signals") or payload.get("traffic_light") or [])],
+            signals=[
+                dict(s)
+                for s in (payload.get("signals") or payload.get("traffic_light") or [])
+            ],
         )
 
     def digest(self) -> str:
-        return hashlib.sha256(_json_dumps(self.to_payload()).encode("utf-8")).hexdigest()[:16]
+        return hashlib.sha256(
+            _json_dumps(self.to_payload()).encode("utf-8")
+        ).hexdigest()[:16]
 
 
 def capture_scene(
@@ -367,7 +416,9 @@ class VariationRequest:
 
     def rng(self, scene_seed: int | None) -> np.random.Generator:
         base = 0 if scene_seed is None else int(scene_seed)
-        return np.random.default_rng(derive_seed(base, "variation", int(self.seed), int(self.attempt)))
+        return np.random.default_rng(
+            derive_seed(base, "variation", int(self.seed), int(self.attempt))
+        )
 
     def magnitudes(self) -> dict[str, float]:
         try:
@@ -399,12 +450,17 @@ def _is_drivable(drivable_mask, x_px: float, y_px: float) -> bool:
     return 0 <= xi < width and 0 <= yi < height and bool(drivable_mask[yi, xi])
 
 
-def _trim_route_by_phase(route_x, route_y, phase_m: float, metric, *, min_points: int = 4):
+def _trim_route_by_phase(
+    route_x, route_y, phase_m: float, metric, *, min_points: int = 4
+):
     """Drop leading waypoints whose cumulative length fits in ``phase_m`` (start further along)."""
     trimmed = 0
     cumulative_m = 0.0
     while len(route_x) - trimmed > min_points:
-        seg_px = math.hypot(route_x[trimmed + 1] - route_x[trimmed], route_y[trimmed + 1] - route_y[trimmed])
+        seg_px = math.hypot(
+            route_x[trimmed + 1] - route_x[trimmed],
+            route_y[trimmed + 1] - route_y[trimmed],
+        )
         seg_m = metric.distance_surface_to_meters(seg_px)
         if cumulative_m + seg_m > phase_m:
             break
@@ -451,12 +507,16 @@ def apply_variation(
         if mags["lateral_offset_max_m"] <= 0.0:
             return 0.0, 0.0, 0.0
         _, normal, _ = _route_tangent_normal(route_x, route_y)
-        lateral_m = float(rng.uniform(-mags["lateral_offset_max_m"], mags["lateral_offset_max_m"]))
+        lateral_m = float(
+            rng.uniform(-mags["lateral_offset_max_m"], mags["lateral_offset_max_m"])
+        )
         if normal is None:
             return 0.0, 0.0, 0.0
         off_x, off_y = normal[0] * lateral_m, normal[1] * lateral_m
         mpp = metric.meters_per_pixel
-        if not _is_drivable(drivable_mask, (base_x_m + off_x) / mpp, (base_y_m + off_y) / mpp):
+        if not _is_drivable(
+            drivable_mask, (base_x_m + off_x) / mpp, (base_y_m + off_y) / mpp
+        ):
             return 0.0, 0.0, 0.0  # rejected: keep the lane-centre start
         return off_x, off_y, lateral_m
 
@@ -478,7 +538,10 @@ def apply_variation(
             progress_m = 0.0
         mpp = metric.meters_per_pixel
         lat_x, lat_y, lateral_m = draw_lateral(
-            ego.route_x, ego.route_y, ego.route_x[0] * mpp + off_x, ego.route_y[0] * mpp + off_y
+            ego.route_x,
+            ego.route_y,
+            ego.route_x[0] * mpp + off_x,
+            ego.route_y[0] * mpp + off_y,
         )
         off_x += lat_x
         off_y += lat_y
@@ -489,7 +552,11 @@ def apply_variation(
             target_speed_mps=ego.target_speed_mps,
             spawn_jitter_m=(off_x, off_y),
         )
-        report["ego"] = {"spawn_jitter_m": [off_x, off_y], "progress_m": progress_m, "lateral_m": lateral_m}
+        report["ego"] = {
+            "spawn_jitter_m": [off_x, off_y],
+            "progress_m": progress_m,
+            "lateral_m": lateral_m,
+        }
 
     # --- NPCs ------------------------------------------------------------------
     npcs = []
@@ -505,25 +572,46 @@ def apply_variation(
         if mags["npc_phase_max_m"] > 0.0:
             requested_m = float(rng.uniform(0.0, mags["npc_phase_max_m"]))
             if not scripted:
-                route_x, route_y, trimmed, phase_m = _trim_route_by_phase(route_x, route_y, requested_m, metric)
+                route_x, route_y, trimmed, phase_m = _trim_route_by_phase(
+                    route_x, route_y, requested_m, metric
+                )
         speed_frac = 1.0
         if mags["initial_speed_frac_range"] > 0.0:
-            speed_frac = float(rng.uniform(1.0 - mags["initial_speed_frac_range"], 1.0 + mags["initial_speed_frac_range"]))
+            speed_frac = float(
+                rng.uniform(
+                    1.0 - mags["initial_speed_frac_range"],
+                    1.0 + mags["initial_speed_frac_range"],
+                )
+            )
         ramp_delta_s = 0.0
         if mags["startup_ramp_range_s"] > 0.0:
-            ramp_delta_s = float(rng.uniform(-mags["startup_ramp_range_s"], mags["startup_ramp_range_s"]))
+            ramp_delta_s = float(
+                rng.uniform(-mags["startup_ramp_range_s"], mags["startup_ramp_range_s"])
+            )
         mpp = metric.meters_per_pixel
-        lat_x, lat_y, lateral_m = draw_lateral(route_x, route_y, route_x[0] * mpp + off_x, route_y[0] * mpp + off_y)
+        lat_x, lat_y, lateral_m = draw_lateral(
+            route_x, route_y, route_x[0] * mpp + off_x, route_y[0] * mpp + off_y
+        )
         if scripted:
             lat_x, lat_y, lateral_m = 0.0, 0.0, 0.0
         off_x += lat_x
         off_y += lat_y
-        base_initial = npc.cruise_speed_mps if npc.initial_speed_mps is None else npc.initial_speed_mps
+        base_initial = (
+            npc.cruise_speed_mps
+            if npc.initial_speed_mps is None
+            else npc.initial_speed_mps
+        )
         initial_speed = min(max(0.0, base_initial * speed_frac), npc.cruise_speed_mps)
-        ramp_s = max(0.0, npc.startup_ramp_duration_s + ramp_delta_s) if npc.startup_ramp_duration_s > 0.0 else 0.0
+        ramp_s = (
+            max(0.0, npc.startup_ramp_duration_s + ramp_delta_s)
+            if npc.startup_ramp_duration_s > 0.0
+            else 0.0
+        )
         runtime_seed = None
         if npc.runtime_seed is not None:
-            runtime_seed = derive_seed(int(npc.runtime_seed), "variation", int(variation.seed))
+            runtime_seed = derive_seed(
+                int(npc.runtime_seed), "variation", int(variation.seed)
+            )
         varied = NpcSpec(**{**asdict(npc), "route_x": route_x, "route_y": route_y})
         varied.spawn_jitter_m = (off_x, off_y)
         varied.initial_speed_mps = initial_speed
@@ -556,7 +644,9 @@ def apply_variation(
 # ---------------------------------------------------------------------------
 # Instantiation — the single build path
 # ---------------------------------------------------------------------------
-def instantiate_scene(spec: SceneSpec, *, units, map_size: int | None = None) -> dict[str, Any]:
+def instantiate_scene(
+    spec: SceneSpec, *, units, map_size: int | None = None
+) -> dict[str, Any]:
     """Build fresh actors from a spec. Deterministic: no random draw happens here."""
     from CarlaBEV.src.actors.behavior.registry import behavior_from_spec
     from CarlaBEV.src.actors.pedestrian import Pedestrian
@@ -578,11 +668,22 @@ def instantiate_scene(spec: SceneSpec, *, units, map_size: int | None = None) ->
     for npc in spec.npcs:
         if npc.kind == "vehicle":
             kwargs = {"vehicle_class": npc.vehicle_class} if npc.vehicle_class else {}
-            actor = Vehicle(map_size=map_size, routeX=list(npc.route_x), routeY=list(npc.route_y),
-                            target_speed=npc.cruise_speed_mps, units=units, **kwargs)
+            actor = Vehicle(
+                map_size=map_size,
+                routeX=list(npc.route_x),
+                routeY=list(npc.route_y),
+                target_speed=npc.cruise_speed_mps,
+                units=units,
+                **kwargs,
+            )
         elif npc.kind == "pedestrian":
-            actor = Pedestrian(map_size=map_size, routeX=list(npc.route_x), routeY=list(npc.route_y),
-                               target_speed=npc.cruise_speed_mps, units=units)
+            actor = Pedestrian(
+                map_size=map_size,
+                routeX=list(npc.route_x),
+                routeY=list(npc.route_y),
+                target_speed=npc.cruise_speed_mps,
+                units=units,
+            )
         else:
             raise ValueError(f"Unknown NPC kind {npc.kind!r}")
         actor.behavior = behavior_from_spec(npc.kind, npc.behavior)
@@ -590,7 +691,10 @@ def instantiate_scene(spec: SceneSpec, *, units, map_size: int | None = None) ->
         actor.npc_uid = npc.npc_uid
         if npc.runtime_seed is not None:
             actor.set_runtime_seed(int(npc.runtime_seed))
-        actor.spawn_jitter_m = (float(npc.spawn_jitter_m[0]), float(npc.spawn_jitter_m[1]))
+        actor.spawn_jitter_m = (
+            float(npc.spawn_jitter_m[0]),
+            float(npc.spawn_jitter_m[1]),
+        )
         actor.speed_class = str(npc.speed_class)
         actor.speed_multiplier = float(npc.speed_multiplier)
         actor.speed_jitter = float(npc.speed_jitter)
@@ -605,5 +709,7 @@ def instantiate_scene(spec: SceneSpec, *, units, map_size: int | None = None) ->
         actor.lane = npc.lane
         actors[npc.kind].append(actor)
     for signal in spec.signals:
-        actors["traffic_light"].append(TrafficLight.from_spec(signal, map_size=map_size, units=units))
+        actors["traffic_light"].append(
+            TrafficLight.from_spec(signal, map_size=map_size, units=units)
+        )
     return actors

@@ -98,7 +98,10 @@ def _capture_rgb_history(args: Args) -> np.ndarray:
 
 def _build_variants(rgb_history: np.ndarray, args: Args):
     stacked_semantics = np.stack(
-        [rgb_to_semantic_mask(frame, mode=args.semantic_mask_ch) for frame in rgb_history],
+        [
+            rgb_to_semantic_mask(frame, mode=args.semantic_mask_ch)
+            for frame in rgb_history
+        ],
         axis=0,
     ).astype(np.float32)
 
@@ -115,7 +118,16 @@ def _build_variants(rgb_history: np.ndarray, args: Args):
     )
 
     return [
-        ("rgb_history", rgb_history, tuple(f"rgb_t-{args.history_frames - 1 - idx}" if idx < args.history_frames - 1 else "rgb_t" for idx in range(args.history_frames))),
+        (
+            "rgb_history",
+            rgb_history,
+            tuple(
+                f"rgb_t-{args.history_frames - 1 - idx}"
+                if idx < args.history_frames - 1
+                else "rgb_t"
+                for idx in range(args.history_frames)
+            ),
+        ),
         (
             "current_stack",
             current_stack,
@@ -153,7 +165,9 @@ def _short_label(label: str) -> str:
     return replacements.get(label, label)
 
 
-def _draw_variant_grid(subfig, row_name: str, images: np.ndarray, labels: tuple[str, ...], args: Args) -> None:
+def _draw_variant_grid(
+    subfig, row_name: str, images: np.ndarray, labels: tuple[str, ...], args: Args
+) -> None:
     cols = min(args.max_cols, images.shape[0])
     rows = int(np.ceil(images.shape[0] / cols))
     axes = subfig.subplots(rows, cols, squeeze=False)
@@ -185,7 +199,9 @@ def _draw_variant_grid(subfig, row_name: str, images: np.ndarray, labels: tuple[
         ax.set_title(_short_label(labels[idx]), fontsize=9, pad=4)
 
 
-def _render_variant_figure(plt, row_name: str, images: np.ndarray, labels: tuple[str, ...], args: Args):
+def _render_variant_figure(
+    plt, row_name: str, images: np.ndarray, labels: tuple[str, ...], args: Args
+):
     cols = min(args.max_cols, images.shape[0])
     rows = int(np.ceil(images.shape[0] / cols))
     fig = plt.figure(
@@ -204,9 +220,13 @@ def _render_variant_figure(plt, row_name: str, images: np.ndarray, labels: tuple
 
 def main(args: Args) -> None:
     if args.history_frames != 3:
-        raise ValueError("This visualization currently expects history_frames=3 to match the implemented ablations.")
+        raise ValueError(
+            "This visualization currently expects history_frames=3 to match the implemented ablations."
+        )
     if args.semantic_mask_ch not in {"4-class", "5-class", "6-class", "7-class"}:
-        raise ValueError("semantic_mask_ch must expose a vehicle channel for this visualization.")
+        raise ValueError(
+            "semantic_mask_ch must expose a vehicle channel for this visualization."
+        )
 
     rgb_history = _capture_rgb_history(args)
     variants = _build_variants(rgb_history, args)
@@ -227,7 +247,9 @@ def main(args: Args) -> None:
         output_path.parent.mkdir(parents=True, exist_ok=True)
         for row_name, images, labels in variants:
             fig = _render_variant_figure(plt, row_name, images, labels, args)
-            method_path = output_path.with_name(f"{output_path.stem}-{row_name}{output_path.suffix}")
+            method_path = output_path.with_name(
+                f"{output_path.stem}-{row_name}{output_path.suffix}"
+            )
             fig.savefig(method_path, bbox_inches="tight")
             plt.close(fig)
             print(f"Saved {row_name} visualization to {method_path.resolve()}")

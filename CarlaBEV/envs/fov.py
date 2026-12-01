@@ -34,7 +34,9 @@ class FovRenderer:
         self.crop_resolution = (self.crop_size, self.crop_size)
         self._mask_polygons = self._build_mask_polygons() if spec.mask_fov else None
         self.ego_overlay_rect: pygame.Rect | None = None
-        self._output: pygame.Surface | None = None  # preallocated class-id output surface
+        self._output: pygame.Surface | None = (
+            None  # preallocated class-id output surface
+        )
 
     def _compute_anchor_px(self) -> tuple[int, int]:
         max_idx = self.output_size - 1
@@ -62,7 +64,9 @@ class FovRenderer:
             [(n, n), (n - m, n), (n, n - m)],
         )
 
-    def compute_crop_rect(self, crop_center: tuple[float, float], scene_size: tuple[int, int]) -> pygame.Rect:
+    def compute_crop_rect(
+        self, crop_center: tuple[float, float], scene_size: tuple[int, int]
+    ) -> pygame.Rect:
         center_x = int(round(crop_center[0]))
         center_y = int(round(crop_center[1]))
         xmin = center_x - self.crop_size // 2
@@ -73,20 +77,26 @@ class FovRenderer:
         ymin = max(0, min(max_y, ymin))
         return pygame.Rect(xmin, ymin, self.crop_size, self.crop_size)
 
-    def extract_crop(self, scene_surface: pygame.Surface, crop_rect: pygame.Rect) -> pygame.Surface:
+    def extract_crop(
+        self, scene_surface: pygame.Surface, crop_rect: pygame.Rect
+    ) -> pygame.Surface:
         crop = scene_surface.subsurface(crop_rect)
         # rotate() fills the uncovered corners with the colorkey: make that VOID.
         # (The colorkey lives on the subsurface object; the parent is unaffected.)
         crop.set_colorkey(VOID_ID)
         return crop
 
-    def rotate_crop(self, crop_surface: pygame.Surface, yaw_rad: float) -> tuple[pygame.Surface, pygame.Rect]:
+    def rotate_crop(
+        self, crop_surface: pygame.Surface, yaw_rad: float
+    ) -> tuple[pygame.Surface, pygame.Rect]:
         angle = math.degrees(yaw_rad) + 90
         rotated = pygame.transform.rotate(crop_surface, angle)
         rect = rotated.get_rect(center=self.anchor_px)
         return rotated, rect
 
-    def compose_output(self, rotated_surface: pygame.Surface, rotated_rect: pygame.Rect) -> pygame.Surface:
+    def compose_output(
+        self, rotated_surface: pygame.Surface, rotated_rect: pygame.Rect
+    ) -> pygame.Surface:
         if self._output is None:
             from CarlaBEV.envs.world_renderer import new_id_surface
 
@@ -103,11 +113,19 @@ class FovRenderer:
                 pygame.draw.polygon(output_surface, VOID_ID, points)
         return output_surface
 
-    def draw_ego_overlay(self, output_surface: pygame.Surface, *, width_px: int, length_px: int, center_offset_px: float = 0.0) -> pygame.Rect:
+    def draw_ego_overlay(
+        self,
+        output_surface: pygame.Surface,
+        *,
+        width_px: int,
+        length_px: int,
+        center_offset_px: float = 0.0,
+    ) -> pygame.Rect:
         """Draw the ego footprint upright at the anchor (reference point on the anchor, body extending up)."""
         rect = pygame.Rect(0, 0, max(1, int(width_px)), max(1, int(length_px)))
         ax, ay = self.anchor_px
         rect.center = (int(round(ax)), int(round(ay - center_offset_px)))
-        self.ego_overlay_rect = pygame.draw.rect(output_surface, int(SemanticClass.EGO), rect)
+        self.ego_overlay_rect = pygame.draw.rect(
+            output_surface, int(SemanticClass.EGO), rect
+        )
         return self.ego_overlay_rect
-

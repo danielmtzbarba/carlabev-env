@@ -92,7 +92,10 @@ class TrafficLifecycle:
 
     def is_out_of_view(self, actor, hero) -> bool:
         ctrl = actor._controller
-        return self._distance_m((ctrl.x_m, ctrl.y_m), self._hero_xy_m(hero)) > self.exclusion_radius_m
+        return (
+            self._distance_m((ctrl.x_m, ctrl.y_m), self._hero_xy_m(hero))
+            > self.exclusion_radius_m
+        )
 
     # --- policy ----------------------------------------------------------------
     def step(self, finished_actors, hero, sim_time_s: float, others=None) -> int:
@@ -121,7 +124,13 @@ class TrafficLifecycle:
 
         x0, y0 = self.metric.surface_to_meters((float(rx[0]), float(ry[0])))
         x1, y1 = self.metric.surface_to_meters((float(rx[1]), float(ry[1])))
-        body = Body(actor.footprint, float(x0), float(y0), float(math.atan2(y1 - y0, x1 - x0)), 0.0)
+        body = Body(
+            actor.footprint,
+            float(x0),
+            float(y0),
+            float(math.atan2(y1 - y0, x1 - x0)),
+            0.0,
+        )
         for other in [hero, *(others or ())]:
             if other is None or other is actor or not hasattr(other, "body"):
                 continue
@@ -133,7 +142,11 @@ class TrafficLifecycle:
         """Move ``actor`` onto a new route whose start lies outside the exclusion radius (and clear of traffic)."""
         from CarlaBEV.src.scenes.utils import find_route, get_random_node
 
-        lane = getattr(actor, "lane", None) or getattr(getattr(actor, "start_node", None), "lane", None) or "R"
+        lane = (
+            getattr(actor, "lane", None)
+            or getattr(getattr(actor, "start_node", None), "lane", None)
+            or "R"
+        )
         hero_xy = self._hero_xy_m(hero)
         for _ in range(self.max_attempts):
             start = get_random_node(self.planners, "vehicle", lane, rng=self.rng)
@@ -150,17 +163,26 @@ class TrafficLifecycle:
                 _, (rx, ry) = find_route(self.planners, actor, lane)
             except Exception:
                 continue
-            if len(rx) < 4 or self.metric.route_length_meters(rx, ry) < self.min_route_m:
+            if (
+                len(rx) < 4
+                or self.metric.route_length_meters(rx, ry) < self.min_route_m
+            ):
                 continue
             if self.reject_uturn_routes:
                 from CarlaBEV.src.control.route_geometry import route_has_uturn
 
                 mpp = self.metric.meters_per_pixel
-                if route_has_uturn(np.asarray(rx, dtype=float) * mpp, np.asarray(ry, dtype=float) * mpp):
+                if route_has_uturn(
+                    np.asarray(rx, dtype=float) * mpp, np.asarray(ry, dtype=float) * mpp
+                ):
                     continue
             # The first stretch of the route must also be out of view.
-            head_m = [self.metric.surface_to_meters((x, y)) for x, y in zip(rx[:4], ry[:4])]
-            if any(self._distance_m(p, hero_xy) <= self.exclusion_radius_m for p in head_m):
+            head_m = [
+                self.metric.surface_to_meters((x, y)) for x, y in zip(rx[:4], ry[:4])
+            ]
+            if any(
+                self._distance_m(p, hero_xy) <= self.exclusion_radius_m for p in head_m
+            ):
                 continue
             if not self._spawn_is_clear(actor, rx, ry, hero, others):
                 continue

@@ -271,7 +271,9 @@ def build_scenario_options_from_config(
     if anchor.get("y") is not None:
         options["anchor_y"] = anchor["y"]
     if anchor.get("x") is not None or anchor.get("y") is not None:
-        options["anchor_frame_size"] = int((config.get("frame") or {}).get("size", LEGACY_ANCHOR_FRAME_SIZE))
+        options["anchor_frame_size"] = int(
+            (config.get("frame") or {}).get("size", LEGACY_ANCHOR_FRAME_SIZE)
+        )
     options["level"] = int(config.get("level", 1))
     options["scene"] = config["scenario_id"]
 

@@ -55,18 +55,26 @@ def _json_dumps(value: Any) -> str:
 
 def _normalize_jsonable(value: Any) -> Any:
     if isinstance(value, dict):
-        return {str(key): _normalize_jsonable(val) for key, val in sorted(value.items())}
+        return {
+            str(key): _normalize_jsonable(val) for key, val in sorted(value.items())
+        }
     if isinstance(value, (list, tuple)):
         return [_normalize_jsonable(item) for item in value]
     return value
 
 
-def serialize_scene_payload(actors: dict[str, Any], *, surface_size: int | None = None) -> dict[str, Any]:
+def serialize_scene_payload(
+    actors: dict[str, Any], *, surface_size: int | None = None
+) -> dict[str, Any]:
     """Serialize scene actors (spec layer, inline NPCs). Coordinates are surface px of ``surface_size``."""
-    return capture_scene(actors, surface_size=int(surface_size) if surface_size is not None else 128).to_payload()
+    return capture_scene(
+        actors, surface_size=int(surface_size) if surface_size is not None else 128
+    ).to_payload()
 
 
-def deserialize_scene_payload(payload: dict[str, Any], *, map_size: int, units=None) -> dict[str, Any]:
+def deserialize_scene_payload(
+    payload: dict[str, Any], *, map_size: int, units=None
+) -> dict[str, Any]:
     """Rebuild scene actors from a payload expressed at ``map_size`` surface px.
 
     A payload recorded at a different surface scale or schema is a contract
@@ -80,7 +88,11 @@ def deserialize_scene_payload(payload: dict[str, Any], *, map_size: int, units=N
             f"Scene payload recorded at surface size {payload_size} cannot be loaded at size {map_size}."
         )
     spec = SceneSpec.from_payload(payload)
-    return instantiate_scene(spec, units=units if units is not None else DEFAULT_UNIT_CONTRACT, map_size=int(map_size))
+    return instantiate_scene(
+        spec,
+        units=units if units is not None else DEFAULT_UNIT_CONTRACT,
+        map_size=int(map_size),
+    )
 
 
 class SceneLibraryError(RuntimeError):
@@ -90,7 +102,14 @@ class SceneLibraryError(RuntimeError):
 class SceneLibraryMissError(SceneLibraryError):
     """A required cache hit did not happen (``scene_library_require_hit=True``)."""
 
-    def __init__(self, scene_key: str, *, reason: str, seeds: dict[str, Any] | None = None, options=None):
+    def __init__(
+        self,
+        scene_key: str,
+        *,
+        reason: str,
+        seeds: dict[str, Any] | None = None,
+        options=None,
+    ):
         self.scene_key = scene_key
         self.reason = reason
         self.seeds = dict(seeds or {})
@@ -110,7 +129,9 @@ class SceneLibraryInvalidEntryError(SceneLibraryError):
         super().__init__(f"Invalid cached scene {scene_key}: {reason}")
 
 
-def load_scene_payload(conn: sqlite3.Connection, scene_key: str, payload: Any) -> dict[str, Any]:
+def load_scene_payload(
+    conn: sqlite3.Connection, scene_key: str, payload: Any
+) -> dict[str, Any]:
     """Resolve and validate normalized NPC references in the caller's read snapshot.
 
     Legacy payloads remain available to diagnostic readers; the environment's
@@ -118,17 +139,23 @@ def load_scene_payload(conn: sqlite3.Connection, scene_key: str, payload: Any) -
     the normalized representation written by insert_scene, including zero-NPC
     scenes with an explicit empty reference list.
     """
+
     def invalid(reason):
         raise SceneLibraryInvalidEntryError(scene_key, reason)
 
     if not isinstance(payload, dict):
         invalid("actor payload must be an object")
-    if str(payload.get("schema_version")) != str(ACTOR_PAYLOAD_SCHEMA_VERSION) and "npc_uids" not in payload:
+    if (
+        str(payload.get("schema_version")) != str(ACTOR_PAYLOAD_SCHEMA_VERSION)
+        and "npc_uids" not in payload
+    ):
         return payload
     if "npcs" in payload:
         invalid("inline NPCs cannot replace the normalized NPC references")
     references = payload.get("npc_uids")
-    if not isinstance(references, list) or any(not isinstance(uid, str) or not uid for uid in references):
+    if not isinstance(references, list) or any(
+        not isinstance(uid, str) or not uid for uid in references
+    ):
         invalid("npc_uids must be an explicit ordered list of nonempty identities")
     if len(set(references)) != len(references):
         invalid("duplicate NPC references")
@@ -138,7 +165,9 @@ def load_scene_payload(conn: sqlite3.Connection, scene_key: str, payload: Any) -
     ).fetchall()
     by_uid = {row["npc_uid"]: row for row in rows}
     if len(rows) != len(references) or set(by_uid) != set(references):
-        invalid(f"NPC references do not match stored rows (expected {len(references)}, found {len(rows)})")
+        invalid(
+            f"NPC references do not match stored rows (expected {len(references)}, found {len(rows)})"
+        )
     npcs, npc_ids = [], set()
     for ordinal, uid in enumerate(references):
         row = by_uid[uid]
@@ -181,7 +210,9 @@ class SceneLibrary:
     requires the file and its schema to exist already — an immutable corpus.
     """
 
-    def __init__(self, db_path: str, *, generator_version: str, read_only: bool = False) -> None:
+    def __init__(
+        self, db_path: str, *, generator_version: str, read_only: bool = False
+    ) -> None:
         self.db_path = str(db_path)
         self.generator_version = str(generator_version)
         self.read_only = bool(read_only)
@@ -210,7 +241,12 @@ class SceneLibrary:
     def verify_schema(self) -> None:
         """Read-only check that the corpus carries the current schema (no migration attempted)."""
         with self._connect() as conn:
-            tables = {row["name"] for row in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
+            tables = {
+                row["name"]
+                for row in conn.execute(
+                    "SELECT name FROM sqlite_master WHERE type = 'table'"
+                )
+            }
         missing = [name for name in REQUIRED_TABLES if name not in tables]
         if missing:
             raise SceneLibraryError(
@@ -274,7 +310,9 @@ class SceneLibrary:
             for column_name, column_type in OPTIONAL_SCENE_COLUMNS.items():
                 if column_name in existing_columns:
                     continue
-                conn.execute(f"ALTER TABLE scenes ADD COLUMN {column_name} {column_type}")
+                conn.execute(
+                    f"ALTER TABLE scenes ADD COLUMN {column_name} {column_type}"
+                )
             conn.execute(
                 "CREATE INDEX IF NOT EXISTS idx_scenes_route_profile ON scenes(route_profile)"
             )
@@ -317,12 +355,18 @@ class SceneLibrary:
             )
 
     def build_scene_key(
-        self, resolved_options: dict[str, Any], seeds: dict[str, Any], *,
-        generation_config: SceneGenerationConfig, surface_size: int | None = None
+        self,
+        resolved_options: dict[str, Any],
+        seeds: dict[str, Any],
+        *,
+        generation_config: SceneGenerationConfig,
+        surface_size: int | None = None,
     ) -> str:
         return scene_identity_key(
             generator_version=self.generator_version,
-            surface_size=int(surface_size) if surface_size is not None else generation_config.environment.size,
+            surface_size=int(surface_size)
+            if surface_size is not None
+            else generation_config.environment.size,
             options=resolved_options,
             seeds=seeds,
             generation_config=generation_config,
@@ -330,7 +374,9 @@ class SceneLibrary:
 
     def get_scene_by_key(self, scene_key: str) -> dict[str, Any] | None:
         with self._connect() as conn:
-            conn.execute("BEGIN")  # scene and NPC rows must come from one consistent snapshot
+            conn.execute(
+                "BEGIN"
+            )  # scene and NPC rows must come from one consistent snapshot
             row = conn.execute(
                 "SELECT * FROM scenes WHERE scene_key = ?",
                 (scene_key,),
@@ -409,7 +455,9 @@ class SceneLibrary:
             uids = []
             for ordinal, npc in enumerate(npc_dicts):
                 npc = dict(npc)
-                npc_uid = npc.get("npc_uid") or npc_uid_for(str(scene_key), str(npc["npc_id"]))
+                npc_uid = npc.get("npc_uid") or npc_uid_for(
+                    str(scene_key), str(npc["npc_id"])
+                )
                 npc["npc_uid"] = npc_uid
                 uids.append(npc_uid)
                 behavior = npc.get("behavior") or {}
@@ -421,7 +469,9 @@ class SceneLibrary:
                         "npc_id": str(npc["npc_id"]),
                         "kind": str(npc.get("kind", "vehicle")),
                         "traffic_role": npc.get("traffic_role"),
-                        "behavior_type": behavior.get("type") if isinstance(behavior, dict) else None,
+                        "behavior_type": behavior.get("type")
+                        if isinstance(behavior, dict)
+                        else None,
                         "cruise_speed_mps": npc.get("cruise_speed_mps"),
                         "route_len": len(npc.get("route_x") or []),
                         "recyclable": int(bool(npc.get("recyclable", False))),
@@ -436,7 +486,9 @@ class SceneLibrary:
             "created_at": now,
             "last_used_at": now,
             "use_count": 1,
-            "scene_kind": str(descriptor.get("scene", resolved_options.get("scene", "unknown"))),
+            "scene_kind": str(
+                descriptor.get("scene", resolved_options.get("scene", "unknown"))
+            ),
             "scene_benchmark_id": descriptor.get("scene_benchmark_id"),
             "scene_profile_id": descriptor.get("scene_profile_id"),
             "scene_split": descriptor.get("scene_split"),
@@ -455,11 +507,15 @@ class SceneLibrary:
             "ego_route_graph": descriptor.get("ego_route_graph"),
             "route_profile": descriptor.get("route_profile"),
             "route_turn_count": descriptor.get("route_turn_count"),
-            "route_intersection_like": int(bool(descriptor.get("route_intersection_like", False))),
+            "route_intersection_like": int(
+                bool(descriptor.get("route_intersection_like", False))
+            ),
             "route_length_m": descriptor.get("route_length_m"),
             "main_actor_role": descriptor.get("main_actor_role"),
             "spawned_num_vehicles": descriptor.get("spawned_num_vehicles", 0),
-            "spawned_num_vehicles_near_ego": descriptor.get("spawned_num_vehicles_near_ego", 0),
+            "spawned_num_vehicles_near_ego": descriptor.get(
+                "spawned_num_vehicles_near_ego", 0
+            ),
             "spawned_role_lead": int(role_counts.get("lead", 0)),
             "spawned_role_rear": int(role_counts.get("rear", 0)),
             "spawned_role_cross_path": int(role_counts.get("cross_path", 0)),
@@ -469,9 +525,13 @@ class SceneLibrary:
             "scenario_context_json": _json_dumps(_normalize_jsonable(scenario_context)),
             "actors_json": _json_dumps(_normalize_jsonable(actors_payload)),
             "spawn_validation_json": (
-                _json_dumps(_normalize_jsonable(spawn_validation)) if spawn_validation is not None else None
+                _json_dumps(_normalize_jsonable(spawn_validation))
+                if spawn_validation is not None
+                else None
             ),
-            "resolved_options_json": _json_dumps(_normalize_jsonable(identity_options(resolved_options))),
+            "resolved_options_json": _json_dumps(
+                _normalize_jsonable(identity_options(resolved_options))
+            ),
         }
         columns = ", ".join(fields.keys())
         placeholders = ", ".join("?" for _ in fields)
@@ -535,7 +595,11 @@ class SceneLibrary:
         return records
 
     def npc_counts(self, *, by: str = "traffic_role") -> dict[str, int]:
-        column = {"traffic_role": "traffic_role", "kind": "kind", "behavior_type": "behavior_type"}[by]
+        column = {
+            "traffic_role": "traffic_role",
+            "kind": "kind",
+            "behavior_type": "behavior_type",
+        }[by]
         with self._connect() as conn:
             rows = conn.execute(
                 f"SELECT COALESCE(CAST({column} AS TEXT), 'null') AS label, COUNT(*) AS count FROM npcs GROUP BY label ORDER BY count DESC"
@@ -563,15 +627,23 @@ class SceneLibrary:
             conn.execute("DELETE FROM scenes WHERE scene_key = ?", (scene_key,))
             conn.execute("DELETE FROM npcs WHERE scene_key = ?", (scene_key,))
 
-    def _row_to_record(self, row: sqlite3.Row, *, conn: sqlite3.Connection) -> dict[str, Any]:
+    def _row_to_record(
+        self, row: sqlite3.Row, *, conn: sqlite3.Connection
+    ) -> dict[str, Any]:
         record = dict(row)
         try:
             record["scene_descriptor"] = json.loads(record.pop("scene_descriptor_json"))
             record["scenario_context"] = json.loads(record.pop("scenario_context_json"))
-            record["actors_payload"] = load_scene_payload(conn, str(record["scene_key"]), json.loads(record.pop("actors_json")))
+            record["actors_payload"] = load_scene_payload(
+                conn, str(record["scene_key"]), json.loads(record.pop("actors_json"))
+            )
             record["resolved_options"] = json.loads(record.pop("resolved_options_json"))
             spawn_json = record.pop("spawn_validation_json")
-            record["spawn_validation"] = json.loads(spawn_json) if spawn_json is not None else None
+            record["spawn_validation"] = (
+                json.loads(spawn_json) if spawn_json is not None else None
+            )
         except (ValueError, TypeError, KeyError) as exc:
-            raise SceneLibraryInvalidEntryError(str(record["scene_key"]), f"unreadable scene record ({exc})") from exc
+            raise SceneLibraryInvalidEntryError(
+                str(record["scene_key"]), f"unreadable scene record ({exc})"
+            ) from exc
         return record

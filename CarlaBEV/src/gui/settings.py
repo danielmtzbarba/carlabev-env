@@ -211,7 +211,9 @@ def get_designer_layout_config(preset="comfortable", overrides=None):
     base = DESIGNER_LAYOUT_PRESETS.get(preset)
     if base is None:
         preset_names = ", ".join(sorted(DESIGNER_LAYOUT_PRESETS))
-        raise ValueError(f"Unknown layout preset '{preset}'. Expected one of: {preset_names}")
+        raise ValueError(
+            f"Unknown layout preset '{preset}'. Expected one of: {preset_names}"
+        )
     if not overrides:
         return base
     return replace(base, **overrides)

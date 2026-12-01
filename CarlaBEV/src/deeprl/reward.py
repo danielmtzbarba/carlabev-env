@@ -159,7 +159,9 @@ class RewardFn(object):
                 # function of off-road *time*, not of the physics step.
                 reward += (
                     self.sidewalk_step_penalty
-                    + self.sidewalk_penalty_scale * self._consecutive_offroad * self.step_scale
+                    + self.sidewalk_penalty_scale
+                    * self._consecutive_offroad
+                    * self.step_scale
                 )
                 offroad_mask = True
             else:

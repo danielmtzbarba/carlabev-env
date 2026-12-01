@@ -253,7 +253,10 @@ class CaRLRewardFn:
         if dist_m <= 0.0:
             p_route = 1.0
         else:
-            p_route = max(self.lane_center_floor, 1.0 - (dist_m / lane_half_width_m) ** self.lane_center_exponent)
+            p_route = max(
+                self.lane_center_floor,
+                1.0 - (dist_m / lane_half_width_m) ** self.lane_center_exponent,
+            )
         p_factors["lane_center"] = float(p_route)
 
         # 3.2 off-lane
@@ -269,14 +272,19 @@ class CaRLRewardFn:
             p_speed = 1.0
         else:
             # Monotone overspeed penalty with a floor to keep reward gradients alive.
-            p_speed = max(self.speed_penalty_floor, float(np.exp(-overspeed_mps / self.speed_penalty_scale)))
+            p_speed = max(
+                self.speed_penalty_floor,
+                float(np.exp(-overspeed_mps / self.speed_penalty_scale)),
+            )
 
         p_factors["speed"] = p_speed
 
         # 3.4 TTC
         hero_state = info["hero"]["state_m"]
         actors_state = info["collision"]["actors_state"]
-        p_ttc, ttc = carl_ttc_penalty(hero_state, actors_state, threshold=self.ttc_threshold)
+        p_ttc, ttc = carl_ttc_penalty(
+            hero_state, actors_state, threshold=self.ttc_threshold
+        )
         p_ttc = max(self.ttc_penalty_floor, float(p_ttc))
         p_factors["ttc"] = float(p_ttc)
 
@@ -370,7 +378,17 @@ class CaRLRewardFn:
     # kinematic metrics (for comfort)
     # -----------------------------------------------------
     def _update_kinematics(self, info):
-        if all(key in info["hero"] for key in ("accel_long", "accel_lat", "jerk_long", "jerk_lat", "yaw_rate", "yaw_acc")):
+        if all(
+            key in info["hero"]
+            for key in (
+                "accel_long",
+                "accel_lat",
+                "jerk_long",
+                "jerk_lat",
+                "yaw_rate",
+                "yaw_acc",
+            )
+        ):
             return info
 
         x, y, yaw, speed_mps = info["hero"]["state_m"]

@@ -2,7 +2,7 @@
 
 Physics, agent decisions, observations and display use separate rates with one
 simulation clock. The original design and trade-offs are retained in
-[history](history/multi_rate_architecture_design.md).
+[history](https://github.com/danielmtzbarba/carlabev-env/blob/main/CarlaBEV/docs/history/multi_rate_architecture_design.md).
 
 | Rate | Setting / owner | Current behavior |
 | --- | --- | --- |
@@ -37,10 +37,10 @@ steps from decisions. Detailed clock, reward and horizon contracts are in
 
 ```bash
 # Finer integration at the default 0.1-second decision interval
-uv run carlabev run sim --physics-dt 0.05 --action-repeat 2
+carlabev run sim --physics-dt 0.05 --action-repeat 2
 
 # Smooth real-time presentation without changing integration
-uv run carlabev run sim --display-fps 60
+carlabev run sim --display-fps 60
 ```
 
 `--fps` is a wall-clock cap, not a physics rate. It cannot be combined with
@@ -53,6 +53,8 @@ frames are not a separate recorded video stream.
 - `envs/carlabev.py`: substep loop, reward accumulation and episode boundary.
 - `envs/world.py`: simulation advance separated from world rendering.
 - `envs/presenter.py`: immutable drawable snapshots and interpolation.
+
+Run the companion tests from a development checkout:
 
 ```bash
 uv run pytest tests/physics_time/clock/test_action_repeat.py

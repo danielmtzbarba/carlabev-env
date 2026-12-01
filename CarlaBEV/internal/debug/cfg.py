@@ -35,7 +35,7 @@ class EnvConfig:
     ego_anchor_lookahead_20: bool = False
     frame_stack: int = 4
 
-    action_space: str = "discrete" #or "continuous"
+    action_space: str = "discrete"  # or "continuous"
     render_mode: str = "human"
     max_actions: int = 5000
     scenes_path: str = "assets/scenes"

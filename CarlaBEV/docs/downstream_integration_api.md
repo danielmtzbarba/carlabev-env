@@ -3,7 +3,7 @@
 This page describes the implemented API. Accepted fields, defaults, and known
 limitations are listed in [Configuration Reference](config_reference.md).
 Earlier design alternatives are preserved in the
-[historical API proposal](history/downstream_integration_api_proposal.md).
+[historical API proposal](https://github.com/danielmtzbarba/carlabev-env/blob/main/CarlaBEV/docs/history/downstream_integration_api_proposal.md).
 
 ## Public modules
 

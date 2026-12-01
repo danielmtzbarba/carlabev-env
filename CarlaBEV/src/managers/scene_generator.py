@@ -7,21 +7,25 @@ import math
 import numpy as np
 
 from CarlaBEV.src.units import DEFAULT_UNIT_CONTRACT
-from CarlaBEV.src.scenes.utils import Node, get_random_node, find_route, find_route_in_range
+from CarlaBEV.src.scenes.utils import (
+    Node,
+    get_random_node,
+    find_route,
+    find_route_in_range,
+)
 from CarlaBEV.src.actors.vehicle import Vehicle
 from CarlaBEV.src.control.stanley_controller import Controller
 from CarlaBEV.src.managers.actor_manager import npc_id_for
 from CarlaBEV.src.planning.graph_planner import GraphPlanner
 from CarlaBEV.src.randomness import derive_seed
 from CarlaBEV.envs.utils import asset_path
-from  CarlaBEV.src.scenes.scenarios.lead_brake import LeadBrakeScenario
-from  CarlaBEV.src.scenes.scenarios.jaywalk import JaywalkScenario 
-from  CarlaBEV.src.scenes.scenarios.red_light_running import RedLightRunningScenario
+from CarlaBEV.src.scenes.scenarios.lead_brake import LeadBrakeScenario
+from CarlaBEV.src.scenes.scenarios.jaywalk import JaywalkScenario
+from CarlaBEV.src.scenes.scenarios.red_light_running import RedLightRunningScenario
 from CarlaBEV.src.scenes.scenarios.specs import (
     build_scenario_options_from_config,
     load_scenario_config_file,
 )
-
 
 
 from dataclasses import dataclass
@@ -91,7 +95,9 @@ def generation_policy_for(version) -> GenerationPolicy:
     """Policy for a generator version string (custom namespaces get the latest behaviour)."""
     if version is None:
         return GENERATION_POLICIES[LATEST_GENERATION_POLICY]
-    return GENERATION_POLICIES.get(str(version), GENERATION_POLICIES[LATEST_GENERATION_POLICY])
+    return GENERATION_POLICIES.get(
+        str(version), GENERATION_POLICIES[LATEST_GENERATION_POLICY]
+    )
 
 
 class PlannerManager:
@@ -104,12 +110,18 @@ class PlannerManager:
         self.metric = metric if metric is not None else DEFAULT_UNIT_CONTRACT.metric
         base_path = os.path.join(asset_path, town_name)
         planner_prefix = town_name.lower()
-        canonical_vehicle_path = os.path.join(base_path, f"{planner_prefix}-canonical-vehicle.pkl")
-        canonical_vehicle_planner = GraphPlanner(canonical_vehicle_path, metric=self.metric)
+        canonical_vehicle_path = os.path.join(
+            base_path, f"{planner_prefix}-canonical-vehicle.pkl"
+        )
+        canonical_vehicle_planner = GraphPlanner(
+            canonical_vehicle_path, metric=self.metric
+        )
 
         # --- Load all graph planners ---
         self.graphs = {
-            "pedestrian": GraphPlanner(os.path.join(base_path, f"{planner_prefix}.pkl"), metric=self.metric),
+            "pedestrian": GraphPlanner(
+                os.path.join(base_path, f"{planner_prefix}.pkl"), metric=self.metric
+            ),
             "vehicle-full": canonical_vehicle_planner,
             "vehicle": canonical_vehicle_planner,
             "vehicle-R": canonical_vehicle_planner,
@@ -126,6 +138,7 @@ class PlannerManager:
     @property
     def all(self):
         return self.graphs
+
 
 class SceneGenerator:
     """
@@ -170,14 +183,18 @@ class SceneGenerator:
         self.vehicle_spawn_retry_limit = 4
         # Per-scene cache of graph-node projections onto the ego route (see _node_projections).
         self._scene_projection_cache = {}
-        self.policy = generation_policy_for(self.cfg.get("scene_library_generator_version"))
+        self.policy = generation_policy_for(
+            self.cfg.get("scene_library_generator_version")
+        )
         # Spawn occupancy of the scene being generated (bodies placed so far, incl. the ego).
         self._placed_spawn_bodies = []
         self._used_start_nodes = set()
 
     @staticmethod
     def _actor_roles(vehicles):
-        return [str(getattr(vehicle, "traffic_role", "unassigned")) for vehicle in vehicles]
+        return [
+            str(getattr(vehicle, "traffic_role", "unassigned")) for vehicle in vehicles
+        ]
 
     @staticmethod
     def _node_lane(data):
@@ -198,7 +215,9 @@ class SceneGenerator:
     def _route_points(route_x, route_y):
         if route_x is None or route_y is None:
             return np.empty((0, 2), dtype=float)
-        return np.column_stack((np.asarray(route_x, dtype=float), np.asarray(route_y, dtype=float)))
+        return np.column_stack(
+            (np.asarray(route_x, dtype=float), np.asarray(route_y, dtype=float))
+        )
 
     @staticmethod
     def _normalize(vector):
@@ -239,7 +258,7 @@ class SceneGenerator:
         seg_len = np.linalg.norm(seg)
         if seg_len <= 1e-9:
             return None, seg_len
-        t = float(np.clip(np.dot(point - start, seg) / (seg_len ** 2), 0.0, 1.0))
+        t = float(np.clip(np.dot(point - start, seg) / (seg_len**2), 0.0, 1.0))
         proj = start + (t * seg)
         dist_surface = float(np.linalg.norm(point - proj))
         tangent = seg / seg_len
@@ -261,7 +280,9 @@ class SceneGenerator:
         cumulative_surface = 0.0
         point = np.asarray(point, dtype=float)
         for start, end in zip(route_points[:-1], route_points[1:]):
-            candidate, seg_len = self._project_point_to_segment(point, start, end, cumulative_surface)
+            candidate, seg_len = self._project_point_to_segment(
+                point, start, end, cumulative_surface
+            )
             if candidate is None:
                 continue
             if best is None or candidate["dist_surface"] < best["dist_surface"]:
@@ -277,8 +298,11 @@ class SceneGenerator:
         # Legacy scalar expressions, evaluated once per segment instead of once per point.
         seg_len = [np.linalg.norm(seg) for seg in segs]
         valid = np.array([length > 1e-9 for length in seg_len], dtype=bool)
-        seg_len2 = [length ** 2 for length in seg_len]
-        tangents = [seg / length if ok else None for seg, length, ok in zip(segs, seg_len, valid)]
+        seg_len2 = [length**2 for length in seg_len]
+        tangents = [
+            seg / length if ok else None
+            for seg, length, ok in zip(segs, seg_len, valid)
+        ]
         # Legacy accumulation: sequential adds, skipped segments contribute nothing.
         cumulative = []
         running = 0.0
@@ -369,7 +393,9 @@ class SceneGenerator:
         lo, hi = route_points.min(axis=0), route_points.max(axis=0)
         dx = np.maximum(np.maximum(lo[0] - points[:, 0], points[:, 0] - hi[0]), 0.0)
         dy = np.maximum(np.maximum(lo[1] - points[:, 1], points[:, 1] - hi[1]), 0.0)
-        cutoff_surface = self.metric.distance_meters_to_surface(self._ROLE_DISTANCE_CUTOFF_M)
+        cutoff_surface = self.metric.distance_meters_to_surface(
+            self._ROLE_DISTANCE_CUTOFF_M
+        )
         return (dx * dx + dy * dy) > (cutoff_surface * cutoff_surface)
 
     def _summarize_candidate_route(self, ego_points, candidate_points):
@@ -386,16 +412,22 @@ class SceneGenerator:
         lead_progress_m = None
         opposite_progress_m = None
         cross_progress_m = None
-        rear_longitudinal_m = float(np.dot(candidate_points[0] - ego_start, ego_heading))
+        rear_longitudinal_m = float(
+            np.dot(candidate_points[0] - ego_start, ego_heading)
+        )
         if self.policy.rear_longitudinal_in_meters:
-            rear_longitudinal_m = self.metric.distance_surface_to_meters(rear_longitudinal_m)
+            rear_longitudinal_m = self.metric.distance_surface_to_meters(
+                rear_longitudinal_m
+            )
         # Decision-identical pruning: a point more than the cutoff away from the
         # ego route can satisfy no role threshold and cannot move ``min_dist_m``
         # across the 6 m test (see _ROLE_DISTANCE_CUTOFF_M). Point 0 is always
         # projected (start heading alignment).
         skip = self._far_from_route_mask(candidate_points, ego_points)
         skip[0] = False
-        projections = self._project_points_to_route(candidate_points, ego_points, skip=skip)
+        projections = self._project_points_to_route(
+            candidate_points, ego_points, skip=skip
+        )
         start_proj = projections[0]
         start_dot = None
         if start_proj is not None:
@@ -463,7 +495,9 @@ class SceneGenerator:
             if features["opposite_progress_m"] is None:
                 return False
             if self.policy.opposite_requires_opposing_start:
-                return features["start_dot"] is not None and features["start_dot"] <= -0.70
+                return (
+                    features["start_dot"] is not None and features["start_dot"] <= -0.70
+                )
             return True
         if role == "background":
             return True
@@ -495,7 +529,11 @@ class SceneGenerator:
         node_ids = list(planner.nodes.get(node_class, []))
         positions = [planner.get_node_pos_surface(node_id) for node_id in node_ids]
         projections = (
-            self._project_points_to_route(np.asarray(positions, dtype=float), ego_points) if positions else []
+            self._project_points_to_route(
+                np.asarray(positions, dtype=float), ego_points
+            )
+            if positions
+            else []
         )
         entries = list(zip(node_ids, positions, projections))
         self._scene_projection_cache[key] = entries
@@ -509,15 +547,24 @@ class SceneGenerator:
         approach the junction on the crossing road.
         """
         junctions = []
-        for node_id, node_pos, projection in self._node_projections(planner, "intersection", ego_points):
+        for node_id, node_pos, projection in self._node_projections(
+            planner, "intersection", ego_points
+        ):
             if projection is None:
                 continue
-            if projection["dist_m"] <= 8.0 and 8.0 <= projection["progress_m"] <= self.policy.cross_progress_max_m:
-                junctions.append((np.asarray(node_pos, dtype=float), projection["tangent"]))
+            if (
+                projection["dist_m"] <= 8.0
+                and 8.0 <= projection["progress_m"] <= self.policy.cross_progress_max_m
+            ):
+                junctions.append(
+                    (np.asarray(node_pos, dtype=float), projection["tangent"])
+                )
         if not junctions:
             return []
         node_ids = []
-        for node_id, node_pos, _projection in self._node_projections(planner, "vehicle", ego_points):
+        for node_id, node_pos, _projection in self._node_projections(
+            planner, "vehicle", ego_points
+        ):
             lane = self._node_lane(planner.G.nodes[node_id])
             if lane not in {"L", "R"}:
                 continue
@@ -527,10 +574,17 @@ class SceneGenerator:
             node_pos = np.asarray(node_pos, dtype=float)
             for junction_pos, ego_tangent in junctions:
                 to_junction = junction_pos - node_pos
-                dist_m = self.metric.distance_surface_to_meters(float(np.linalg.norm(to_junction)))
+                dist_m = self.metric.distance_surface_to_meters(
+                    float(np.linalg.norm(to_junction))
+                )
                 if not (8.0 <= dist_m <= 35.0):
                     continue
-                approach = float(np.dot(direction, to_junction / max(float(np.linalg.norm(to_junction)), 1e-9)))
+                approach = float(
+                    np.dot(
+                        direction,
+                        to_junction / max(float(np.linalg.norm(to_junction)), 1e-9),
+                    )
+                )
                 across = abs(float(np.dot(direction, ego_tangent)))
                 if approach >= 0.85 and across <= 0.45:
                     node_ids.append(node_id)
@@ -544,25 +598,39 @@ class SceneGenerator:
         node_class = "intersection" if role == "cross_path" else "vehicle"
         ego_heading = self._route_tangent_at(ego_points, 0) if role == "rear" else None
 
-        if role == "rear" and self.policy.rear_pool_mode == "start_tangent" and ego_heading is not None:
+        if (
+            role == "rear"
+            and self.policy.rear_pool_mode == "start_tangent"
+            and ego_heading is not None
+        ):
             # Signed offsets relative to the ego start pose: a point behind the ego
             # projects onto the route *start* (distance >= |longitudinal|), so the
             # legacy projection test could never admit rear candidates.
-            for node_id, node_pos, _projection in self._node_projections(planner, node_class, ego_points):
+            for node_id, node_pos, _projection in self._node_projections(
+                planner, node_class, ego_points
+            ):
                 rel = np.asarray(node_pos, dtype=float) - ego_points[0]
-                longitudinal_m = self.metric.distance_surface_to_meters(float(np.dot(rel, ego_heading)))
+                longitudinal_m = self.metric.distance_surface_to_meters(
+                    float(np.dot(rel, ego_heading))
+                )
                 lateral_m = self.metric.distance_surface_to_meters(
                     abs(float(rel[0] * ego_heading[1] - rel[1] * ego_heading[0]))
                 )
                 lane = self._node_lane(planner.G.nodes[node_id])
-                if lane in {"L", "R"} and lateral_m <= 6.0 and -25.0 <= longitudinal_m <= -5.0:
+                if (
+                    lane in {"L", "R"}
+                    and lateral_m <= 6.0
+                    and -25.0 <= longitudinal_m <= -5.0
+                ):
                     node_ids.append(node_id)
             return node_ids
 
         if role == "cross_path" and self.policy.cross_pool_mode == "upstream":
             return self._upstream_crossing_candidates(planner, ego_points)
 
-        for node_id, node_pos, projection in self._node_projections(planner, node_class, ego_points):
+        for node_id, node_pos, projection in self._node_projections(
+            planner, node_class, ego_points
+        ):
             if projection is None:
                 continue
             progress_m = projection["progress_m"]
@@ -575,7 +643,11 @@ class SceneGenerator:
                 longitudinal_m = self.metric.distance_surface_to_meters(
                     float(np.dot(node_pos - ego_points[0], ego_heading))
                 )
-                if lane in {"L", "R"} and dist_m <= 6.0 and -25.0 <= longitudinal_m <= -5.0:
+                if (
+                    lane in {"L", "R"}
+                    and dist_m <= 6.0
+                    and -25.0 <= longitudinal_m <= -5.0
+                ):
                     node_ids.append(node_id)
             elif role == "cross_path":
                 if dist_m <= 8.0 and 8.0 <= progress_m <= 45.0:
@@ -598,8 +670,12 @@ class SceneGenerator:
     ):
         try:
             planner = self.planners.all[f"vehicle-{lane}"]
-            start_node = Node(start_node_id, planner.get_node_pos_surface(start_node_id), lane)
-            end_node = Node(end_node_id, planner.get_node_pos_surface(end_node_id), lane)
+            start_node = Node(
+                start_node_id, planner.get_node_pos_surface(start_node_id), lane
+            )
+            end_node = Node(
+                end_node_id, planner.get_node_pos_surface(end_node_id), lane
+            )
             veh = Vehicle(
                 start_node=start_node,
                 end_node=end_node,
@@ -635,7 +711,9 @@ class SceneGenerator:
     ):
         ego_points = self._route_points(*ego_route)
         planner = self.planners.get("vehicle-canonical")
-        candidate_node_ids = self._candidate_node_ids_for_role(planner, ego_points, role)
+        candidate_node_ids = self._candidate_node_ids_for_role(
+            planner, ego_points, role
+        )
         if not candidate_node_ids:
             candidate_node_ids = list(planner.nodes.get("vehicle", []))
         max_attempts = max(40, len(candidate_node_ids) // 8)
@@ -678,7 +756,9 @@ class SceneGenerator:
             if veh is None:
                 continue
             candidate_points = self._route_points(veh.rx, veh.ry)
-            if self._route_matches_role(role, ego_points, candidate_points) and self._spawn_is_clear(veh):
+            if self._route_matches_role(
+                role, ego_points, candidate_points
+            ) and self._spawn_is_clear(veh):
                 veh.traffic_role = role
                 veh.recyclable = True
                 veh.lane = lane
@@ -706,8 +786,12 @@ class SceneGenerator:
 
         if route_x is None or len(route_x) < 2:
             return None
-        x0_m, y0_m = self.metric.surface_to_meters((float(route_x[0]), float(route_y[0])))
-        x1_m, y1_m = self.metric.surface_to_meters((float(route_x[1]), float(route_y[1])))
+        x0_m, y0_m = self.metric.surface_to_meters(
+            (float(route_x[0]), float(route_y[0]))
+        )
+        x1_m, y1_m = self.metric.surface_to_meters(
+            (float(route_x[1]), float(route_y[1]))
+        )
         yaw = float(np.arctan2(y1_m - y0_m, x1_m - x0_m))
         return Body(footprint, float(x0_m), float(y0_m), yaw, 0.0)
 
@@ -716,7 +800,9 @@ class SceneGenerator:
         self._used_start_nodes = set()
         if not self.policy.spawn_occupancy:
             return
-        ego_body = self._spawn_body(ego_route[0], ego_route[1], self.units.footprints.ego)
+        ego_body = self._spawn_body(
+            ego_route[0], ego_route[1], self.units.footprints.ego
+        )
         if ego_body is not None:
             self._placed_spawn_bodies.append(ego_body)
 
@@ -726,17 +812,30 @@ class SceneGenerator:
             from CarlaBEV.src.control.route_geometry import route_has_uturn
 
             mpp = self.metric.meters_per_pixel
-            if route_has_uturn(np.asarray(veh.rx, dtype=float) * mpp, np.asarray(veh.ry, dtype=float) * mpp):
+            if route_has_uturn(
+                np.asarray(veh.rx, dtype=float) * mpp,
+                np.asarray(veh.ry, dtype=float) * mpp,
+            ):
                 return False
         if not self.policy.spawn_occupancy and not self.policy.unique_start_nodes:
             return True
         start_id = getattr(getattr(veh, "start_node", None), "id", None)
-        if self.policy.unique_start_nodes and start_id is not None and start_id in self._used_start_nodes:
+        if (
+            self.policy.unique_start_nodes
+            and start_id is not None
+            and start_id in self._used_start_nodes
+        ):
             return False
         if self.policy.spawn_occupancy:
             from CarlaBEV.src.geometry.collision import gap_between
 
-            body = self._spawn_body(veh.rx, veh.ry, self.units.footprints.vehicle_footprint(getattr(veh, "vehicle_class", "car")))
+            body = self._spawn_body(
+                veh.rx,
+                veh.ry,
+                self.units.footprints.vehicle_footprint(
+                    getattr(veh, "vehicle_class", "car")
+                ),
+            )
             if body is None:
                 return False
             # The spawn jitter (+/- 0.3125 m per axis) is resolved later; the gap includes that margin.
@@ -784,7 +883,9 @@ class SceneGenerator:
         }
         speed_class = rng.choices(speed_classes, weights=weights, k=1)[0]
         jitter = rng.uniform(0.95, 1.05)
-        cruise_speed_mps = float(base_speed_mps) * speed_multipliers[speed_class] * jitter
+        cruise_speed_mps = (
+            float(base_speed_mps) * speed_multipliers[speed_class] * jitter
+        )
         return {
             "speed_class": speed_class,
             "speed_multiplier": speed_multipliers[speed_class],
@@ -799,9 +900,13 @@ class SceneGenerator:
         labels = list(route_profile_mix.keys())
         weights = [float(route_profile_mix[label]) for label in labels]
         if any(weight < 0.0 for weight in weights):
-            raise ValueError(f"route_profile_mix must use non-negative weights: {route_profile_mix}")
+            raise ValueError(
+                f"route_profile_mix must use non-negative weights: {route_profile_mix}"
+            )
         if sum(weights) <= 0.0:
-            raise ValueError(f"route_profile_mix must contain at least one positive weight: {route_profile_mix}")
+            raise ValueError(
+                f"route_profile_mix must contain at least one positive weight: {route_profile_mix}"
+            )
         if route_rng is None:
             import random
 
@@ -814,7 +919,9 @@ class SceneGenerator:
         config_file = options.get("config_file")
         traffic_enabled = options.get("traffic_enabled", self.traffic_enabled)
         num_vehicles = options.get("num_vehicles", self.DEFAULT_RANDOM_NUM_VEHICLES)
-        dist_range = options.get("route_dist_range", self.cfg.get("route_dist_range", [30, 100]))
+        dist_range = options.get(
+            "route_dist_range", self.cfg.get("route_dist_range", [30, 100])
+        )
         ego_target_speed = options.get("ego_target_speed")
         vehicle_target_speed = options.get("vehicle_target_speed")
         route_profile = options.get("route_profile")
@@ -836,7 +943,9 @@ class SceneGenerator:
                 raw_config = json.load(handle)
 
             if "actors" in raw_config:
-                scenario_id = raw_config.get("scenario_id") or raw_config.get("scenario")
+                scenario_id = raw_config.get("scenario_id") or raw_config.get(
+                    "scenario"
+                )
                 if scenario_id not in self.scenarios:
                     raise KeyError(
                         f"Unknown scenario '{scenario_id}' in authored config '{config_file}'"
@@ -845,8 +954,13 @@ class SceneGenerator:
                 authored_options["config_file"] = config_file
                 if rng_bundle is not None:
                     authored_options.setdefault("np_rng", rng_bundle.scenario_np_rng)
-                actors, len_route = self.scenarios[scenario_id].sample(**authored_options)
-                self.last_scene_context = dict(getattr(self.scenarios[scenario_id], "last_loaded_context", {}) or {})
+                actors, len_route = self.scenarios[scenario_id].sample(
+                    **authored_options
+                )
+                self.last_scene_context = dict(
+                    getattr(self.scenarios[scenario_id], "last_loaded_context", {})
+                    or {}
+                )
                 self.last_scene_context.setdefault("scene", scenario_id)
                 self.last_scene_context.setdefault("config_file", config_file)
                 return self._resolve_scenario_scene(actors, rng_bundle), len_route
@@ -854,8 +968,12 @@ class SceneGenerator:
             config = load_scenario_config_file(config_file)
             scenario_id = config["scenario_id"]
             if scenario_id not in self.scenarios:
-                raise KeyError(f"Unknown scenario '{scenario_id}' in config '{config_file}'")
-            scenario_options = build_scenario_options_from_config(config, overrides=options)
+                raise KeyError(
+                    f"Unknown scenario '{scenario_id}' in config '{config_file}'"
+                )
+            scenario_options = build_scenario_options_from_config(
+                config, overrides=options
+            )
             if rng_bundle is not None:
                 scenario_options.setdefault("np_rng", rng_bundle.scenario_np_rng)
             actors, len_route = self.scenarios[scenario_id].sample(**scenario_options)
@@ -863,22 +981,24 @@ class SceneGenerator:
 
         # --- Case 1: Random scene generation ---
         if isinstance(scene, str) and scene == "rdm":
-            self.last_scene_context.update({
-                "scene_benchmark_id": options.get("scene_benchmark_id"),
-                "scene_profile_id": options.get("scene_profile_id"),
-                "scene_split": options.get("scene_split"),
-                "difficulty_preset_id": options.get("difficulty_preset_id"),
-                "route_extent": options.get("route_extent"),
-                "traffic_density": options.get("traffic_density"),
-                "speed_profile": options.get("speed_profile"),
-                "scenario_param_traffic_enabled": bool(traffic_enabled),
-                "scene_seed": options.get("scene_seed"),
-                "route_seed": options.get("route_seed"),
-                "traffic_seed": options.get("traffic_seed"),
-                "scenario_param_num_vehicles_near_ego": num_vehicles_near_ego,
-                "scenario_param_traffic_role_profile": traffic_role_profile,
-                "scenario_param_guaranteed_candidate_role": guaranteed_candidate_role,
-            })
+            self.last_scene_context.update(
+                {
+                    "scene_benchmark_id": options.get("scene_benchmark_id"),
+                    "scene_profile_id": options.get("scene_profile_id"),
+                    "scene_split": options.get("scene_split"),
+                    "difficulty_preset_id": options.get("difficulty_preset_id"),
+                    "route_extent": options.get("route_extent"),
+                    "traffic_density": options.get("traffic_density"),
+                    "speed_profile": options.get("speed_profile"),
+                    "scenario_param_traffic_enabled": bool(traffic_enabled),
+                    "scene_seed": options.get("scene_seed"),
+                    "route_seed": options.get("route_seed"),
+                    "traffic_seed": options.get("traffic_seed"),
+                    "scenario_param_num_vehicles_near_ego": num_vehicles_near_ego,
+                    "scenario_param_traffic_role_profile": traffic_role_profile,
+                    "scenario_param_guaranteed_candidate_role": guaranteed_candidate_role,
+                }
+            )
             return self.generate_random(
                 num_vehicles,
                 dist_range,
@@ -890,14 +1010,18 @@ class SceneGenerator:
                 min_turns=min_turns,
                 max_turns=max_turns,
                 intersection_required=intersection_required,
-                max_retries=20 if max_route_attempts is None else int(max_route_attempts),
+                max_retries=20
+                if max_route_attempts is None
+                else int(max_route_attempts),
                 ego_route_graph=ego_route_graph,
                 num_vehicles_near_ego=num_vehicles_near_ego,
                 traffic_role_profile=traffic_role_profile,
                 guaranteed_candidate_role=guaranteed_candidate_role,
                 route_rng=None if rng_bundle is None else rng_bundle.route_rng,
                 traffic_rng=None if rng_bundle is None else rng_bundle.traffic_rng,
-                traffic_np_rng=None if rng_bundle is None else rng_bundle.traffic_np_rng,
+                traffic_np_rng=None
+                if rng_bundle is None
+                else rng_bundle.traffic_np_rng,
                 route_np_rng=None if rng_bundle is None else rng_bundle.route_np_rng,
                 traffic_seed=None if rng_bundle is None else rng_bundle.traffic_seed,
             )
@@ -917,7 +1041,7 @@ class SceneGenerator:
                 scenario_options.setdefault("level", random.choice([1, 2, 3, 4]))
             actors, len_route = self.scenarios[scene].sample(**scenario_options)
             return self._resolve_scenario_scene(actors, rng_bundle), len_route
-            
+
         # --- Default Fallback: Empty Scene ---
         return {
             "agent": None,
@@ -998,29 +1122,45 @@ class SceneGenerator:
             "scenario_param_traffic_role_profile": traffic_role_profile,
             "scenario_param_guaranteed_candidate_role": guaranteed_candidate_role,
             "scenario_param_vehicle_startup_policy": "low_speed_ramp_v1",
-            "scenario_param_vehicle_speed_mix": {"slow": 0.55, "medium": 0.35, "fast": 0.10},
+            "scenario_param_vehicle_speed_mix": {
+                "slow": 0.55,
+                "medium": 0.35,
+                "fast": 0.10,
+            },
             "scenario_param_vehicle_speed_multipliers": {
                 "slow": 0.80,
                 "medium": 1.00,
                 "fast": 1.15,
             },
             "scenario_param_vehicle_speed_jitter_frac": 0.05,
-            "scenario_param_vehicle_spawn_retry_limit": int(self.vehicle_spawn_retry_limit),
+            "scenario_param_vehicle_spawn_retry_limit": int(
+                self.vehicle_spawn_retry_limit
+            ),
         }
         selected_route_profile = route_profile
         if route_profile_mix:
-            selected_route_profile = self._sample_route_profile(route_rng, route_profile_mix)
-            self.last_scene_context["scenario_param_route_profile_mix"] = dict(route_profile_mix)
+            selected_route_profile = self._sample_route_profile(
+                route_rng, route_profile_mix
+            )
+            self.last_scene_context["scenario_param_route_profile_mix"] = dict(
+                route_profile_mix
+            )
         if selected_route_profile is not None:
-            self.last_scene_context["scenario_param_requested_route_profile"] = selected_route_profile
+            self.last_scene_context["scenario_param_requested_route_profile"] = (
+                selected_route_profile
+            )
         if min_turns is not None:
             self.last_scene_context["scenario_param_min_turns"] = int(min_turns)
         if max_turns is not None:
             self.last_scene_context["scenario_param_max_turns"] = int(max_turns)
         if intersection_required is not None:
-            self.last_scene_context["scenario_param_intersection_required"] = bool(intersection_required)
+            self.last_scene_context["scenario_param_intersection_required"] = bool(
+                intersection_required
+            )
         if max_retries is not None:
-            self.last_scene_context["scenario_param_max_route_attempts"] = int(max_retries)
+            self.last_scene_context["scenario_param_max_route_attempts"] = int(
+                max_retries
+            )
 
         actors = {
             "agent": None,
@@ -1033,7 +1173,9 @@ class SceneGenerator:
         # 1️⃣ Agent route
         self._scene_projection_cache = {}
         selected_route_metrics = None
-        ego_planner_key, ego_node_cls, ego_lane = self._resolve_ego_route_graph(ego_route_graph)
+        ego_planner_key, ego_node_cls, ego_lane = self._resolve_ego_route_graph(
+            ego_route_graph
+        )
         for attempt in range(max_retries):
             _, path, len_route, route_metrics = find_route_in_range(
                 self.planners.all,
@@ -1063,11 +1205,19 @@ class SceneGenerator:
                 {
                     "route_profile": selected_route_metrics["route_profile"],
                     "route_turn_count": int(selected_route_metrics["turn_count"]),
-                    "route_intersection_like": bool(selected_route_metrics["intersection_like"]),
+                    "route_intersection_like": bool(
+                        selected_route_metrics["intersection_like"]
+                    ),
                     "route_length_m": float(len_route),
-                    "route_left_turn_fraction": float(selected_route_metrics["left_turn_fraction"]),
-                    "route_right_turn_fraction": float(selected_route_metrics["right_turn_fraction"]),
-                    "route_straight_fraction": float(selected_route_metrics["straight_fraction"]),
+                    "route_left_turn_fraction": float(
+                        selected_route_metrics["left_turn_fraction"]
+                    ),
+                    "route_right_turn_fraction": float(
+                        selected_route_metrics["right_turn_fraction"]
+                    ),
+                    "route_straight_fraction": float(
+                        selected_route_metrics["straight_fraction"]
+                    ),
                 }
             )
 
@@ -1077,7 +1227,9 @@ class SceneGenerator:
         total_vehicle_spawn_attempts = 0
         ego_route = (path[0], path[1])
         self._begin_spawn_occupancy(ego_route)
-        self.last_scene_context["scenario_param_generation_policy"] = self.policy.version
+        self.last_scene_context["scenario_param_generation_policy"] = (
+            self.policy.version
+        )
         spawn_rejections = 0
         target_near_ego = min(int(num_cars), int(num_vehicles_near_ego))
         if target_near_ego > 0:
@@ -1085,9 +1237,13 @@ class SceneGenerator:
             if guaranteed_candidate_role in self.NEAR_EGO_ROLE_NAMES:
                 requested_roles.append(str(guaranteed_candidate_role))
             elif guaranteed_candidate_role == "mix":
-                requested_roles.append(self._sample_role(traffic_role_profile, rng=traffic_rng))
+                requested_roles.append(
+                    self._sample_role(traffic_role_profile, rng=traffic_rng)
+                )
             while len(requested_roles) < target_near_ego:
-                requested_roles.append(self._sample_role(traffic_role_profile, rng=traffic_rng))
+                requested_roles.append(
+                    self._sample_role(traffic_role_profile, rng=traffic_rng)
+                )
 
             for role in requested_roles:
                 total_vehicle_spawn_attempts += 1
@@ -1107,7 +1263,9 @@ class SceneGenerator:
         background_target = max(0, int(num_cars) - len(actors["vehicle"]))
         for _ in range(background_target):
             veh = None
-            for _attempt in range(max(self.vehicle_spawn_retry_limit, self.policy.background_retry_limit)):
+            for _attempt in range(
+                max(self.vehicle_spawn_retry_limit, self.policy.background_retry_limit)
+            ):
                 total_vehicle_spawn_attempts += 1
                 if traffic_rng is None:
                     import random
@@ -1133,7 +1291,13 @@ class SceneGenerator:
                     np_rng=traffic_np_rng,
                     units=self.units,
                     end_pool_fn=(
-                        (lambda start_id, lane_id: self._end_node_pool(self.planners.get("vehicle-canonical"), start_id, lane_id))
+                        (
+                            lambda start_id, lane_id: self._end_node_pool(
+                                self.planners.get("vehicle-canonical"),
+                                start_id,
+                                lane_id,
+                            )
+                        )
                         if self.policy.reachable_end_nodes
                         else None
                     ),
@@ -1156,9 +1320,14 @@ class SceneGenerator:
         for role in actor_roles:
             spawned_role_counts[role] = spawned_role_counts.get(role, 0) + 1
         non_background_roles = {
-            role: count for role, count in spawned_role_counts.items() if role in self.NEAR_EGO_ROLE_NAMES
+            role: count
+            for role, count in spawned_role_counts.items()
+            if role in self.NEAR_EGO_ROLE_NAMES
         }
-        if guaranteed_candidate_role in self.NEAR_EGO_ROLE_NAMES and non_background_roles.get(guaranteed_candidate_role, 0) > 0:
+        if (
+            guaranteed_candidate_role in self.NEAR_EGO_ROLE_NAMES
+            and non_background_roles.get(guaranteed_candidate_role, 0) > 0
+        ):
             main_actor_role = guaranteed_candidate_role
         elif non_background_roles:
             main_actor_role = max(non_background_roles, key=non_background_roles.get)
@@ -1168,19 +1337,37 @@ class SceneGenerator:
             main_actor_role = None
         self.last_scene_context["requested_num_vehicles"] = int(num_cars)
         self.last_scene_context["spawned_num_vehicles"] = int(spawned_vehicle_count)
-        self.last_scene_context["vehicle_spawn_shortfall"] = int(num_cars - spawned_vehicle_count)
-        self.last_scene_context["traffic_count_exact"] = bool(spawned_vehicle_count == num_cars)
-        self.last_scene_context["vehicle_spawn_attempts"] = int(total_vehicle_spawn_attempts)
-        self.last_scene_context["vehicle_spawn_occupancy_rejections"] = int(spawn_rejections)
-        self.last_scene_context["requested_num_vehicles_near_ego"] = int(num_vehicles_near_ego)
-        self.last_scene_context["spawned_num_vehicles_near_ego"] = int(sum(non_background_roles.values()))
+        self.last_scene_context["vehicle_spawn_shortfall"] = int(
+            num_cars - spawned_vehicle_count
+        )
+        self.last_scene_context["traffic_count_exact"] = bool(
+            spawned_vehicle_count == num_cars
+        )
+        self.last_scene_context["vehicle_spawn_attempts"] = int(
+            total_vehicle_spawn_attempts
+        )
+        self.last_scene_context["vehicle_spawn_occupancy_rejections"] = int(
+            spawn_rejections
+        )
+        self.last_scene_context["requested_num_vehicles_near_ego"] = int(
+            num_vehicles_near_ego
+        )
+        self.last_scene_context["spawned_num_vehicles_near_ego"] = int(
+            sum(non_background_roles.values())
+        )
         self.last_scene_context["spawned_role_counts"] = dict(spawned_role_counts)
         self.last_scene_context["actor_roles"] = list(actor_roles)
         self.last_scene_context["main_actor_role"] = main_actor_role
         if sampled_vehicle_speeds:
-            self.last_scene_context["generated_vehicle_speed_classes"] = dict(sampled_vehicle_speed_classes)
-            self.last_scene_context["generated_vehicle_speed_min_mps"] = float(min(sampled_vehicle_speeds))
-            self.last_scene_context["generated_vehicle_speed_max_mps"] = float(max(sampled_vehicle_speeds))
+            self.last_scene_context["generated_vehicle_speed_classes"] = dict(
+                sampled_vehicle_speed_classes
+            )
+            self.last_scene_context["generated_vehicle_speed_min_mps"] = float(
+                min(sampled_vehicle_speeds)
+            )
+            self.last_scene_context["generated_vehicle_speed_max_mps"] = float(
+                max(sampled_vehicle_speeds)
+            )
             self.last_scene_context["generated_vehicle_speed_mean_mps"] = float(
                 sum(sampled_vehicle_speeds) / len(sampled_vehicle_speeds)
             )
@@ -1195,7 +1382,9 @@ class SceneGenerator:
         return actors, len_route
 
     @staticmethod
-    def resolve_scene_identity(actors, *, spawn_np_rng=None, route_np_rng=None, runtime_seed_base=None):
+    def resolve_scene_identity(
+        actors, *, spawn_np_rng=None, route_np_rng=None, runtime_seed_base=None
+    ):
         """Freeze everything a replay needs that used to be drawn at load time.
 
         Idempotent: actors that already carry an id / seed / offset are left
@@ -1213,15 +1402,26 @@ class SceneGenerator:
         * ``runtime_seed`` (recycle jitter) is new and derived from the seed base
           and the NPC ordinal, so it is identical on cache misses and hits.
         """
-        npcs = [(kind, actor) for kind in ("vehicle", "pedestrian") for actor in actors.get(kind, [])]
+        npcs = [
+            (kind, actor)
+            for kind in ("vehicle", "pedestrian")
+            for actor in actors.get(kind, [])
+        ]
         spawn_rng = None if spawn_np_rng is None else copy.deepcopy(spawn_np_rng)
         for ordinal, (kind, actor) in enumerate(npcs):
             if getattr(actor, "npc_id", None) is None:
                 actor.npc_id = npc_id_for(kind, ordinal)
-            if runtime_seed_base is not None and getattr(actor, "runtime_seed", None) is None:
-                actor.set_runtime_seed(derive_seed(int(runtime_seed_base), "npc", ordinal))
+            if (
+                runtime_seed_base is not None
+                and getattr(actor, "runtime_seed", None) is None
+            ):
+                actor.set_runtime_seed(
+                    derive_seed(int(runtime_seed_base), "npc", ordinal)
+                )
             if getattr(actor, "spawn_jitter_m", None) is None:
-                actor.resolve_spawn_jitter(spawn_rng if spawn_rng is not None else actor.np_rng)
+                actor.resolve_spawn_jitter(
+                    spawn_rng if spawn_rng is not None else actor.np_rng
+                )
         agent = actors.get("agent")
         if agent is not None and route_np_rng is not None and len(agent) in (3, 4):
             if len(agent) == 3:
@@ -1230,7 +1430,13 @@ class SceneGenerator:
             else:
                 route_x, route_y, initial_speed_mps, target_speed_mps = agent
             ego_jitter_m = Controller.draw_spawn_jitter_m(route_np_rng)
-            actors["agent"] = (route_x, route_y, initial_speed_mps, target_speed_mps, ego_jitter_m)
+            actors["agent"] = (
+                route_x,
+                route_y,
+                initial_speed_mps,
+                target_speed_mps,
+                ego_jitter_m,
+            )
         return actors
 
     @staticmethod

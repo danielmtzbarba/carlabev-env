@@ -1,34 +1,42 @@
 repos:
-  - repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: v0.3.0
-    hooks:
-      - id: ruff
-        args: [--fix]
-        stages: [pre-push, pre-commit]
-      - id: ruff-format
-        stages: [pre-push, pre-commit]
-
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v4.6.0
     hooks:
       - id: check-yaml
         name: Validate YAML Files
+        stages: [pre-commit]
       - id: end-of-file-fixer
+        stages: [pre-commit]
       - id: trailing-whitespace
+        stages: [pre-commit]
 
   - repo: local
     hooks:
+      - id: ruff-check
+        name: Check Ruff lint
+        entry: uv run --locked ruff check .
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [pre-push]
+      - id: ruff-format-check
+        name: Check Ruff formatting
+        entry: uv run --locked ruff format --check .
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [pre-push]
       - id: pytest-check
         name: Run CarlaBEV Pytest
-        entry: uv run pytest
+        entry: uv run --locked python -m pytest
         language: system
         pass_filenames: false
         always_run: true
         stages: [pre-push]
       - id: simulator-semantics
         name: Run CarlaBEV Simulator Validation
-        entry: uv run python CarlaBEV/tools/validate_simulator_semantics.py
+        entry: uv run --locked carlabev validate simulator-semantics
         language: system
         pass_filenames: false
         always_run: true
-        stages: [pre-push]
+        stages: [manual]

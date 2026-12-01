@@ -55,5 +55,5 @@ def test_longitudinal_resistance_is_explicit_and_shared():
 
     resistance = agent.longitudinal_resistance_accel()
 
-    expected = agent.rolling_resistance_mps2 + agent.aero_drag_coeff * (10.0 ** 2)
+    expected = agent.rolling_resistance_mps2 + agent.aero_drag_coeff * (10.0**2)
     assert math.isclose(resistance, expected, rel_tol=1e-6)

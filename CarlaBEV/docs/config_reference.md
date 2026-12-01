@@ -224,7 +224,7 @@ The replay contract is `state(k) = f(EnvConfig, scene identity, variation_seed, 
 the same seeds and options yield the same `scene_descriptor.scene_key`; a cache hit
 instantiates the stored spec through the same path as the miss; a variation seed
 changes the spawn state of that scene but not its identity. See
-[Replay Determinism And Scene-Cache Plan](history/replay_and_scene_cache_plan.md).
+[Replay Determinism And Scene-Cache Plan](https://github.com/danielmtzbarba/carlabev-env/blob/main/CarlaBEV/docs/history/replay_and_scene_cache_plan.md).
 
 ### Random Traffic Role Model
 

@@ -10,7 +10,10 @@ import math
 import numpy as np
 
 from CarlaBEV.src.control.stanley_controller import Controller
-from CarlaBEV.src.actors.traffic_policy import compute_safe_target_speed_mps, compute_traffic_command
+from CarlaBEV.src.actors.traffic_policy import (
+    compute_safe_target_speed_mps,
+    compute_traffic_command,
+)
 from CarlaBEV.src.sim_time import TimeConfig
 from CarlaBEV.src.units import DEFAULT_UNIT_CONTRACT
 from CarlaBEV.src.geometry.body import Body
@@ -188,7 +191,10 @@ class Actor:
     def path(self):
         """Route waypoints as GUI :class:`Node` objects (built on first access)."""
         if self._path_nodes is None:
-            self._path_nodes = [Node(node_id, np.array([x, y])) for node_id, x, y in self._path_waypoints]
+            self._path_nodes = [
+                Node(node_id, np.array([x, y]))
+                for node_id, x, y in self._path_waypoints
+            ]
         return self._path_nodes
 
     @path.setter
@@ -206,7 +212,9 @@ class Actor:
         if self.initial_speed_mps is None:
             initial_speed_mps = self.cruise_speed_mps
         else:
-            initial_speed_mps = min(max(0.0, float(self.initial_speed_mps)), self.cruise_speed_mps)
+            initial_speed_mps = min(
+                max(0.0, float(self.initial_speed_mps)), self.cruise_speed_mps
+            )
         self.initial_speed_mps = initial_speed_mps
         self.initial_speed = self.units.metric.speed_mps_to_surface(initial_speed_mps)
         self.target_speed = self.cruise_speed
@@ -222,7 +230,9 @@ class Actor:
         # waiting pedestrian starts at rest) before the controller is built.
         if self.behavior:
             self.behavior.reset(self)
-            self.initial_speed = self.units.metric.speed_mps_to_surface(self.initial_speed_mps)
+            self.initial_speed = self.units.metric.speed_mps_to_surface(
+                self.initial_speed_mps
+            )
 
         # The controller speed *limit* is the cruise cap; the momentary target
         # (possibly 0 for a waiting behaviour) is applied separately.
@@ -244,7 +254,11 @@ class Actor:
         motion = getattr(self.units, "npc_motion", None)
         # Feasible-fillet geometry applies to vehicles; pedestrian routes are
         # short crossings whose authored geometry must be kept verbatim.
-        geometry = getattr(motion, "route_geometry", "legacy") if self.kind == "vehicle" else "legacy"
+        geometry = (
+            getattr(motion, "route_geometry", "legacy")
+            if self.kind == "vehicle"
+            else "legacy"
+        )
         self._controller.set_route(
             self.rx,
             self.ry,
@@ -334,8 +348,17 @@ class Actor:
 
         # --- APPLY BEHAVIOR FIRST (with perception: other actors, the ego, signals) ---
         if self.behavior:
-            ego = next((o for o in (other_actors or ()) if getattr(o, "kind", None) == "agent"), None)
-            self.behavior.apply(self, t, dt, other_actors=other_actors, ego=ego, signals=signals or ())
+            ego = next(
+                (
+                    o
+                    for o in (other_actors or ())
+                    if getattr(o, "kind", None) == "agent"
+                ),
+                None,
+            )
+            self.behavior.apply(
+                self, t, dt, other_actors=other_actors, ego=ego, signals=signals or ()
+            )
 
         # --- PROPAGATE TARGET SPEED TO CONTROLLER ---
         nominal_target_speed_mps = max(0.0, float(self.target_speed_mps))
@@ -345,21 +368,31 @@ class Actor:
         if self._prev_nominal_target_speed_mps is None:
             target_accel_ff_mps2 = 0.0
         else:
-            target_accel_ff_mps2 = (nominal_target_speed_mps - self._prev_nominal_target_speed_mps) / dt
+            target_accel_ff_mps2 = (
+                nominal_target_speed_mps - self._prev_nominal_target_speed_mps
+            ) / dt
             target_accel_ff_mps2 = float(
-                np.clip(target_accel_ff_mps2, -self.traffic_max_decel_mps2, self.traffic_max_accel_mps2)
+                np.clip(
+                    target_accel_ff_mps2,
+                    -self.traffic_max_decel_mps2,
+                    self.traffic_max_accel_mps2,
+                )
             )
         self._prev_nominal_target_speed_mps = nominal_target_speed_mps
         rules = self.units.rules
         if self.reacts_to_traffic and rules.car_following == "idm":
-            return self._step_rule_based(nominal_target_speed_mps, target_accel_ff_mps2, other_actors, signals)
+            return self._step_rule_based(
+                nominal_target_speed_mps, target_accel_ff_mps2, other_actors, signals
+            )
 
         safe_target_speed_mps = nominal_target_speed_mps
         if self.reacts_to_traffic:
-            safe_target_speed_mps, self.last_traffic_policy = compute_safe_target_speed_mps(
-                self,
-                other_actors,
-                nominal_target_speed_mps,
+            safe_target_speed_mps, self.last_traffic_policy = (
+                compute_safe_target_speed_mps(
+                    self,
+                    other_actors,
+                    nominal_target_speed_mps,
+                )
             )
         else:
             self.last_traffic_policy = {
@@ -379,7 +412,9 @@ class Actor:
         # nominal target must not receive positive feed-forward. A decreasing
         # curvature cap feeds its ramp forward instead.
         if controller_target_mps < nominal_target_speed_mps - 1e-9:
-            target_accel_ff_mps2 = min(target_accel_ff_mps2, 0.0, self._curve_cap_ramp_mps2)
+            target_accel_ff_mps2 = min(
+                target_accel_ff_mps2, 0.0, self._curve_cap_ramp_mps2
+            )
         self._controller.set_target_speed(
             self.units.metric.speed_mps_to_surface(controller_target_mps),
             update_speed_limit=False,
@@ -388,7 +423,9 @@ class Actor:
 
         return self._controller.control_step()
 
-    def _step_rule_based(self, nominal_target_speed_mps, target_accel_ff_mps2, other_actors, signals):
+    def _step_rule_based(
+        self, nominal_target_speed_mps, target_accel_ff_mps2, other_actors, signals
+    ):
         """Rule-based longitudinal step: IDM following, stop lines, junction yielding.
 
         Without a traffic constraint the speed loop is identical to the legacy
@@ -404,8 +441,12 @@ class Actor:
             self._startup_capped_target_speed_mps(nominal_target_speed_mps)
         )
         if controller_target_mps < nominal_target_speed_mps - 1e-9:
-            target_accel_ff_mps2 = min(target_accel_ff_mps2, 0.0, self._curve_cap_ramp_mps2)
-        behaviour_accel = self.traffic_speed_kp * (controller_target_mps - v) + target_accel_ff_mps2
+            target_accel_ff_mps2 = min(
+                target_accel_ff_mps2, 0.0, self._curve_cap_ramp_mps2
+            )
+        behaviour_accel = (
+            self.traffic_speed_kp * (controller_target_mps - v) + target_accel_ff_mps2
+        )
         accel_cmd, debug = compute_traffic_command(
             self,
             other_actors,
@@ -419,30 +460,44 @@ class Actor:
         constraint = debug["constraint"]
         # Yield-wait bookkeeping: time spent (nearly) stopped at a yield point.
         if constraint == "yield" and v <= 0.3:
-            self._yield_wait_s = self.time_config.snap(self._yield_wait_s + self.physics_dt_s)
+            self._yield_wait_s = self.time_config.snap(
+                self._yield_wait_s + self.physics_dt_s
+            )
         elif debug["yield_to"] is None:
             self._yield_wait_s = 0.0
         self.last_traffic_policy = debug
         if constraint is None:
-            self.last_traffic_policy["safe_target_speed_mps"] = float(controller_target_mps)
+            self.last_traffic_policy["safe_target_speed_mps"] = float(
+                controller_target_mps
+            )
             ctrl.set_target_speed(
                 self.units.metric.speed_mps_to_surface(controller_target_mps),
                 update_speed_limit=False,
                 target_accel_ff_mps2=target_accel_ff_mps2,
             )
         else:
-            accel_cmd = float(np.clip(accel_cmd, -self.traffic_max_decel_mps2, self.traffic_max_accel_mps2))
+            accel_cmd = float(
+                np.clip(
+                    accel_cmd, -self.traffic_max_decel_mps2, self.traffic_max_accel_mps2
+                )
+            )
             # A virtual/real obstacle closer than the standstill gap yields a negative
             # command at rest; never integrate below zero speed (no reversing).
-            stop_floor = -max(v, 0.0) / self.physics_dt_s + ctrl.longitudinal_resistance_accel()
+            stop_floor = (
+                -max(v, 0.0) / self.physics_dt_s + ctrl.longitudinal_resistance_accel()
+            )
             accel_cmd = max(accel_cmd, min(stop_floor, 0.0))
             if debug["settle"]:
-                accel_cmd = min(stop_floor, 0.0)  # come to a full stop instead of creeping
+                accel_cmd = min(
+                    stop_floor, 0.0
+                )  # come to a full stop instead of creeping
             # Command the rule's acceleration exactly; the proportional term is zero
             # because the target equals the current speed. Never accelerate past
             # the (possibly startup-capped) nominal target.
             target_mps = min(v, controller_target_mps) if accel_cmd > 0.0 else v
-            self.last_traffic_policy["safe_target_speed_mps"] = float(max(0.0, v + accel_cmd * self.physics_dt_s))
+            self.last_traffic_policy["safe_target_speed_mps"] = float(
+                max(0.0, v + accel_cmd * self.physics_dt_s)
+            )
             ctrl.set_target_speed(
                 self.units.metric.speed_mps_to_surface(target_mps),
                 update_speed_limit=False,
@@ -462,13 +517,17 @@ class Actor:
 
     def set_cruise_speed_mps(self, speed_mps):
         self.cruise_speed_mps = max(0.0, float(speed_mps))
-        self.cruise_speed = self.units.metric.speed_mps_to_surface(self.cruise_speed_mps)
+        self.cruise_speed = self.units.metric.speed_mps_to_surface(
+            self.cruise_speed_mps
+        )
         self.set_target_speed_mps(self.cruise_speed_mps)
 
     def set_initial_speed_mps(self, speed_mps):
         speed_mps = max(0.0, float(speed_mps))
         self.initial_speed_mps = min(speed_mps, self.cruise_speed_mps)
-        self.initial_speed = self.units.metric.speed_mps_to_surface(self.initial_speed_mps)
+        self.initial_speed = self.units.metric.speed_mps_to_surface(
+            self.initial_speed_mps
+        )
 
     def set_startup_ramp_duration(self, duration_s):
         self.startup_ramp_duration_s = max(0.0, float(duration_s))
@@ -484,9 +543,10 @@ class Actor:
             return target_speed_mps
 
         ramp_progress = min(self._startup_elapsed_s / self.startup_ramp_duration_s, 1.0)
-        startup_cap_mps = self.initial_speed_mps + (
-            self.cruise_speed_mps - self.initial_speed_mps
-        ) * ramp_progress
+        startup_cap_mps = (
+            self.initial_speed_mps
+            + (self.cruise_speed_mps - self.initial_speed_mps) * ramp_progress
+        )
         return min(target_speed_mps, startup_cap_mps)
 
     def _curve_capped_target_speed_mps(self, target_speed_mps):
@@ -506,18 +566,26 @@ class Actor:
         if cap < float(target_speed_mps) - 1e-9:
             if prev is not None and math.isfinite(prev):
                 self._curve_cap_ramp_mps2 = float(
-                    np.clip((cap - prev) / self.physics_dt_s, -self.traffic_max_decel_mps2, 0.0)
+                    np.clip(
+                        (cap - prev) / self.physics_dt_s,
+                        -self.traffic_max_decel_mps2,
+                        0.0,
+                    )
                 )
             self._prev_curve_cap_mps = cap
             return cap
         self._prev_curve_cap_mps = cap if math.isfinite(cap) else None
         return float(target_speed_mps)
 
-    def set_route_surface(self, route_x, route_y, initial_speed_surface=None, jitter_start=False):
+    def set_route_surface(
+        self, route_x, route_y, initial_speed_surface=None, jitter_start=False
+    ):
         self.rx = list(route_x)
         self.ry = list(route_y)
         if initial_speed_surface is None:
-            initial_speed_surface = self.state[3] if hasattr(self, "_controller") else self.target_speed
+            initial_speed_surface = (
+                self.state[3] if hasattr(self, "_controller") else self.target_speed
+            )
         self._controller.set_route(
             self.rx,
             self.ry,

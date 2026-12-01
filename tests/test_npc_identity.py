@@ -11,7 +11,11 @@ import numpy as np
 os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
 os.environ.setdefault("SDL_AUDIODRIVER", "dummy")
 
-from CarlaBEV.config import EnvConfig, RandomNavigationReset, build_random_navigation_options  # noqa: E402
+from CarlaBEV.config import (
+    EnvConfig,
+    RandomNavigationReset,
+    build_random_navigation_options,
+)  # noqa: E402
 from CarlaBEV.envs.carlabev import CarlaBEV  # noqa: E402
 from CarlaBEV.src.actors.vehicle import Vehicle  # noqa: E402
 from CarlaBEV.src.control.stanley_controller import Controller  # noqa: E402
@@ -28,7 +32,13 @@ from CarlaBEV.src.units import DEFAULT_UNIT_CONTRACT  # noqa: E402
 
 def _straight_vehicle(**kwargs) -> Vehicle:
     route_x = list(range(0, 400, 10))
-    return Vehicle(map_size=128, routeX=route_x, routeY=[0] * len(route_x), target_speed=8.0, **kwargs)
+    return Vehicle(
+        map_size=128,
+        routeX=route_x,
+        routeY=[0] * len(route_x),
+        target_speed=8.0,
+        **kwargs,
+    )
 
 
 class SpawnOffsetResolutionTests(unittest.TestCase):
@@ -49,7 +59,9 @@ class SpawnOffsetResolutionTests(unittest.TestCase):
         rng_a, rng_b = np.random.default_rng(11), np.random.default_rng(11)
         frozen = Controller.draw_spawn_jitter_m(rng_a)
         ctrl = Controller(target_speed=10.0, dt=0.1)
-        ctrl.set_route([0.0, 10.0, 20.0], [0.0, 0.0, 0.0], jitter_start=True, np_rng=rng_b)
+        ctrl.set_route(
+            [0.0, 10.0, 20.0], [0.0, 0.0, 0.0], jitter_start=True, np_rng=rng_b
+        )
         self.assertEqual(ctrl.spawn_jitter_m, frozen)
         self.assertEqual(ctrl.x_m, ctrl.cx_m[0] + frozen[0])
         self.assertEqual(ctrl.y_m, ctrl.cy_m[0] + frozen[1])
@@ -59,7 +71,10 @@ class SpawnOffsetResolutionTests(unittest.TestCase):
         b = _straight_vehicle(np_rng=np.random.default_rng(3))
         a.reset()
         b.reset()
-        self.assertEqual((a._controller.x_m, a._controller.y_m), (b._controller.x_m, b._controller.y_m))
+        self.assertEqual(
+            (a._controller.x_m, a._controller.y_m),
+            (b._controller.x_m, b._controller.y_m),
+        )
         self.assertIsNone(a.spawn_jitter_m)  # legacy path does not freeze the draw
 
     def test_runtime_seed_binds_a_private_generator(self):
@@ -67,7 +82,9 @@ class SpawnOffsetResolutionTests(unittest.TestCase):
         vehicle.set_runtime_seed(derive_seed(3000, "npc", 2))
         other = _straight_vehicle()
         other.set_runtime_seed(derive_seed(3000, "npc", 2))
-        self.assertEqual(vehicle.np_rng.integers(0, 1 << 30), other.np_rng.integers(0, 1 << 30))
+        self.assertEqual(
+            vehicle.np_rng.integers(0, 1 << 30), other.np_rng.integers(0, 1 << 30)
+        )
 
 
 class ScenePayloadSchemaTests(unittest.TestCase):
@@ -81,7 +98,13 @@ class ScenePayloadSchemaTests(unittest.TestCase):
         vehicle.set_initial_speed_mps(2.0)
         vehicle.set_startup_ramp_duration(1.0)
         agent = ([10.0, 20.0, 30.0], [5.0, 5.0, 5.0], 0.0, 9.0, (0.3125, -0.3125))
-        return {"agent": agent, "vehicle": [vehicle], "pedestrian": [], "target": [], "traffic_light": []}
+        return {
+            "agent": agent,
+            "vehicle": [vehicle],
+            "pedestrian": [],
+            "target": [],
+            "traffic_light": [],
+        }
 
     def test_round_trip_preserves_identity_offsets_and_flags(self):
         payload = serialize_scene_payload(self._scene(), surface_size=128)
@@ -95,7 +118,9 @@ class ScenePayloadSchemaTests(unittest.TestCase):
         self.assertFalse(npc["obeys_signals"])
         self.assertEqual(npc["vehicle_class"], "car")
 
-        actors = deserialize_scene_payload(payload, map_size=128, units=DEFAULT_UNIT_CONTRACT)
+        actors = deserialize_scene_payload(
+            payload, map_size=128, units=DEFAULT_UNIT_CONTRACT
+        )
         self.assertEqual(actors["agent"][4], (0.3125, -0.3125))
         vehicle = actors["vehicle"][0]
         self.assertEqual(vehicle.npc_id, "vehicle:000")
@@ -109,33 +134,54 @@ class ScenePayloadSchemaTests(unittest.TestCase):
         original = self._scene()["vehicle"][0]
         original.reset()
         vehicle.reset()
-        self.assertEqual((original._controller.x_m, original._controller.y_m), (vehicle._controller.x_m, vehicle._controller.y_m))
+        self.assertEqual(
+            (original._controller.x_m, original._controller.y_m),
+            (vehicle._controller.x_m, vehicle._controller.y_m),
+        )
 
     def test_legacy_v1_payload_is_rejected(self):
         payload = serialize_scene_payload(self._scene(), surface_size=128)
         payload["schema_version"] = 1
         with self.assertRaises(ValueError):
-            deserialize_scene_payload(payload, map_size=128, units=DEFAULT_UNIT_CONTRACT)
+            deserialize_scene_payload(
+                payload, map_size=128, units=DEFAULT_UNIT_CONTRACT
+            )
         payload = serialize_scene_payload(self._scene(), surface_size=128)
         del payload["schema_version"]  # pre-versioning payloads
         with self.assertRaises(ValueError):
-            deserialize_scene_payload(payload, map_size=128, units=DEFAULT_UNIT_CONTRACT)
+            deserialize_scene_payload(
+                payload, map_size=128, units=DEFAULT_UNIT_CONTRACT
+            )
 
     def test_payload_without_resolved_offset_is_rejected(self):
         payload = serialize_scene_payload(self._scene(), surface_size=128)
         payload["npcs"][0]["spawn_jitter_m"] = None
         with self.assertRaises(ValueError):
-            deserialize_scene_payload(payload, map_size=128, units=DEFAULT_UNIT_CONTRACT)
+            deserialize_scene_payload(
+                payload, map_size=128, units=DEFAULT_UNIT_CONTRACT
+            )
 
 
 class GeneratedSceneIdentityTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.env = CarlaBEV(
-            EnvConfig(render_mode="rgb_array", obs_mode="bev_rgb", action_mode="discrete", size=128, scene_library_enabled=False)
+            EnvConfig(
+                render_mode="rgb_array",
+                obs_mode="bev_rgb",
+                action_mode="discrete",
+                size=128,
+                scene_library_enabled=False,
+            )
         )
         options = build_random_navigation_options(
-            RandomNavigationReset(difficulty_preset_id="easy", scene_seed=1000, route_seed=2000, traffic_seed=3000, num_vehicles=5)
+            RandomNavigationReset(
+                difficulty_preset_id="easy",
+                scene_seed=1000,
+                route_seed=2000,
+                traffic_seed=3000,
+                num_vehicles=5,
+            )
         )
         _, cls.info = cls.env.reset(seed=11, options=options)
 
@@ -146,19 +192,26 @@ class GeneratedSceneIdentityTests(unittest.TestCase):
     def test_every_generated_npc_has_identity_seed_and_offset(self):
         vehicles = self.env.map.actor_manager.actors["vehicle"]
         self.assertTrue(vehicles)
-        self.assertEqual([v.npc_id for v in vehicles], [npc_id_for("vehicle", i) for i in range(len(vehicles))])
+        self.assertEqual(
+            [v.npc_id for v in vehicles],
+            [npc_id_for("vehicle", i) for i in range(len(vehicles))],
+        )
         for ordinal, vehicle in enumerate(vehicles):
             self.assertEqual(vehicle.runtime_seed, derive_seed(3000, "npc", ordinal))
             self.assertIsNotNone(vehicle.spawn_jitter_m)
             self.assertEqual(vehicle._controller.spawn_jitter_m, vehicle.spawn_jitter_m)
         self.assertIsNotNone(self.env.map.agent_spawn_jitter_m)
-        self.assertEqual(self.env.map.hero.spawn_jitter_m, self.env.map.agent_spawn_jitter_m)
+        self.assertEqual(
+            self.env.map.hero.spawn_jitter_m, self.env.map.agent_spawn_jitter_m
+        )
 
     def test_collision_info_exposes_npc_id_for_nearby_actors(self):
         info = self.env.map.collision_check(min_dist=10_000)  # everything is "nearby"
         self.assertIn("npc_id", info["collision"])
         nearby_ids = {entry["npc_id"] for entry in info["collision"]["actors_state"]}
-        self.assertEqual(nearby_ids, {v.npc_id for v in self.env.map.actor_manager.actors["vehicle"]})
+        self.assertEqual(
+            nearby_ids, {v.npc_id for v in self.env.map.actor_manager.actors["vehicle"]}
+        )
 
     def test_scenario_actors_get_fallback_ids_and_bypass_the_cache(self):
         from CarlaBEV.src.diagnostics.rollouts import LEAD_BRAKE_OPTIONS
@@ -166,14 +219,29 @@ class GeneratedSceneIdentityTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmpdir:
             env = CarlaBEV(
                 EnvConfig(
-                    render_mode="rgb_array", obs_mode="bev_rgb", action_mode="continuous", size=128,
-                    scene_library_enabled=True, scene_library_path=f"{tmpdir}/lib.db",
+                    render_mode="rgb_array",
+                    obs_mode="bev_rgb",
+                    action_mode="continuous",
+                    size=128,
+                    scene_library_enabled=True,
+                    scene_library_path=f"{tmpdir}/lib.db",
                 )
             )
             try:
                 _, info = env.reset(seed=3, options=dict(LEAD_BRAKE_OPTIONS))
-                self.assertEqual([v.npc_id for v in env.map.actor_manager.actors["vehicle"]], ["vehicle:000"])
-                self.assertEqual(info["scene_cache"], {"enabled": True, "hit": False, "scene_key": None, "bypassed": "non_random_scene"})
+                self.assertEqual(
+                    [v.npc_id for v in env.map.actor_manager.actors["vehicle"]],
+                    ["vehicle:000"],
+                )
+                self.assertEqual(
+                    info["scene_cache"],
+                    {
+                        "enabled": True,
+                        "hit": False,
+                        "scene_key": None,
+                        "bypassed": "non_random_scene",
+                    },
+                )
             finally:
                 env.close()
 
@@ -187,7 +255,13 @@ class LifecycleSeedingTests(unittest.TestCase):
         self.assertEqual(b.rng.random(), a.rng.random())
 
     def test_redispatch_uses_the_actor_runtime_rng_and_refreshes_the_offset(self):
-        lifecycle = TrafficLifecycle({}, DEFAULT_UNIT_CONTRACT, seed=3000, fov_radius_m=20.0, startup_sampler=None)
+        lifecycle = TrafficLifecycle(
+            {},
+            DEFAULT_UNIT_CONTRACT,
+            seed=3000,
+            fov_radius_m=20.0,
+            startup_sampler=None,
+        )
         vehicle = _straight_vehicle()
         vehicle.set_runtime_seed(777)
         vehicle.resolve_spawn_jitter(np.random.default_rng(0))
@@ -195,8 +269,12 @@ class LifecycleSeedingTests(unittest.TestCase):
         private_rng = vehicle.np_rng
         route_x = list(range(0, 300, 10))
         lifecycle._redispatch(vehicle, route_x, [50] * len(route_x))
-        self.assertIs(vehicle.np_rng, private_rng)  # not replaced by the shared lifecycle RNG
-        self.assertIsNone(vehicle.spawn_jitter_m)  # frozen offset released for the new route
+        self.assertIs(
+            vehicle.np_rng, private_rng
+        )  # not replaced by the shared lifecycle RNG
+        self.assertIsNone(
+            vehicle.spawn_jitter_m
+        )  # frozen offset released for the new route
         self.assertEqual(vehicle.recycle_count, 1)
         expected = Controller.draw_spawn_jitter_m(np.random.default_rng(777))
         self.assertEqual(vehicle._controller.spawn_jitter_m, expected)

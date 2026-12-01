@@ -200,7 +200,9 @@ class CachedScenarioFidelityTests(unittest.TestCase):
                 # the contract; silent degradation does not.
                 self.assertEqual(miss_behaviors, replay_behaviors)
                 self.assertFalse(info["scene_cache"]["hit"])
-                self.assertEqual(info["scene_cache"].get("bypassed"), "non_random_scene")
+                self.assertEqual(
+                    info["scene_cache"].get("bypassed"), "non_random_scene"
+                )
 
                 # jaywalk: the pedestrian must keep its crossing behavior.
                 env.reset(seed=3, options=dict(JAYWALK_OPTIONS))

@@ -15,7 +15,9 @@ class ChoiceBox:
         self.active = False
 
     def update_options(self, options, labels=None):
-        previous = self.selection if self.selected is not None and self.options else None
+        previous = (
+            self.selection if self.selected is not None and self.options else None
+        )
         self.options = list(options)
         if labels is not None:
             self.labels = dict(labels)
@@ -54,12 +56,18 @@ class ChoiceBox:
         txt_surface = self.font.render(label, True, self.text_color)
         screen.blit(
             txt_surface,
-            (self.rect.x + 12, self.rect.y + (self.rect.height - txt_surface.get_height()) // 2),
+            (
+                self.rect.x + 12,
+                self.rect.y + (self.rect.height - txt_surface.get_height()) // 2,
+            ),
         )
         hint = self.font.render("< >", True, (96, 104, 117))
         screen.blit(
             hint,
-            (self.rect.right - hint.get_width() - 10, self.rect.y + (self.rect.height - hint.get_height()) // 2),
+            (
+                self.rect.right - hint.get_width() - 10,
+                self.rect.y + (self.rect.height - hint.get_height()) // 2,
+            ),
         )
 
     @property

@@ -214,7 +214,10 @@ def _build_parser() -> argparse.ArgumentParser:
         "--no-scene-library", action="store_true", help="Disable the SQLite scene cache"
     )
     group.add_argument(
-        "--scene-library", default=None, metavar="PATH", help="Scene library path (default: EnvConfig default)"
+        "--scene-library",
+        default=None,
+        metavar="PATH",
+        help="Scene library path (default: EnvConfig default)",
     )
     group.add_argument(
         "--scene-library-read-only",
@@ -387,7 +390,9 @@ def _log_start(args, run_cfg: RunConfig, render_mode: str):
         fps="real-time" if env.fps is None else env.fps,
         dt=env.physics_dt,
         k=env.action_repeat,
-        display=f"{env.display_fps} fps interpolated" if env.display_fps else "1 frame/step",
+        display=f"{env.display_fps} fps interpolated"
+        if env.display_fps
+        else "1 frame/step",
         size=env.size,
         geometry=env.geometry_profile,
         control=args.control,

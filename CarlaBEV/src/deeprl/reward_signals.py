@@ -20,7 +20,11 @@ def _extract_actor_metric_state(actor):
 
 def _shape_ttc(actors_state):
     """Minimum shape-based TTC reported by the collision system, or None if unavailable."""
-    values = [a["ttc_s"] for a in actors_state if isinstance(a, dict) and a.get("ttc_s") is not None]
+    values = [
+        a["ttc_s"]
+        for a in actors_state
+        if isinstance(a, dict) and a.get("ttc_s") is not None
+    ]
     if not values:
         return None
     return min(values)

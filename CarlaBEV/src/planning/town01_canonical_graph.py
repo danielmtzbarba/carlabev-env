@@ -751,7 +751,9 @@ MANUAL_CONNECTOR_ADDITIONS = (
         "legal_for": None,
     },
 )
-_CORRIDOR_RE = re.compile(r"^(?P<a>\d+)[_-](?P<b>\d+)_(?P<lane>[LR])(?:_(?P<idx>\d+))?$")
+_CORRIDOR_RE = re.compile(
+    r"^(?P<a>\d+)[_-](?P<b>\d+)_(?P<lane>[LR])(?:_(?P<idx>\d+))?$"
+)
 
 
 @dataclass(frozen=True)
@@ -845,7 +847,9 @@ def _angle_delta(target: float | None, source: float | None) -> float | None:
     return float((delta + math.pi) % (2.0 * math.pi) - math.pi)
 
 
-def _turn_class_from_delta(delta: float | None, *, straight_thresh: float = 0.35) -> str:
+def _turn_class_from_delta(
+    delta: float | None, *, straight_thresh: float = 0.35
+) -> str:
     if delta is None:
         return "unknown"
     if abs(delta) <= straight_thresh:
@@ -943,7 +947,11 @@ def _apply_manual_flow_inversions(
     for src, dst, data in graph.edges(data=True):
         src_corridor = graph.nodes[src].get("corridor_id")
         dst_corridor = graph.nodes[dst].get("corridor_id")
-        if src_corridor in corridor_ids and dst_corridor in corridor_ids and src_corridor == dst_corridor:
+        if (
+            src_corridor in corridor_ids
+            and dst_corridor in corridor_ids
+            and src_corridor == dst_corridor
+        ):
             reversed_edges.append((dst, src, dict(data)))
             to_remove.append((src, dst))
 
@@ -989,7 +997,9 @@ def _apply_manual_node_id_relabels(
         current_lane = match.group("lane")
         if current_lane == desired_lane:
             continue
-        mapping[str(node_id)] = f"{match.group('a')}_{match.group('b')}_{desired_lane}_{match.group('idx')}"
+        mapping[str(node_id)] = (
+            f"{match.group('a')}_{match.group('b')}_{desired_lane}_{match.group('idx')}"
+        )
 
     if not mapping:
         return graph
@@ -1036,7 +1046,9 @@ def _refresh_junction_membership(
         pos_raw = _as_xy(data["pos_raw"])
         junction_id = MANUAL_NODE_JUNCTION_OVERRIDES.get(str(node_id))
         if junction_id is None:
-            junction_id = _nearest_junction_id(pos_raw, anchors, radius_raw=junction_radius_raw)
+            junction_id = _nearest_junction_id(
+                pos_raw, anchors, radius_raw=junction_radius_raw
+            )
         data["junction_id"] = junction_id
         data["node_kind"] = _node_kind(
             indegree=graph.in_degree(node_id),
@@ -1092,7 +1104,9 @@ def _apply_manual_corridor_side_swaps(
         if match is None:
             continue
         swapped_lane = _swap_lane_label(match.group("lane"))
-        mapping[str(node_id)] = f"{match.group('a')}_{match.group('b')}_{swapped_lane}_{match.group('idx')}"
+        mapping[str(node_id)] = (
+            f"{match.group('a')}_{match.group('b')}_{swapped_lane}_{match.group('idx')}"
+        )
 
     if not mapping:
         return graph
@@ -1120,7 +1134,10 @@ def _apply_manual_connector_additions(graph: nx.DiGraph) -> None:
             continue
         src_pos = np.array(graph.nodes[src]["pos_raw"], dtype=float)
         dst_pos = np.array(graph.nodes[dst]["pos_raw"], dtype=float)
-        length_m = float(np.linalg.norm(dst_pos - src_pos) * DEFAULT_METRIC_FRAME.raw_meters_per_pixel)
+        length_m = float(
+            np.linalg.norm(dst_pos - src_pos)
+            * DEFAULT_METRIC_FRAME.raw_meters_per_pixel
+        )
         turn_delta = _angle_delta(
             graph.nodes[dst].get("heading_rad"),
             graph.nodes[src].get("heading_rad"),
@@ -1153,7 +1170,9 @@ def build_town01_canonical_vehicle_graph(
     asset_dir = _town_asset_dir(town_name)
     backbone = _load_graph(asset_dir / LEGACY_BACKBONE_NAME)
     if not isinstance(backbone, nx.DiGraph):
-        raise TypeError(f"Expected directed legacy backbone graph, got {type(backbone).__name__}")
+        raise TypeError(
+            f"Expected directed legacy backbone graph, got {type(backbone).__name__}"
+        )
 
     canonical = nx.DiGraph()
     anchors = _junction_anchor_nodes(backbone)
@@ -1171,9 +1190,19 @@ def build_town01_canonical_vehicle_graph(
         )
         pos_raw = _as_xy(data["pos"])
         pos_surface = metric.raw_to_surface(pos_raw)
-        junction_id = _nearest_junction_id(pos_raw, anchors, radius_raw=junction_radius_raw)
-        indegree = sum(1 for pred in backbone.predecessors(node_id) if backbone.nodes[pred].get("lane") in {"L", "R"})
-        outdegree = sum(1 for succ in backbone.successors(node_id) if backbone.nodes[succ].get("lane") in {"L", "R"})
+        junction_id = _nearest_junction_id(
+            pos_raw, anchors, radius_raw=junction_radius_raw
+        )
+        indegree = sum(
+            1
+            for pred in backbone.predecessors(node_id)
+            if backbone.nodes[pred].get("lane") in {"L", "R"}
+        )
+        outdegree = sum(
+            1
+            for succ in backbone.successors(node_id)
+            if backbone.nodes[succ].get("lane") in {"L", "R"}
+        )
         heading = _local_heading(backbone, node_id)
         confidence = 0.95 if heading is not None else 0.75
         canonical.add_node(
@@ -1188,7 +1217,9 @@ def build_town01_canonical_vehicle_graph(
             legacy_lane=str(original_lane),
             legacy_index=_node_index(str(node_id)),
             junction_id=junction_id,
-            node_kind=_node_kind(indegree=indegree, outdegree=outdegree, junction_id=junction_id),
+            node_kind=_node_kind(
+                indegree=indegree, outdegree=outdegree, junction_id=junction_id
+            ),
             confidence=confidence,
             canonical_road_id=None,
             canonical_section_id=None,
@@ -1211,19 +1242,28 @@ def build_town01_canonical_vehicle_graph(
         source_hint = "legacy_graph"
         confidence = 0.95
 
-        if src_corridor != dst_corridor and (src_junction is not None or dst_junction is not None):
+        if src_corridor != dst_corridor and (
+            src_junction is not None or dst_junction is not None
+        ):
             edge_kind = "junction_connector"
             source_hint = "legacy_graph_junction"
             confidence = 0.9
 
-        junction_key = str(src_junction or dst_junction) if (src_junction or dst_junction) is not None else None
+        junction_key = (
+            str(src_junction or dst_junction)
+            if (src_junction or dst_junction) is not None
+            else None
+        )
         exclusion_key = (
             junction_key,
             src_corridor,
             dst_corridor,
             str(canonical.nodes[src]["flow_group"]),
         )
-        if edge_kind == "junction_connector" and exclusion_key in MANUAL_CONNECTOR_EXCLUSIONS:
+        if (
+            edge_kind == "junction_connector"
+            and exclusion_key in MANUAL_CONNECTOR_EXCLUSIONS
+        ):
             continue
 
         turn_delta = _angle_delta(
@@ -1283,7 +1323,9 @@ def build_town01_canonical_vehicle_graph(
     return canonical
 
 
-def _add_lane_change_edges(canonical: nx.DiGraph, *, lane_change_radius_raw: float) -> None:
+def _add_lane_change_edges(
+    canonical: nx.DiGraph, *, lane_change_radius_raw: float
+) -> None:
     nodes = list(canonical.nodes)
     for idx, src in enumerate(nodes):
         src_data = canonical.nodes[src]
@@ -1340,7 +1382,9 @@ def summarize_canonical_graph(graph: nx.DiGraph) -> CanonicalGraphSummary:
         key = str(data.get("flow_group", "unknown"))
         flow_groups[key] = flow_groups.get(key, 0) + 1
     connector_count = sum(
-        1 for _, _, data in graph.edges(data=True) if data.get("edge_kind") == "junction_connector"
+        1
+        for _, _, data in graph.edges(data=True)
+        if data.get("edge_kind") == "junction_connector"
     )
     return CanonicalGraphSummary(
         node_count=graph.number_of_nodes(),
@@ -1391,7 +1435,9 @@ def validate_town01_canonical_vehicle_graph(graph: nx.DiGraph) -> list[str]:
     isolated_junction_nodes = [
         node_id
         for node_id, data in graph.nodes(data=True)
-        if data.get("junction_id") is not None and graph.in_degree(node_id) == 0 and graph.out_degree(node_id) == 0
+        if data.get("junction_id") is not None
+        and graph.in_degree(node_id) == 0
+        and graph.out_degree(node_id) == 0
     ]
     if isolated_junction_nodes:
         problems.append(
@@ -1412,7 +1458,10 @@ def validate_town01_canonical_vehicle_graph(graph: nx.DiGraph) -> list[str]:
         problems.append(
             "Largest weakly connected component is unexpectedly small for the canonical Town01 graph."
         )
-    elif len(weak_component_sizes) >= 2 and weak_component_sizes[1] >= major_component_floor:
+    elif (
+        len(weak_component_sizes) >= 2
+        and weak_component_sizes[1] >= major_component_floor
+    ):
         if len(weak_component_sizes) > 2:
             problems.append(
                 f"Expected at most two major weak components in the staged canonical graph, got {weak_component_sizes}."
@@ -1424,10 +1473,17 @@ def validate_town01_canonical_vehicle_graph(graph: nx.DiGraph) -> list[str]:
 
     flow_groups = {data.get("flow_group") for _, data in graph.nodes(data=True)}
     if not {"forward_a", "forward_b"}.issubset(flow_groups):
-        problems.append(f"Expected both flow groups in canonical graph, got {sorted(flow_groups)}")
+        problems.append(
+            f"Expected both flow groups in canonical graph, got {sorted(flow_groups)}"
+        )
 
-    if not any(data.get("edge_kind") == "junction_connector" for _, _, data in graph.edges(data=True)):
-        problems.append("Canonical graph does not contain any junction connector edges.")
+    if not any(
+        data.get("edge_kind") == "junction_connector"
+        for _, _, data in graph.edges(data=True)
+    ):
+        problems.append(
+            "Canonical graph does not contain any junction connector edges."
+        )
 
     return problems
 
@@ -1474,7 +1530,9 @@ def validate_junction_joins(
     for src, dst, data in graph.edges(data=True):
         if data.get("edge_kind") != "junction_connector":
             continue
-        junction_id = graph.nodes[src].get("junction_id") or graph.nodes[dst].get("junction_id")
+        junction_id = graph.nodes[src].get("junction_id") or graph.nodes[dst].get(
+            "junction_id"
+        )
         if junction_id is None or junction_id not in centroids:
             continue
         center = centroids[str(junction_id)]
@@ -1484,12 +1542,16 @@ def validate_junction_joins(
             _side_lateral_value(src_side, tuple(graph.nodes[src]["pos_raw"]))
             - _side_lateral_value(dst_side, tuple(graph.nodes[dst]["pos_raw"]))
         )
-        outgoing_by_source.setdefault((str(junction_id), str(src)), []).append((str(dst), dst_side, lateral))
+        outgoing_by_source.setdefault((str(junction_id), str(src)), []).append(
+            (str(dst), dst_side, lateral)
+        )
 
     for src, dst, data in graph.edges(data=True):
         if data.get("edge_kind") != "junction_connector":
             continue
-        junction_id = graph.nodes[src].get("junction_id") or graph.nodes[dst].get("junction_id")
+        junction_id = graph.nodes[src].get("junction_id") or graph.nodes[dst].get(
+            "junction_id"
+        )
         if junction_id is None or str(junction_id) not in centroids:
             continue
 
@@ -1500,10 +1562,14 @@ def validate_junction_joins(
         dst_side = _junction_side(dst_pos, center)
         turn_class = str(data.get("turn_class", "unknown"))
         lateral_error = abs(
-            _side_lateral_value(src_side, src_pos) - _side_lateral_value(dst_side, dst_pos)
+            _side_lateral_value(src_side, src_pos)
+            - _side_lateral_value(dst_side, dst_pos)
         )
         candidate_laterals = [
-            lateral for _, candidate_side, lateral in outgoing_by_source[(str(junction_id), str(src))]
+            lateral
+            for _, candidate_side, lateral in outgoing_by_source[
+                (str(junction_id), str(src))
+            ]
             if candidate_side == dst_side
         ]
         best_lateral = min(candidate_laterals) if candidate_laterals else lateral_error

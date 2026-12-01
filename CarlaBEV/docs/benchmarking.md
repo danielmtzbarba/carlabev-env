@@ -10,13 +10,21 @@ future optimisation or a new platform can be compared against them.
 ## Commands
 
 ```bash
-uv run carlabev benchmark run                         # standard profile, all suites
-uv run carlabev benchmark run --profile quick --suite clock --suite throughput
-uv run carlabev benchmark run --profile full --physics-dt 0.05 --out runs/bench/my-run
-uv run carlabev benchmark run --strict                # exit 1 on a FAIL verdict (default: report only)
-uv run carlabev benchmark compare a/report.json b/report.json [--out cmp/]
-uv run carlabev benchmark baseline runs/bench/<run>/report.json   # promote to the committed baseline
+carlabev benchmark run                         # standard profile, all suites
+carlabev benchmark run --profile quick --suite clock --suite throughput
+carlabev benchmark run --profile full --physics-dt 0.05 --out runs/bench/my-run
+carlabev benchmark run --strict                # exit 1 on a FAIL verdict (default: report only)
+carlabev benchmark compare a/report.json b/report.json [--out cmp/]
 ```
+
+The installed wheel runs the benchmark suites. Golden trajectory comparisons
+require a development checkout with the snapshots under
+`tests/physics_time/regression/golden/`. The installed replay report lists
+those snapshots as `missing` and still reports the other replay checks.
+
+From a development checkout, use
+`uv run carlabev benchmark baseline runs/bench/<run>/report.json` to promote
+a report to the repository's baseline.
 
 Outputs go to `runs/bench/<timestamp>-<host>/` (git-ignored): `report.json`
 (versioned schema, the source of truth), `report.html` (self-contained, with
@@ -96,7 +104,11 @@ Phase names are a stable contract: the benchmark's `phase_breakdown` table and
 `phase_mean_ms.*` metrics are keyed on them, so optimisation work can be
 compared phase by phase with `carlabev benchmark compare`.
 
-## Baseline numbers (Linux x86-64 sandbox, standard profile)
+## Historical measurements (Linux x86-64 sandbox, standard profile)
+
+These measurements predate the rendering changes discussed below. Use the
+[committed Linux x86-64 baseline](../assets/benchmarks/baseline-linux-x86_64.json)
+for current comparisons.
 
 | size | render mode | scene | mean ms/step | p99 ms | steps/s | real-time × |
 | --- | --- | --- | --- | --- | --- | --- |

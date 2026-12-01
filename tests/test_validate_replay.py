@@ -25,7 +25,9 @@ from CarlaBEV.tools.validate_replay import (  # noqa: E402
 
 def _trace(reset=None, steps=None, digest="d"):
     return {
-        "reset": reset if reset is not None else {"ego": {"x_m": 1.0, "yaw": math.pi}, "npcs": []},
+        "reset": reset
+        if reset is not None
+        else {"ego": {"x_m": 1.0, "yaw": math.pi}, "npcs": []},
         "steps": steps if steps is not None else [],
         "digest": digest,
     }
@@ -36,7 +38,16 @@ def _step(k, x=0.0, yaw=0.0, npc_x=5.0):
         "step": k,
         "sim_t": 0.1 * (k + 1),
         "hero": {"x_m": x, "y_m": 0.0, "yaw": yaw, "v_mps": 1.0},
-        "npcs": {"vehicle:000": {"x_m": npc_x, "y_m": 0.0, "yaw": 0.0, "v_mps": 0.0, "behavior_state": "idle", "recycle_count": 0}},
+        "npcs": {
+            "vehicle:000": {
+                "x_m": npc_x,
+                "y_m": 0.0,
+                "yaw": 0.0,
+                "v_mps": 0.0,
+                "behavior_state": "idle",
+                "recycle_count": 0,
+            }
+        },
         "reward": 0.0,
         "terminated": False,
         "truncated": False,
@@ -68,8 +79,12 @@ class CompareTracesTests(unittest.TestCase):
         self.assertAlmostEqual(result["max_abs_delta"], 0.3125)
 
     def test_reset_divergence_is_reported_before_steps(self):
-        a = _trace(reset={"ego": {"x_m": 1.0}, "npcs": [{"npc_id": "vehicle:000", "x_m": 2.0}]})
-        b = _trace(reset={"ego": {"x_m": 1.0}, "npcs": [{"npc_id": "vehicle:000", "x_m": 2.5}]})
+        a = _trace(
+            reset={"ego": {"x_m": 1.0}, "npcs": [{"npc_id": "vehicle:000", "x_m": 2.0}]}
+        )
+        b = _trace(
+            reset={"ego": {"x_m": 1.0}, "npcs": [{"npc_id": "vehicle:000", "x_m": 2.5}]}
+        )
         result = compare_traces(a, b)
         self.assertFalse(result["identical"])
         self.assertFalse(result["reset_identical"])
@@ -107,13 +122,34 @@ class CompareTracesTests(unittest.TestCase):
 class VariationIndependenceTests(unittest.TestCase):
     def _reset(self, seed, x, npc_x):
         return {
-            "scene_key": "k", "seeds": {"scene_seed": 1},
-            "ego": {"x_m": x, "y_m": 0.0, "yaw": 0.0, "v_mps": 0.0, "route_digest": "r", "route_len": 5, "route_length_m": 40.0},
-            "targets": [[1.0, 2.0]], "signals": [],
+            "scene_key": "k",
+            "seeds": {"scene_seed": 1},
+            "ego": {
+                "x_m": x,
+                "y_m": 0.0,
+                "yaw": 0.0,
+                "v_mps": 0.0,
+                "route_digest": "r",
+                "route_len": 5,
+                "route_length_m": 40.0,
+            },
+            "targets": [[1.0, 2.0]],
+            "signals": [],
             "descriptor": {"variation_seed": seed},
-            "npcs": [{"npc_id": "vehicle:000", "kind": "vehicle", "traffic_role": "lead", "behavior": None,
-                      "cruise_speed_mps": 8.0, "obeys_signals": True, "yields_at_junctions": True,
-                      "route_digest": "n", "x_m": npc_x, "y_m": 0.0}],
+            "npcs": [
+                {
+                    "npc_id": "vehicle:000",
+                    "kind": "vehicle",
+                    "traffic_role": "lead",
+                    "behavior": None,
+                    "cruise_speed_mps": 8.0,
+                    "obeys_signals": True,
+                    "yields_at_junctions": True,
+                    "route_digest": "n",
+                    "x_m": npc_x,
+                    "y_m": 0.0,
+                }
+            ],
         }
 
     def test_variant_must_keep_identity_and_change_state(self):
@@ -131,36 +167,64 @@ class VariationIndependenceTests(unittest.TestCase):
 
 class ActionSequenceTests(unittest.TestCase):
     def test_scripted_continuous_sequence_is_explicit_and_deterministic(self):
-        a = build_action_sequence("scripted", steps=25, action_mode="continuous", action_seed=0)
-        b = build_action_sequence("scripted", steps=25, action_mode="continuous", action_seed=0)
+        a = build_action_sequence(
+            "scripted", steps=25, action_mode="continuous", action_seed=0
+        )
+        b = build_action_sequence(
+            "scripted", steps=25, action_mode="continuous", action_seed=0
+        )
         self.assertEqual(a, b)
         self.assertEqual(len(a), 25)
         self.assertEqual(a[0], [1.0, 0.0, 0.0])
-        self.assertAlmostEqual(a[10][1], 0.6, places=6)  # left-steer phase (float32 action)
+        self.assertAlmostEqual(
+            a[10][1], 0.6, places=6
+        )  # left-steer phase (float32 action)
 
     def test_random_sequence_depends_only_on_the_action_seed(self):
-        a = build_action_sequence("random", steps=10, action_mode="discrete", action_seed=7)
-        b = build_action_sequence("random", steps=10, action_mode="discrete", action_seed=7)
-        c = build_action_sequence("random", steps=10, action_mode="discrete", action_seed=8)
+        a = build_action_sequence(
+            "random", steps=10, action_mode="discrete", action_seed=7
+        )
+        b = build_action_sequence(
+            "random", steps=10, action_mode="discrete", action_seed=7
+        )
+        c = build_action_sequence(
+            "random", steps=10, action_mode="discrete", action_seed=8
+        )
         self.assertEqual(a, b)
         self.assertNotEqual(a, c)
         self.assertTrue(all(isinstance(v, int) for v in a))
-        cont = build_action_sequence("random", steps=4, action_mode="continuous", action_seed=7)
+        cont = build_action_sequence(
+            "random", steps=4, action_mode="continuous", action_seed=7
+        )
         self.assertEqual(len(cont[0]), 3)
 
     def test_explicit_sequence_is_loaded_from_json(self):
         with tempfile.TemporaryDirectory() as tmpdir:
             path = Path(tmpdir) / "actions.json"
-            path.write_text(json.dumps([[1.0, 0.0, 0.0], [0.0, 0.0, 1.0]]), encoding="utf-8")
+            path.write_text(
+                json.dumps([[1.0, 0.0, 0.0], [0.0, 0.0, 1.0]]), encoding="utf-8"
+            )
             actions = build_action_sequence(
-                "explicit", steps=0, action_mode="continuous", action_seed=0, actions_file=str(path)
+                "explicit",
+                steps=0,
+                action_mode="continuous",
+                action_seed=0,
+                actions_file=str(path),
             )
         self.assertEqual(actions, [[1.0, 0.0, 0.0], [0.0, 0.0, 1.0]])
         with self.assertRaises(ValueError):
-            build_action_sequence("explicit", steps=0, action_mode="continuous", action_seed=0)
+            build_action_sequence(
+                "explicit", steps=0, action_mode="continuous", action_seed=0
+            )
 
     def test_spec_round_trips_through_json(self):
-        spec = ReplaySpec(env={"size": 128}, seed=3, options={"scene": "rdm"}, actions=[1, 2], include_obs=False)
+        spec = ReplaySpec(
+            env={"size": 128},
+            seed=3,
+            options={"scene": "rdm"},
+            actions=[1, 2],
+            include_obs=False,
+        )
         restored = ReplaySpec.from_dict(json.loads(json.dumps(spec.to_dict())))
         self.assertEqual(restored.to_dict(), spec.to_dict())
 
@@ -179,14 +243,23 @@ class ReplayRunTests(unittest.TestCase):
     )
 
     def _spec(self, steps=15):
-        from CarlaBEV.config import RandomNavigationReset, build_random_navigation_options
+        from CarlaBEV.config import (
+            RandomNavigationReset,
+            build_random_navigation_options,
+        )
 
         options = build_random_navigation_options(
-            RandomNavigationReset(difficulty_preset_id="no_traffic", scene_seed=5, num_vehicles=0)
+            RandomNavigationReset(
+                difficulty_preset_id="no_traffic", scene_seed=5, num_vehicles=0
+            )
         )
         options = {k: v for k, v in options.items() if k != "reset_mask"}
-        actions = build_action_sequence("forward", steps=steps, action_mode="continuous", action_seed=5)
-        return ReplaySpec(env=dict(self._SPEC_ENV), seed=5, options=options, actions=actions)
+        actions = build_action_sequence(
+            "forward", steps=steps, action_mode="continuous", action_seed=5
+        )
+        return ReplaySpec(
+            env=dict(self._SPEC_ENV), seed=5, options=options, actions=actions
+        )
 
     def test_trace_contains_reset_and_step_fingerprints(self):
         trace = run_replay(self._spec(steps=5))
@@ -196,10 +269,21 @@ class ReplayRunTests(unittest.TestCase):
         self.assertTrue(trace["reset"]["targets"])
         self.assertEqual(trace["reset"]["npcs"], [])
         step = trace["steps"][0]
-        for key in ("hero", "npcs", "signals", "reward", "terminated", "truncated", "cause", "obs_sha256"):
+        for key in (
+            "hero",
+            "npcs",
+            "signals",
+            "reward",
+            "terminated",
+            "truncated",
+            "cause",
+            "obs_sha256",
+        ):
             self.assertIn(key, step)
         self.assertGreater(step["hero"]["v_mps"], 0.0)
-        self.assertNotIn("hit", trace["reset"])  # cache bookkeeping is metadata, not state
+        self.assertNotIn(
+            "hit", trace["reset"]
+        )  # cache bookkeeping is metadata, not state
         self.assertIn("hit", trace["cache"])
 
     def test_in_process_validation_passes_without_traffic(self):
@@ -245,9 +329,23 @@ class ReplayCliTests(unittest.TestCase):
             report_path = f"{tmpdir}/replay.json"
             code = cli_main(
                 [
-                    "validate", "replay", "--seed", "5", "--runs", "2", "--steps", "10",
-                    "--isolation", "in-process", "--no-traffic", "--policy", "forward",
-                    "--report", report_path, "--save-traces", "--quiet",
+                    "validate",
+                    "replay",
+                    "--seed",
+                    "5",
+                    "--runs",
+                    "2",
+                    "--steps",
+                    "10",
+                    "--isolation",
+                    "in-process",
+                    "--no-traffic",
+                    "--policy",
+                    "forward",
+                    "--report",
+                    report_path,
+                    "--save-traces",
+                    "--quiet",
                 ]
             )
             self.assertEqual(code, 0)
@@ -263,10 +361,25 @@ class ReplayCliTests(unittest.TestCase):
             report_path = f"{tmpdir}/replay.json"
             code = cli_main(
                 [
-                    "validate", "replay", "--seed", "5", "--runs", "2", "--steps", "5",
-                    "--isolation", "in-process", "--no-traffic", "--policy", "forward",
-                    "--variation-seed", "3", "--variation-independence",
-                    "--report", report_path, "--quiet",
+                    "validate",
+                    "replay",
+                    "--seed",
+                    "5",
+                    "--runs",
+                    "2",
+                    "--steps",
+                    "5",
+                    "--isolation",
+                    "in-process",
+                    "--no-traffic",
+                    "--policy",
+                    "forward",
+                    "--variation-seed",
+                    "3",
+                    "--variation-independence",
+                    "--report",
+                    report_path,
+                    "--quiet",
                 ]
             )
             self.assertEqual(code, 0)
@@ -281,11 +394,15 @@ class ReplayCliTests(unittest.TestCase):
     def test_cli_hit_only_is_strict_read_only_and_require_hit(self):
         from CarlaBEV.tools.validate_replay import build_spec_from_args, _build_parser
 
-        args = _build_parser().parse_args(["--cache-mode", "hit-only", "--scene-library", "x.db", "--no-traffic"])
+        args = _build_parser().parse_args(
+            ["--cache-mode", "hit-only", "--scene-library", "x.db", "--no-traffic"]
+        )
         spec = build_spec_from_args(args, scene_library_path="x.db")
         self.assertTrue(spec.env["scene_library_read_only"])
         self.assertTrue(spec.env["scene_library_require_hit"])
-        args = _build_parser().parse_args(["--cache-mode", "miss-then-hit", "--no-traffic"])
+        args = _build_parser().parse_args(
+            ["--cache-mode", "miss-then-hit", "--no-traffic"]
+        )
         spec = build_spec_from_args(args, scene_library_path="y.db")
         self.assertNotIn("scene_library_require_hit", spec.env)
 
@@ -293,8 +410,13 @@ class ReplayCliTests(unittest.TestCase):
         with self.assertRaises(SystemExit):
             cli_main(
                 [
-                    "validate", "replay", "--cache-mode", "hit-only",
-                    "--scene-library", "/nonexistent/library.db", "--quiet",
+                    "validate",
+                    "replay",
+                    "--cache-mode",
+                    "hit-only",
+                    "--scene-library",
+                    "/nonexistent/library.db",
+                    "--quiet",
                 ]
             )
 

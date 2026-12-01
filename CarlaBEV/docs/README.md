@@ -1,6 +1,6 @@
 # Documentation
 
-Start with the repository [README](../../README.md) for installation and a
+Start with the [repository README](https://github.com/danielmtzbarba/carlabev-env#readme) for installation and a
 minimal DRL loop. These guides describe the current implementation.
 
 ## Using CarlaBEV
@@ -23,6 +23,8 @@ minimal DRL loop. These guides describe the current implementation.
 
 ## Historical material
 
-Completed plans, audit ledgers and their diagrams are retained under
-[history](history/README.md). They explain earlier decisions and measurements;
-use the current guides above for defaults, import paths and runtime behavior.
+Completed plans, audit ledgers and their diagrams are retained in the
+[design and audit history](https://github.com/danielmtzbarba/carlabev-env/blob/main/CarlaBEV/docs/history/README.md).
+Use the guides above for current defaults, import paths and runtime behavior.
+
+Maintainers can find release instructions in the [publishing guide](https://github.com/danielmtzbarba/carlabev-env/blob/main/.github/RELEASING.md).

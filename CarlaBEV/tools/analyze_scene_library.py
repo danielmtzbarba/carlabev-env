@@ -73,10 +73,14 @@ def _build_parser() -> argparse.ArgumentParser:
 
     subparsers = parser.add_subparsers(dest="mode")
 
-    summary_parser = subparsers.add_parser("summary", help="Show one-screen summary metrics.", parents=[shared])
+    summary_parser = subparsers.add_parser(
+        "summary", help="Show one-screen summary metrics.", parents=[shared]
+    )
     summary_parser.set_defaults(mode="summary")
 
-    breakdown_parser = subparsers.add_parser("breakdown", help="Show grouped metadata counts.", parents=[shared])
+    breakdown_parser = subparsers.add_parser(
+        "breakdown", help="Show grouped metadata counts.", parents=[shared]
+    )
     breakdown_parser.add_argument(
         "--by",
         action="append",
@@ -91,10 +95,16 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     breakdown_parser.set_defaults(mode="breakdown")
 
-    quality_parser = subparsers.add_parser("quality", help="Show training usefulness and spawn quality metrics.", parents=[shared])
+    quality_parser = subparsers.add_parser(
+        "quality",
+        help="Show training usefulness and spawn quality metrics.",
+        parents=[shared],
+    )
     quality_parser.set_defaults(mode="quality")
 
-    query_parser = subparsers.add_parser("query", help="List matching scenes by metadata filters.", parents=[shared])
+    query_parser = subparsers.add_parser(
+        "query", help="List matching scenes by metadata filters.", parents=[shared]
+    )
     query_parser.add_argument("--scene-seed", type=int, default=None)
     query_parser.add_argument("--route-seed", type=int, default=None)
     query_parser.add_argument("--traffic-seed", type=int, default=None)
@@ -105,12 +115,17 @@ def _build_parser() -> argparse.ArgumentParser:
     query_parser.set_defaults(mode="query")
 
     npcs_parser = subparsers.add_parser(
-        "npcs", help="NPC-layer breakdown (npcs table): counts by kind/role/behaviour, per-scene distribution.",
+        "npcs",
+        help="NPC-layer breakdown (npcs table): counts by kind/role/behaviour, per-scene distribution.",
         parents=[shared],
     )
     npcs_parser.add_argument("--kind", default=None, choices=("vehicle", "pedestrian"))
-    npcs_parser.add_argument("--role", default=None, help="Filter listed NPCs by traffic role")
-    npcs_parser.add_argument("--behavior", default=None, help="Filter listed NPCs by behaviour type")
+    npcs_parser.add_argument(
+        "--role", default=None, help="Filter listed NPCs by traffic role"
+    )
+    npcs_parser.add_argument(
+        "--behavior", default=None, help="Filter listed NPCs by behaviour type"
+    )
     npcs_parser.add_argument("--limit", type=int, default=10, help="Rows to list")
     npcs_parser.set_defaults(mode="npcs")
     return parser
@@ -137,8 +152,7 @@ def _base_filters(args) -> dict[str, Any]:
 
 def _scene_columns(conn: sqlite3.Connection) -> set[str]:
     return {
-        str(row["name"])
-        for row in conn.execute("PRAGMA table_info(scenes)").fetchall()
+        str(row["name"]) for row in conn.execute("PRAGMA table_info(scenes)").fetchall()
     }
 
 
@@ -171,7 +185,9 @@ def _count_by(
 ) -> dict[str, int]:
     if column not in available_columns:
         return {}
-    where_sql, params = _where_from_filters(filters, available_columns=available_columns)
+    where_sql, params = _where_from_filters(
+        filters, available_columns=available_columns
+    )
     rows = conn.execute(
         f"""
         SELECT COALESCE(CAST({column} AS TEXT), 'null') AS label, COUNT(*) AS count
@@ -195,7 +211,9 @@ def _cross_breakdown(
 ) -> list[dict[str, Any]]:
     if first not in available_columns or second not in available_columns:
         return []
-    where_sql, params = _where_from_filters(filters, available_columns=available_columns)
+    where_sql, params = _where_from_filters(
+        filters, available_columns=available_columns
+    )
     rows = conn.execute(
         f"""
         SELECT
@@ -210,18 +228,30 @@ def _cross_breakdown(
         params,
     ).fetchall()
     return [
-        {"first": str(row["first_label"]), "second": str(row["second_label"]), "count": int(row["count"])}
+        {
+            "first": str(row["first_label"]),
+            "second": str(row["second_label"]),
+            "count": int(row["count"]),
+        }
         for row in rows
     ]
 
 
-def collect_scene_library_summary(db_path: str, *, filters: dict[str, Any] | None = None) -> dict[str, Any]:
+def collect_scene_library_summary(
+    db_path: str, *, filters: dict[str, Any] | None = None
+) -> dict[str, Any]:
     filters = filters or {}
     conn = _open_conn(db_path)
     try:
         available_columns = _scene_columns(conn)
-        where_sql, params = _where_from_filters(filters, available_columns=available_columns)
-        total_scenes = int(conn.execute(f"SELECT COUNT(*) AS count FROM scenes{where_sql}", params).fetchone()["count"])
+        where_sql, params = _where_from_filters(
+            filters, available_columns=available_columns
+        )
+        total_scenes = int(
+            conn.execute(
+                f"SELECT COUNT(*) AS count FROM scenes{where_sql}", params
+            ).fetchone()["count"]
+        )
         result = {
             "mode": "summary",
             "scene_library_path": db_path,
@@ -285,35 +315,63 @@ def collect_scene_library_summary(db_path: str, *, filters: dict[str, Any] | Non
                 "created_at_min": aggregate["created_at_min"],
                 "created_at_max": aggregate["created_at_max"],
                 "mean_route_length_m": float(aggregate["mean_route_length_m"] or 0.0),
-                "mean_requested_vehicles": float(aggregate["mean_requested_vehicles"] or 0.0),
-                "mean_spawned_vehicles": float(aggregate["mean_spawned_vehicles"] or 0.0),
-                "mean_spawned_near_ego": float(aggregate["mean_spawned_near_ego"] or 0.0),
-                "near_ego_presence_rate": float(aggregate["near_ego_presence_rate"] or 0.0),
+                "mean_requested_vehicles": float(
+                    aggregate["mean_requested_vehicles"] or 0.0
+                ),
+                "mean_spawned_vehicles": float(
+                    aggregate["mean_spawned_vehicles"] or 0.0
+                ),
+                "mean_spawned_near_ego": float(
+                    aggregate["mean_spawned_near_ego"] or 0.0
+                ),
+                "near_ego_presence_rate": float(
+                    aggregate["near_ego_presence_rate"] or 0.0
+                ),
                 "main_actor_role_rate": float(aggregate["main_actor_role_rate"] or 0.0),
-                "intersection_like_rate": float(aggregate["intersection_like_rate"] or 0.0),
+                "intersection_like_rate": float(
+                    aggregate["intersection_like_rate"] or 0.0
+                ),
                 "generator_version_counts": _count_by(
-                    conn, filters, "generator_version", available_columns=available_columns
+                    conn,
+                    filters,
+                    "generator_version",
+                    available_columns=available_columns,
                 ),
                 "scene_benchmark_counts": _count_by(
-                    conn, filters, "scene_benchmark_id", available_columns=available_columns
+                    conn,
+                    filters,
+                    "scene_benchmark_id",
+                    available_columns=available_columns,
                 ),
                 "scene_profile_counts": _count_by(
-                    conn, filters, "scene_profile_id", available_columns=available_columns
+                    conn,
+                    filters,
+                    "scene_profile_id",
+                    available_columns=available_columns,
                 ),
                 "scene_split_counts": _count_by(
                     conn, filters, "scene_split", available_columns=available_columns
                 ),
                 "difficulty_counts": _count_by(
-                    conn, filters, "difficulty_preset_id", available_columns=available_columns
+                    conn,
+                    filters,
+                    "difficulty_preset_id",
+                    available_columns=available_columns,
                 ),
                 "route_profile_counts": _count_by(
                     conn, filters, "route_profile", available_columns=available_columns
                 ),
                 "main_actor_role_counts": _count_by(
-                    conn, filters, "main_actor_role", available_columns=available_columns
+                    conn,
+                    filters,
+                    "main_actor_role",
+                    available_columns=available_columns,
                 ),
                 "traffic_role_profile_counts": _count_by(
-                    conn, filters, "traffic_role_profile", available_columns=available_columns
+                    conn,
+                    filters,
+                    "traffic_role_profile",
+                    available_columns=available_columns,
                 ),
                 "role_presence_rates": role_presence,
             }
@@ -363,13 +421,21 @@ def collect_scene_library_breakdown(
         conn.close()
 
 
-def collect_scene_library_quality(db_path: str, *, filters: dict[str, Any] | None = None) -> dict[str, Any]:
+def collect_scene_library_quality(
+    db_path: str, *, filters: dict[str, Any] | None = None
+) -> dict[str, Any]:
     filters = filters or {}
     conn = _open_conn(db_path)
     try:
         available_columns = _scene_columns(conn)
-        where_sql, params = _where_from_filters(filters, available_columns=available_columns)
-        total_scenes = int(conn.execute(f"SELECT COUNT(*) AS count FROM scenes{where_sql}", params).fetchone()["count"])
+        where_sql, params = _where_from_filters(
+            filters, available_columns=available_columns
+        )
+        total_scenes = int(
+            conn.execute(
+                f"SELECT COUNT(*) AS count FROM scenes{where_sql}", params
+            ).fetchone()["count"]
+        )
         result = {
             "mode": "quality",
             "scene_library_path": db_path,
@@ -469,9 +535,14 @@ def collect_scene_library_query(
     conn = _open_conn(db_path)
     try:
         available_columns = _scene_columns(conn)
-        where_sql, params = _where_from_filters(extra_filters, available_columns=available_columns)
+        where_sql, params = _where_from_filters(
+            extra_filters, available_columns=available_columns
+        )
         extra_where: list[str] = []
-        if min_near_ego is not None and "spawned_num_vehicles_near_ego" in available_columns:
+        if (
+            min_near_ego is not None
+            and "spawned_num_vehicles_near_ego" in available_columns
+        ):
             extra_where.append("COALESCE(spawned_num_vehicles_near_ego, 0) >= ?")
             params.append(int(min_near_ego))
         for column, minimum in role_mins.items():
@@ -484,7 +555,9 @@ def collect_scene_library_query(
                 where_sql += " AND " + " AND ".join(extra_where)
             else:
                 where_sql = " WHERE " + " AND ".join(extra_where)
-        selected_columns = [column for column in QUERY_COLUMNS if column in available_columns]
+        selected_columns = [
+            column for column in QUERY_COLUMNS if column in available_columns
+        ]
         rows = conn.execute(
             f"""
             SELECT {", ".join(selected_columns)}
@@ -496,7 +569,10 @@ def collect_scene_library_query(
             [*params, int(limit)],
         ).fetchall()
         data_rows = [
-            {key: (row[key] if key in selected_columns else None) for key in QUERY_COLUMNS}
+            {
+                key: (row[key] if key in selected_columns else None)
+                for key in QUERY_COLUMNS
+            }
             for row in rows
         ]
         return {
@@ -526,11 +602,30 @@ def collect_scene_library_npcs(
 ) -> dict[str, Any]:
     """NPC-layer statistics from the ``npcs`` table (scene cache schema v2)."""
     with _open_conn(db_path) as conn:
-        tables = {row["name"] for row in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'").fetchall()}
+        tables = {
+            row["name"]
+            for row in conn.execute(
+                "SELECT name FROM sqlite_master WHERE type = 'table'"
+            ).fetchall()
+        }
         if "npcs" not in tables:
-            return {"total_npcs": 0, "scenes_with_npcs": 0, "by_kind": {}, "by_role": {}, "by_behavior": {}, "npcs_per_scene": {}, "rows": []}
-        total = int(conn.execute("SELECT COUNT(*) AS count FROM npcs").fetchone()["count"])
-        scenes = int(conn.execute("SELECT COUNT(DISTINCT scene_key) AS count FROM npcs").fetchone()["count"])
+            return {
+                "total_npcs": 0,
+                "scenes_with_npcs": 0,
+                "by_kind": {},
+                "by_role": {},
+                "by_behavior": {},
+                "npcs_per_scene": {},
+                "rows": [],
+            }
+        total = int(
+            conn.execute("SELECT COUNT(*) AS count FROM npcs").fetchone()["count"]
+        )
+        scenes = int(
+            conn.execute(
+                "SELECT COUNT(DISTINCT scene_key) AS count FROM npcs"
+            ).fetchone()["count"]
+        )
 
         def group(column):
             rows = conn.execute(
@@ -544,9 +639,17 @@ def collect_scene_library_npcs(
         speeds = conn.execute(
             "SELECT MIN(cruise_speed_mps) AS min_v, AVG(cruise_speed_mps) AS mean_v, MAX(cruise_speed_mps) AS max_v FROM npcs"
         ).fetchone()
-        recyclable = int(conn.execute("SELECT COUNT(*) AS count FROM npcs WHERE recyclable = 1").fetchone()["count"])
+        recyclable = int(
+            conn.execute(
+                "SELECT COUNT(*) AS count FROM npcs WHERE recyclable = 1"
+            ).fetchone()["count"]
+        )
         where, params = [], []
-        for column, value in (("kind", kind), ("traffic_role", traffic_role), ("behavior_type", behavior_type)):
+        for column, value in (
+            ("kind", kind),
+            ("traffic_role", traffic_role),
+            ("behavior_type", behavior_type),
+        ):
             if value:
                 where.append(f"{column} = ?")
                 params.append(value)
@@ -588,18 +691,36 @@ def _render_npcs(console: Console, payload: dict[str, Any]) -> None:
     _render_counts(console, "By behaviour", payload["by_behavior"])
     if payload["rows"]:
         table = Table(title="NPCs")
-        for column in ("npc_uid", "scene_key", "npc_id", "kind", "traffic_role", "behavior_type", "cruise_speed_mps", "route_len", "recyclable"):
+        for column in (
+            "npc_uid",
+            "scene_key",
+            "npc_id",
+            "kind",
+            "traffic_role",
+            "behavior_type",
+            "cruise_speed_mps",
+            "route_len",
+            "recyclable",
+        ):
             table.add_column(column)
         for row in payload["rows"]:
             table.add_row(
-                str(row["npc_uid"]), str(row["scene_key"])[:12] + "…", str(row["npc_id"]), str(row["kind"]),
-                str(row["traffic_role"]), str(row["behavior_type"]), f"{float(row['cruise_speed_mps'] or 0):.2f}",
-                str(row["route_len"]), str(bool(row["recyclable"])),
+                str(row["npc_uid"]),
+                str(row["scene_key"])[:12] + "…",
+                str(row["npc_id"]),
+                str(row["kind"]),
+                str(row["traffic_role"]),
+                str(row["behavior_type"]),
+                f"{float(row['cruise_speed_mps'] or 0):.2f}",
+                str(row["route_len"]),
+                str(bool(row["recyclable"])),
             )
         console.print(table)
 
 
-def collect_scene_library_stats(db_path: str, *, filters: dict[str, Any] | None = None) -> dict[str, Any]:
+def collect_scene_library_stats(
+    db_path: str, *, filters: dict[str, Any] | None = None
+) -> dict[str, Any]:
     return collect_scene_library_summary(db_path, filters=filters)
 
 
@@ -621,13 +742,29 @@ def _render_summary(console: Console, summary: dict[str, Any]) -> None:
     table.add_row("Scenes", str(summary["total_scenes"]))
     table.add_row("Created Min", str(summary.get("created_at_min", "n/a")))
     table.add_row("Created Max", str(summary.get("created_at_max", "n/a")))
-    table.add_row("Mean Route Length (m)", f"{summary.get('mean_route_length_m', 0.0):.1f}")
-    table.add_row("Mean Requested Vehicles", f"{summary.get('mean_requested_vehicles', 0.0):.1f}")
-    table.add_row("Mean Spawned Vehicles", f"{summary.get('mean_spawned_vehicles', 0.0):.1f}")
-    table.add_row("Mean Near-Ego Vehicles", f"{summary.get('mean_spawned_near_ego', 0.0):.1f}")
-    table.add_row("Near-Ego Presence %", f"{summary.get('near_ego_presence_rate', 0.0) * 100.0:.1f}")
-    table.add_row("Main Role Present %", f"{summary.get('main_actor_role_rate', 0.0) * 100.0:.1f}")
-    table.add_row("Intersection-Like %", f"{summary.get('intersection_like_rate', 0.0) * 100.0:.1f}")
+    table.add_row(
+        "Mean Route Length (m)", f"{summary.get('mean_route_length_m', 0.0):.1f}"
+    )
+    table.add_row(
+        "Mean Requested Vehicles", f"{summary.get('mean_requested_vehicles', 0.0):.1f}"
+    )
+    table.add_row(
+        "Mean Spawned Vehicles", f"{summary.get('mean_spawned_vehicles', 0.0):.1f}"
+    )
+    table.add_row(
+        "Mean Near-Ego Vehicles", f"{summary.get('mean_spawned_near_ego', 0.0):.1f}"
+    )
+    table.add_row(
+        "Near-Ego Presence %",
+        f"{summary.get('near_ego_presence_rate', 0.0) * 100.0:.1f}",
+    )
+    table.add_row(
+        "Main Role Present %", f"{summary.get('main_actor_role_rate', 0.0) * 100.0:.1f}"
+    )
+    table.add_row(
+        "Intersection-Like %",
+        f"{summary.get('intersection_like_rate', 0.0) * 100.0:.1f}",
+    )
     console.print(table)
     for title, key in (
         ("Generator Versions", "generator_version_counts"),
@@ -647,12 +784,25 @@ def _render_quality(console: Console, quality: dict[str, Any]) -> None:
     table.add_column("Metric", justify="left")
     table.add_column("Value", justify="right")
     table.add_row("Scenes", str(quality["total_scenes"]))
-    table.add_row("Zero Spawned %", f"{quality.get('zero_spawned_rate', 0.0) * 100.0:.1f}")
-    table.add_row("Zero Near-Ego %", f"{quality.get('zero_near_ego_rate', 0.0) * 100.0:.1f}")
-    table.add_row("Missing Main Role %", f"{quality.get('missing_main_role_rate', 0.0) * 100.0:.1f}")
-    table.add_row("Requested Fulfillment %", f"{quality.get('requested_fulfillment_ratio', 0.0) * 100.0:.1f}")
+    table.add_row(
+        "Zero Spawned %", f"{quality.get('zero_spawned_rate', 0.0) * 100.0:.1f}"
+    )
+    table.add_row(
+        "Zero Near-Ego %", f"{quality.get('zero_near_ego_rate', 0.0) * 100.0:.1f}"
+    )
+    table.add_row(
+        "Missing Main Role %",
+        f"{quality.get('missing_main_role_rate', 0.0) * 100.0:.1f}",
+    )
+    table.add_row(
+        "Requested Fulfillment %",
+        f"{quality.get('requested_fulfillment_ratio', 0.0) * 100.0:.1f}",
+    )
     table.add_row("Mean Spawn Gap", f"{quality.get('mean_spawn_gap', 0.0):.1f}")
-    table.add_row("Interaction Scene %", f"{quality.get('interaction_scene_rate', 0.0) * 100.0:.1f}")
+    table.add_row(
+        "Interaction Scene %",
+        f"{quality.get('interaction_scene_rate', 0.0) * 100.0:.1f}",
+    )
     console.print(table)
 
     role_table = Table(title="Role Presence Rates")
@@ -722,15 +872,22 @@ def main() -> int:
     filters = _base_filters(args)
 
     if mode == "summary":
-        payload = collect_scene_library_summary(args.scene_library_path, filters=filters)
+        payload = collect_scene_library_summary(
+            args.scene_library_path, filters=filters
+        )
     elif mode == "quality":
-        payload = collect_scene_library_quality(args.scene_library_path, filters=filters)
+        payload = collect_scene_library_quality(
+            args.scene_library_path, filters=filters
+        )
     elif mode == "breakdown":
         cross = None
         if args.cross:
             parts = [part.strip() for part in args.cross.split(",") if part.strip()]
             if len(parts) != 2 or any(part not in FIELD_ALIASES for part in parts):
-                raise SystemExit("--cross must be two comma-separated values from: " + ", ".join(FIELD_ALIASES))
+                raise SystemExit(
+                    "--cross must be two comma-separated values from: "
+                    + ", ".join(FIELD_ALIASES)
+                )
             cross = (FIELD_ALIASES[parts[0]], FIELD_ALIASES[parts[1]])
         payload = collect_scene_library_breakdown(
             args.scene_library_path,

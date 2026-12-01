@@ -20,7 +20,9 @@ def get_action_profile(cfg):
     profile_id = _action_profile_id(cfg)
     if profile_id is None:
         action_mode = _action_mode(cfg)
-        profile_id = "continuous_gsb_v1" if action_mode == "continuous" else "discrete9_v1"
+        profile_id = (
+            "continuous_gsb_v1" if action_mode == "continuous" else "discrete9_v1"
+        )
     return get_action_profile_spec(profile_id)
 
 

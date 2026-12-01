@@ -29,7 +29,10 @@ LEGACY_TRAFFIC = {
     "npc_route_geometry": "legacy",
     "map_collision_mode": "center",
 }
-LEGACY = {"geometry_profile": "legacy", **LEGACY_TRAFFIC}  # + the historical 1.25 m square footprints
+LEGACY = {
+    "geometry_profile": "legacy",
+    **LEGACY_TRAFFIC,
+}  # + the historical 1.25 m square footprints
 REALISTIC = {"geometry_profile": "realistic", **LEGACY_TRAFFIC}
 GOLDEN_CASES = {
     "lead_brake_l1_ongrid": {
@@ -43,18 +46,38 @@ GOLDEN_CASES = {
         "env": LEGACY,
     },
     "jaywalk_l3_ongrid": {"options": JAYWALK_OPTIONS, "num_steps": 80, "env": LEGACY},
-    "lead_brake_l1_offgrid": {"options": OFFGRID_LEAD_BRAKE, "num_steps": 100, "env": LEGACY},
+    "lead_brake_l1_offgrid": {
+        "options": OFFGRID_LEAD_BRAKE,
+        "num_steps": 100,
+        "env": LEGACY,
+    },
     "jaywalk_l3_offgrid": {
         "options": {**JAYWALK_OPTIONS, "cross_delay": 1.25, "yield_duration": 1.25},
         "num_steps": 100,
         "env": LEGACY,
     },
     "random_nav_easy": {"options": RANDOM_NAV_OPTIONS, "num_steps": 60, "env": LEGACY},
-    "lead_brake_l1_offgrid_realistic": {"options": OFFGRID_LEAD_BRAKE, "num_steps": 100, "env": REALISTIC},
-    "random_nav_easy_realistic": {"options": RANDOM_NAV_OPTIONS, "num_steps": 60, "env": REALISTIC},
+    "lead_brake_l1_offgrid_realistic": {
+        "options": OFFGRID_LEAD_BRAKE,
+        "num_steps": 100,
+        "env": REALISTIC,
+    },
+    "random_nav_easy_realistic": {
+        "options": RANDOM_NAV_OPTIONS,
+        "num_steps": 60,
+        "env": REALISTIC,
+    },
     # Stage 7 defaults: generation policy v3, fillet_v1 NPC geometry, footprint map collision.
-    "lead_brake_l1_offgrid_v3": {"options": OFFGRID_LEAD_BRAKE, "num_steps": 100, "env": {"npc_route_geometry": "fillet_v1"}},
-    "random_nav_easy_v3": {"options": RANDOM_NAV_OPTIONS, "num_steps": 60, "env": {"npc_route_geometry": "fillet_v1"}},
+    "lead_brake_l1_offgrid_v3": {
+        "options": OFFGRID_LEAD_BRAKE,
+        "num_steps": 100,
+        "env": {"npc_route_geometry": "fillet_v1"},
+    },
+    "random_nav_easy_v3": {
+        "options": RANDOM_NAV_OPTIONS,
+        "num_steps": 60,
+        "env": {"npc_route_geometry": "fillet_v1"},
+    },
 }
 
 
@@ -164,7 +187,11 @@ def run(profile: dict) -> Section:
 
     # 2b. Cross-process determinism (fresh interpreters, distinct PYTHONHASHSEED;
     #     random traffic through a lifecycle recycle, miss then cache hit).
-    from CarlaBEV.tools.validate_replay import ReplaySpec, build_action_sequence, run_validation
+    from CarlaBEV.tools.validate_replay import (
+        ReplaySpec,
+        build_action_sequence,
+        run_validation,
+    )
 
     cross_spec = ReplaySpec(
         env={
@@ -178,11 +205,15 @@ def run(profile: dict) -> Section:
         },
         seed=3,
         options={**RANDOM_NAV_OPTIONS, "num_vehicles": 6},
-        actions=build_action_sequence("brake", steps=150, action_mode="continuous", action_seed=3),
+        actions=build_action_sequence(
+            "brake", steps=150, action_mode="continuous", action_seed=3
+        ),
         include_obs=True,
         label={"reset_mode": "random", "policy": "brake"},
     )
-    cross = run_validation(cross_spec, runs=2, isolation="process", vary_hash_seed=True, cache_mode="off")
+    cross = run_validation(
+        cross_spec, runs=2, isolation="process", vary_hash_seed=True, cache_mode="off"
+    )
     cross_result = cross["results"][1]["comparison"] or {}
     sec.tables["cross_process"] = [
         {
@@ -191,7 +222,9 @@ def run(profile: dict) -> Section:
             "steps": r["steps"],
             "recycled": r["recycled"],
             "digest": r["digest"],
-            "identical_to_run0": None if r["comparison"] is None else r["comparison"]["identical"],
+            "identical_to_run0": None
+            if r["comparison"] is None
+            else r["comparison"]["identical"],
         }
         for r in cross["results"]
     ]
@@ -202,7 +235,11 @@ def run(profile: dict) -> Section:
             detail=(
                 f"2 interpreters, {cross['results'][0]['steps']} steps, "
                 f"{cross['results'][0]['recycled']} recycles"
-                + ("" if cross["all_identical"] else f"; first divergence {cross_result.get('first_divergence')}")
+                + (
+                    ""
+                    if cross["all_identical"]
+                    else f"; first divergence {cross_result.get('first_divergence')}"
+                )
             ),
         )
     )

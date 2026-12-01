@@ -94,9 +94,13 @@ class BaseMap:
         )
 
         # --- Static semantic raster (authoritative class ids of the map)
-        _, _, _, label_array = load_map(cfg.map_name, cfg.size, metric=self._units.metric, return_labels=True)
+        _, _, _, label_array = load_map(
+            cfg.map_name, cfg.size, metric=self._units.metric, return_labels=True
+        )
         self._static_ids = map_labels_to_ids(label_array)
-        self._query_map_arr = PALETTE_LUT[self._static_ids]  # RGB view kept for compatibility
+        self._query_map_arr = PALETTE_LUT[
+            self._static_ids
+        ]  # RGB view kept for compatibility
         self._drivable_mask = self._static_ids == int(SemanticClass.DRIVABLE)
         self._query_Y, self._query_X = self._static_ids.shape
         self._render_layers = self._build_render_layers()
@@ -110,7 +114,9 @@ class BaseMap:
         )
 
         # --- Scene (composition)
-        action_space = getattr(cfg, "action_mode", getattr(cfg, "action_space", "discrete"))
+        action_space = getattr(
+            cfg, "action_mode", getattr(cfg, "action_space", "discrete")
+        )
         self.scene = Scene(
             size=cfg.size,
             action_space=action_space,
@@ -122,10 +128,16 @@ class BaseMap:
         self.scene.drivable_mask = self._drivable_mask
         self.scene.blocking_clearance_px = self.blocking_clearance_px
         self.scene.tile_provider = self
-        self.scene.map_collision_mode = str(getattr(cfg, "map_collision_mode", "footprint"))
+        self.scene.map_collision_mode = str(
+            getattr(cfg, "map_collision_mode", "footprint")
+        )
         self.scene.map_contact_inset_m = float(getattr(cfg, "map_contact_inset_m", 0.3))
-        self.scene.map_offroad_footprint_fraction = float(getattr(cfg, "map_offroad_footprint_fraction", 0.5))
-        self.scene.npc_map_contact_metrics_enabled = bool(getattr(cfg, "npc_map_contact_metrics_enabled", True))
+        self.scene.map_offroad_footprint_fraction = float(
+            getattr(cfg, "map_offroad_footprint_fraction", 0.5)
+        )
+        self.scene.npc_map_contact_metrics_enabled = bool(
+            getattr(cfg, "npc_map_contact_metrics_enabled", True)
+        )
 
         # --- Observation surface and state
         self._fov_surface = None
@@ -174,7 +186,10 @@ class BaseMap:
         self.scene.reset_scene(actors, hero_np_rng=hero_np_rng, copy_actors=copy_actors)
         self._theta = 0.0
         self.world_renderer.reset()
-        if self.scene.hero is not None and getattr(self.scene, "camera", None) is not None:
+        if (
+            self.scene.hero is not None
+            and getattr(self.scene, "camera", None) is not None
+        ):
             self.scene.camera.scroll()
             self.draw_world()
             self.draw_fov()
@@ -239,9 +254,14 @@ class BaseMap:
 
             return new_id_surface(fov.output_resolution)
         pos_px = self._units.metric.meters_to_surface((hero.x_m, hero.y_m))
-        surface_pos = self.render_frame.world_to_surface((float(pos_px[0]), float(pos_px[1])))
+        surface_pos = self.render_frame.world_to_surface(
+            (float(pos_px[0]), float(pos_px[1]))
+        )
         half = fov.crop_size / 2.0
-        crop_center = (int(surface_pos.x - half) + half, int(surface_pos.y - half) + half)
+        crop_center = (
+            int(surface_pos.x - half) + half,
+            int(surface_pos.y - half) + half,
+        )
         crop_rect = fov.compute_crop_rect(crop_center, self._render_layers.render_shape)
         crop_surface = fov.extract_crop(self.world_renderer.world, crop_rect)
         rotated, rect = fov.rotate_crop(crop_surface, hero.yaw)
@@ -253,7 +273,9 @@ class BaseMap:
             output,
             width_px=ego.w,
             length_px=ego.l,
-            center_offset_px=self._units.metric.distance_meters_to_surface(ego.footprint.center_offset_m),
+            center_offset_px=self._units.metric.distance_meters_to_surface(
+                ego.footprint.center_offset_m
+            ),
         )
         return output
 
@@ -267,7 +289,9 @@ class BaseMap:
             camera.offset.x + self.fov_renderer.crop_size / 2.0,
             camera.offset.y + self.fov_renderer.crop_size / 2.0,
         )
-        return self.fov_renderer.compute_crop_rect(crop_center, self._render_layers.render_shape)
+        return self.fov_renderer.compute_crop_rect(
+            crop_center, self._render_layers.render_shape
+        )
 
     def extract_crop(self, crop_rect):
         return self.fov_renderer.extract_crop(self.world_renderer.world, crop_rect)
@@ -276,7 +300,9 @@ class BaseMap:
         return self.fov_renderer.rotate_crop(crop_surface, self._theta)
 
     def compose_fov(self, rotated_surface, rotated_rect):
-        self._fov_surface = self.fov_renderer.compose_output(rotated_surface, rotated_rect)
+        self._fov_surface = self.fov_renderer.compose_output(
+            rotated_surface, rotated_rect
+        )
 
     def apply_fov_mask(self):
         self.fov_renderer.apply_mask(self._fov_surface)
@@ -307,7 +333,9 @@ class BaseMap:
             self._fov_surface,
             width_px=hero.w,
             length_px=hero.l,
-            center_offset_px=self._units.metric.distance_meters_to_surface(hero.footprint.center_offset_m),
+            center_offset_px=self._units.metric.distance_meters_to_surface(
+                hero.footprint.center_offset_m
+            ),
         )
 
     # =====================================================
@@ -339,7 +367,9 @@ class BaseMap:
         if cached is None:
             from scipy import ndimage
 
-            cached = ndimage.distance_transform_edt(_CLASS_IS_DRIVABLE[self._static_ids]).astype(np.float32)
+            cached = ndimage.distance_transform_edt(
+                _CLASS_IS_DRIVABLE[self._static_ids]
+            ).astype(np.float32)
             self._blocking_clearance_px = cached
         return cached
 
@@ -357,7 +387,9 @@ class BaseMap:
             n_l = max(2, int(math.ceil(2.0 * half_length / spacing)) + 1)
             n_w = max(2, int(math.ceil(2.0 * half_width / spacing)) + 1)
             uu, vv = np.meshgrid(
-                np.linspace(-half_length, half_length, n_l), np.linspace(-half_width, half_width, n_w), indexing="ij"
+                np.linspace(-half_length, half_length, n_l),
+                np.linspace(-half_width, half_width, n_w),
+                indexing="ij",
             )
             grid = (uu.ravel(), vv.ravel())
             cache[key] = grid
@@ -373,7 +405,9 @@ class BaseMap:
             obbs.append(obb)
             half_length = max(obb.half_length - inset_m, 0.05)
             half_width = max(obb.half_width - inset_m, 0.05)
-            groups.setdefault((round(half_length, 6), round(half_width, 6)), []).append(index)
+            groups.setdefault((round(half_length, 6), round(half_width, 6)), []).append(
+                index
+            )
         ids = self._static_ids
         height, width = ids.shape
         inv_mpp = 1.0 / self._units.metric.meters_per_pixel
@@ -384,8 +418,12 @@ class BaseMap:
             cy = np.array([obbs[i].cy for i in indices])[:, None]
             yaw = np.array([obbs[i].yaw for i in indices])[:, None]
             c, s = np.cos(yaw), np.sin(yaw)
-            xi = np.rint((cx + uu[None, :] * c - vv[None, :] * s) * inv_mpp).astype(np.intp)
-            yi = np.rint((cy + uu[None, :] * s + vv[None, :] * c) * inv_mpp).astype(np.intp)
+            xi = np.rint((cx + uu[None, :] * c - vv[None, :] * s) * inv_mpp).astype(
+                np.intp
+            )
+            yi = np.rint((cy + uu[None, :] * s + vv[None, :] * c) * inv_mpp).astype(
+                np.intp
+            )
             np.clip(xi, 0, width - 1, out=xi)
             np.clip(yi, 0, height - 1, out=yi)
             classes = ids[yi, xi]

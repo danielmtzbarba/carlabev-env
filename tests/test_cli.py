@@ -27,7 +27,18 @@ class TestCli(unittest.TestCase):
 
     def test_run_sim_manual_requires_human_render(self):
         with self.assertRaises(SystemExit):
-            cli_main(["run", "sim", "--control", "manual", "--render", "rgb_array", "--episodes", "1"])
+            cli_main(
+                [
+                    "run",
+                    "sim",
+                    "--control",
+                    "manual",
+                    "--render",
+                    "rgb_array",
+                    "--episodes",
+                    "1",
+                ]
+            )
 
     def test_run_sim_headless_random_rollout_writes_episode_log(self):
         import json
@@ -37,9 +48,22 @@ class TestCli(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmpdir:
             code = cli_main(
                 [
-                    "run", "sim", "--control", "random", "--episodes", "2", "--no-traffic",
-                    "--max-episode-duration-s", "1.0", "--no-scene-library", "--seed", "5",
-                    "--log-dir", tmpdir, "--exp-name", "cli-test",
+                    "run",
+                    "sim",
+                    "--control",
+                    "random",
+                    "--episodes",
+                    "2",
+                    "--no-traffic",
+                    "--max-episode-duration-s",
+                    "1.0",
+                    "--no-scene-library",
+                    "--seed",
+                    "5",
+                    "--log-dir",
+                    tmpdir,
+                    "--exp-name",
+                    "cli-test",
                 ]
             )
             self.assertEqual(code, 0)
@@ -58,9 +82,24 @@ class TestCli(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmpdir:
             code = cli_main(
                 [
-                    "run", "sim", "--control", "idle", "--reset-mode", "scenario", "--scenario-id", "lead_brake",
-                    "--physics-dt", "0.05", "--episodes", "1", "--max-episode-duration-s", "1.0",
-                    "--no-scene-library", "--no-log", "--log-dir", tmpdir,
+                    "run",
+                    "sim",
+                    "--control",
+                    "idle",
+                    "--reset-mode",
+                    "scenario",
+                    "--scenario-id",
+                    "lead_brake",
+                    "--physics-dt",
+                    "0.05",
+                    "--episodes",
+                    "1",
+                    "--max-episode-duration-s",
+                    "1.0",
+                    "--no-scene-library",
+                    "--no-log",
+                    "--log-dir",
+                    tmpdir,
                 ]
             )
         self.assertEqual(code, 0)
@@ -115,7 +154,13 @@ class TestCli(unittest.TestCase):
             quality = collect_scene_library_quality(db_path)
             breakdown = collect_scene_library_breakdown(
                 db_path,
-                group_by=["scene-benchmark", "scene-profile", "scene-split", "difficulty", "route-profile"],
+                group_by=[
+                    "scene-benchmark",
+                    "scene-profile",
+                    "scene-split",
+                    "difficulty",
+                    "route-profile",
+                ],
             )
             query = collect_scene_library_query(
                 db_path,
@@ -133,7 +178,9 @@ class TestCli(unittest.TestCase):
         self.assertEqual(summary["route_profile_counts"]["mostly_straight"], 1)
         self.assertEqual(summary["main_actor_role_counts"]["lead"], 1)
         self.assertAlmostEqual(quality["zero_spawned_rate"], 0.5)
-        self.assertEqual(breakdown["breakdowns"]["scene-benchmark"]["navigation_medium_v1"], 2)
+        self.assertEqual(
+            breakdown["breakdowns"]["scene-benchmark"]["navigation_medium_v1"], 2
+        )
         self.assertEqual(breakdown["breakdowns"]["scene-profile"]["hard"], 1)
         self.assertEqual(breakdown["breakdowns"]["scene-split"]["eval"], 1)
         self.assertEqual(breakdown["breakdowns"]["difficulty"]["hard"], 1)

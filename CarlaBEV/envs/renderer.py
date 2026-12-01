@@ -16,13 +16,19 @@ from CarlaBEV.src.sim_time import DEFAULT_PHYSICS_DT_S
 
 
 class Renderer:
-    def __init__(self, size, fps=None, frame_dt_s=DEFAULT_PHYSICS_DT_S, physics_dt_s=None):
+    def __init__(
+        self, size, fps=None, frame_dt_s=DEFAULT_PHYSICS_DT_S, physics_dt_s=None
+    ):
         self.window, self.clock = None, None
         self.size = size
         # ``physics_dt_s`` is the legacy name of ``frame_dt_s``.
-        self.frame_dt_s = float(physics_dt_s if physics_dt_s is not None else frame_dt_s)
+        self.frame_dt_s = float(
+            physics_dt_s if physics_dt_s is not None else frame_dt_s
+        )
         # ``None`` means "real time": one frame per frame_dt_s wall seconds.
-        self.fps = int(fps) if fps is not None else max(1, int(round(1.0 / self.frame_dt_s)))
+        self.fps = (
+            int(fps) if fps is not None else max(1, int(round(1.0 / self.frame_dt_s)))
+        )
 
     @property
     def physics_dt_s(self) -> float:  # legacy alias

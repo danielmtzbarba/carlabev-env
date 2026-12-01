@@ -19,6 +19,7 @@ def compute_route_length(route, metric=None):
     rx, ry = route
     return metric.route_length_meters(rx, ry)
 
+
 class ActorManager:
     """Handles creation, lifecycle, and updates of all scene actors."""
 
@@ -33,7 +34,11 @@ class ActorManager:
         self.action_space = action_space
         # Unit contract (metric frame, clock, physics, footprints) shared by every actor.
         if units is None:
-            units = UnitContract(time=time_config) if time_config is not None else UnitContract()
+            units = (
+                UnitContract(time=time_config)
+                if time_config is not None
+                else UnitContract()
+            )
         self.units = units
         self.time_config = units.time
         self.clear()
@@ -59,7 +64,14 @@ class ActorManager:
     # ======================================================
     # --- Creation ---
     # ======================================================
-    def spawn_hero(self, route, initial_speed_mps, target_speed_mps, np_rng=None, spawn_jitter_m=None):
+    def spawn_hero(
+        self,
+        route,
+        initial_speed_mps,
+        target_speed_mps,
+        np_rng=None,
+        spawn_jitter_m=None,
+    ):
         """Spawn the main agent (hero vehicle).
 
         ``spawn_jitter_m`` replays a resolved start offset; ``np_rng`` draws one
@@ -67,7 +79,9 @@ class ActorManager:
         """
         initial_speed = self.units.metric.speed_mps_to_surface(initial_speed_mps)
         target_speed = self.units.metric.speed_mps_to_surface(target_speed_mps)
-        agent_cls = ContinuousAgent if self.action_space == "continuous" else DiscreteAgent
+        agent_cls = (
+            ContinuousAgent if self.action_space == "continuous" else DiscreteAgent
+        )
         hero = agent_cls(
             window_size=self.size,
             route=route,
@@ -121,7 +135,9 @@ class ActorManager:
         source = copy.deepcopy(actors_dict) if copy_actors else actors_dict
         for key, value in source.items():
             if key in {"vehicle", "pedestrian"}:
-                self.actors[key] = [actor for actor in value if self._has_valid_route(actor)]
+                self.actors[key] = [
+                    actor for actor in value if self._has_valid_route(actor)
+                ]
             else:
                 self.actors[key] = value
         self._assign_missing_npc_ids()
@@ -168,7 +184,9 @@ class ActorManager:
             for actor in self.actors.get(key, []):
                 actor.drivable_mask = drivable_mask
                 actor.blocking_clearance_px = clearance
-        if self.actors.get("agent") is not None and hasattr(self.actors["agent"], "drivable_mask"):
+        if self.actors.get("agent") is not None and hasattr(
+            self.actors["agent"], "drivable_mask"
+        ):
             self.actors["agent"].drivable_mask = drivable_mask
 
     # ======================================================
@@ -211,7 +229,9 @@ class ActorManager:
                 if k in {"vehicle", "pedestrian"} and not self._has_valid_route(actor):
                     continue
                 if k in {"vehicle", "pedestrian"}:
-                    other_actors = [other for other in perceived_actors if other is not actor]
+                    other_actors = [
+                        other for other in perceived_actors if other is not actor
+                    ]
                     if actor.step(t, dt, other_actors=other_actors, signals=signals):
                         finished.append(actor)
                 else:

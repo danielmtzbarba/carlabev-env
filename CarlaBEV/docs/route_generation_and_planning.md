@@ -12,22 +12,20 @@ It focuses on what is implemented today, not on the earlier migration plan.
 
 ## Town01 Canonical Vehicle Graph
 
-Town01 now uses one canonical directed vehicle graph asset:
+The simulator ships three Town01 graphs under `CarlaBEV/assets/Town01/`.
 
-- `CarlaBEV/assets/Town01/town01-canonical-vehicle.pkl`
+- `town01-canonical-vehicle.pkl` supplies vehicle routes and junction geometry.
+- `town01.pkl` supplies pedestrian routes.
+- `town01-vehicles-2lanes-100.pkl` supplies intersection geometry for the
+  `red_light_runner` scenario and is the input to the canonical graph builder.
 
-The graph is built by:
-
-- `CarlaBEV/src/planning/town01_canonical_graph.py`
-
-and can be regenerated with:
+From a development checkout, rebuild and write the canonical graph with:
 
 ```bash
-uv run python CarlaBEV/tools/build_town01_canonical_graph.py
+uv run carlabev graph build-town01-canonical --save
 ```
 
-The canonical graph replaces the older split vehicle assets as the primary
-planner input.
+Omit `--save` to validate the rebuilt graph in memory.
 
 ## Planner Loading
 
@@ -239,9 +237,9 @@ To inspect route composition over many sampled ego episodes, use:
 Examples:
 
 ```bash
-uv run python CarlaBEV/tools/analyze_ego_route_distribution.py --episodes 100
-uv run python CarlaBEV/tools/analyze_ego_route_distribution.py --episodes 100 --min-turns 1
-uv run python CarlaBEV/tools/analyze_ego_route_distribution.py --episodes 100 --min-turns 1 --json
+carlabev scene analyze-routes --episodes 100
+carlabev scene analyze-routes --episodes 100 --min-turns 1
+carlabev scene analyze-routes --episodes 100 --min-turns 1 --json
 ```
 
 The summary includes:
@@ -264,8 +262,8 @@ Useful tools:
 Examples:
 
 ```bash
-uv run python CarlaBEV/tools/visualize_town01_canonical_graph.py
-uv run python CarlaBEV/tools/validate_town01_graph_joins.py
+carlabev graph visualize-town01-canonical
+carlabev graph validate-town01-joins
 ```
 
 Use the visualization when checking:
@@ -278,5 +276,5 @@ Use the visualization when checking:
 ## Related Docs
 
 - `CarlaBEV/docs/downstream_integration_api.md`
-- `CarlaBEV/docs/history/town01_canonical_graph_plan.md`
+- [Historical Town01 canonical graph plan](https://github.com/danielmtzbarba/carlabev-env/blob/main/CarlaBEV/docs/history/town01_canonical_graph_plan.md)
 - `CarlaBEV/docs/debugging_and_diagnostics.md`

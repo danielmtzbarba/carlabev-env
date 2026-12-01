@@ -29,7 +29,11 @@ SEMANTIC_COLOR_TUPLES = {
     SemanticClass.PEDESTRIAN: (255, 0, 0),
     SemanticClass.ROUTE: (0, 255, 0),
     SemanticClass.TRAFFIC_LIGHT_RED: (255, 64, 64),
-    SemanticClass.EGO: (0, 200, 255),  # cyan: distinct from vehicles (blue), pedestrians (red), route (green), lights
+    SemanticClass.EGO: (
+        0,
+        200,
+        255,
+    ),  # cyan: distinct from vehicles (blue), pedestrians (red), route (green), lights
     # Distinct colours: a yellow light must not read as the ego, a green light not as route.
     SemanticClass.TRAFFIC_LIGHT_YELLOW: (255, 200, 0),
     SemanticClass.TRAFFIC_LIGHT_GREEN: (0, 200, 0),
@@ -95,5 +99,7 @@ def semantic_class_from_id(class_id) -> SemanticClass | None:
 def semantic_class_from_rgb(tile_rgb) -> SemanticClass | None:
     if tile_rgb is None:
         return None
-    color = tuple(int(channel) for channel in np.asarray(tile_rgb, dtype=np.uint8).tolist())
+    color = tuple(
+        int(channel) for channel in np.asarray(tile_rgb, dtype=np.uint8).tolist()
+    )
     return _CLASS_BY_COLOR.get(color)

@@ -44,9 +44,13 @@ def _summarize_route_contexts(contexts):
         profile = str(context["route_profile"])
         route_profile_counts[profile] = route_profile_counts.get(profile, 0) + 1
 
-    mean_straight = mean(float(context["route_straight_fraction"]) for context in contexts)
+    mean_straight = mean(
+        float(context["route_straight_fraction"]) for context in contexts
+    )
     mean_left = mean(float(context["route_left_turn_fraction"]) for context in contexts)
-    mean_right = mean(float(context["route_right_turn_fraction"]) for context in contexts)
+    mean_right = mean(
+        float(context["route_right_turn_fraction"]) for context in contexts
+    )
     mean_turn_count = mean(float(context["route_turn_count"]) for context in contexts)
 
     return {
@@ -90,8 +94,15 @@ def test_ego_route_distribution_respects_min_turns_across_multiple_episodes():
 
     assert summary["num_samples"] == 12
     assert summary["mean_turn_count"] >= 1.0
-    assert summary["mean_left_turn_fraction"] + summary["mean_right_turn_fraction"] > 0.0
+    assert (
+        summary["mean_left_turn_fraction"] + summary["mean_right_turn_fraction"] > 0.0
+    )
 
     for context in contexts:
         assert int(context["route_turn_count"]) >= 1
-        assert context["route_profile"] in {"single_left", "single_right", "multi_turn", "mixed"}
+        assert context["route_profile"] in {
+            "single_left",
+            "single_right",
+            "multi_turn",
+            "mixed",
+        }

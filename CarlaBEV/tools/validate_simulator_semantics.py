@@ -35,6 +35,7 @@ from CarlaBEV.src.planning.town01_canonical_graph import (
     validate_town01_canonical_vehicle_graph,
 )
 from CarlaBEV.wrappers.rgb_to_semantic import semantic_mask_channels
+
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
@@ -214,18 +215,44 @@ def check_speed_parameter_contract() -> CheckResult:
     requested_ped_speed = 1.7
     route = ([0.0, 10.0, 20.0], [0.0, 0.0, 0.0])
 
-    vehicle = Vehicle(map_size=128, routeX=route[0], routeY=route[1], target_speed=requested_vehicle_speed)
-    pedestrian = Pedestrian(map_size=128, routeX=route[0], routeY=route[1], target_speed=requested_ped_speed)
+    vehicle = Vehicle(
+        map_size=128,
+        routeX=route[0],
+        routeY=route[1],
+        target_speed=requested_vehicle_speed,
+    )
+    pedestrian = Pedestrian(
+        map_size=128, routeX=route[0], routeY=route[1], target_speed=requested_ped_speed
+    )
     manager = ActorManager(size=128, action_space="continuous")
     hero = manager.spawn_hero(route=route, initial_speed_mps=3.0, target_speed_mps=9.0)
 
     checks = [
-        math.isclose(vehicle.target_speed_mps, requested_vehicle_speed, rel_tol=1e-6, abs_tol=1e-6),
-        math.isclose(vehicle.target_speed, speed_mps_to_surface(requested_vehicle_speed), rel_tol=1e-6, abs_tol=1e-6),
-        math.isclose(pedestrian.target_speed_mps, requested_ped_speed, rel_tol=1e-6, abs_tol=1e-6),
-        math.isclose(pedestrian.target_speed, speed_mps_to_surface(requested_ped_speed), rel_tol=1e-6, abs_tol=1e-6),
+        math.isclose(
+            vehicle.target_speed_mps,
+            requested_vehicle_speed,
+            rel_tol=1e-6,
+            abs_tol=1e-6,
+        ),
+        math.isclose(
+            vehicle.target_speed,
+            speed_mps_to_surface(requested_vehicle_speed),
+            rel_tol=1e-6,
+            abs_tol=1e-6,
+        ),
+        math.isclose(
+            pedestrian.target_speed_mps, requested_ped_speed, rel_tol=1e-6, abs_tol=1e-6
+        ),
+        math.isclose(
+            pedestrian.target_speed,
+            speed_mps_to_surface(requested_ped_speed),
+            rel_tol=1e-6,
+            abs_tol=1e-6,
+        ),
         math.isclose(hero.v, speed_mps_to_surface(3.0), rel_tol=1e-6, abs_tol=1e-6),
-        math.isclose(hero._target_speed, speed_mps_to_surface(9.0), rel_tol=1e-6, abs_tol=1e-6),
+        math.isclose(
+            hero._target_speed, speed_mps_to_surface(9.0), rel_tol=1e-6, abs_tol=1e-6
+        ),
     ]
 
     if all(checks):
@@ -298,7 +325,14 @@ def check_vector_observation_contract() -> CheckResult:
 
 
 def check_semantic_observation_modes() -> CheckResult:
-    channel_counts = {"binary": 1, "2-class": 2, "4-class": 4, "5-class": 5, "6-class": 6, "7-class": 7}
+    channel_counts = {
+        "binary": 1,
+        "2-class": 2,
+        "4-class": 4,
+        "5-class": 5,
+        "6-class": 6,
+        "7-class": 7,
+    }
     observed = {}
 
     for mode, channels in channel_counts.items():
@@ -410,7 +444,9 @@ def check_fov_anchor_stability() -> CheckResult:
             overlay = env.map.fov_renderer.ego_overlay_rect
             # The footprint *reference point* (rear axle for realistic cars) sits on the
             # anchor; the body centre is center_offset_m ahead of it (up in the FOV).
-            offset_px = env.units.metric.distance_meters_to_surface(hero.footprint.center_offset_m)
+            offset_px = env.units.metric.distance_meters_to_surface(
+                hero.footprint.center_offset_m
+            )
             expected_center = (anchor[0], int(round(anchor[1] - offset_px)))
             if overlay.center != expected_center:
                 return fail_result(
@@ -551,7 +587,9 @@ _CLOCK_SCENARIO_OPTIONS = {
 }
 
 
-def _clock_env(*, fps: int = 15, render_mode: str = "rgb_array", size: int = 128) -> CarlaBEV:
+def _clock_env(
+    *, fps: int = 15, render_mode: str = "rgb_array", size: int = 128
+) -> CarlaBEV:
     return CarlaBEV(
         EnvConfig(
             render_mode=render_mode,
@@ -576,17 +614,34 @@ def _scripted_action(step_index: int) -> np.ndarray:
     return np.array(table[phase], dtype=np.float32)
 
 
-def _state_trajectory(env: CarlaBEV, *, options: dict, num_steps: int = 50) -> list[tuple]:
+def _state_trajectory(
+    env: CarlaBEV, *, options: dict, num_steps: int = 50
+) -> list[tuple]:
     env.reset(seed=3, options=dict(options))
     trajectory = []
     for k in range(num_steps):
         _, reward, terminated, truncated, _ = env.step(_scripted_action(k))
         hero = env.map.hero
-        row = [float(env.map._t), float(reward), hero.x_m, hero.y_m, hero.yaw, hero.v_mps]
+        row = [
+            float(env.map._t),
+            float(reward),
+            hero.x_m,
+            hero.y_m,
+            hero.yaw,
+            hero.v_mps,
+        ]
         for group in ("vehicle", "pedestrian"):
             for actor in env.map.actor_manager.actors.get(group, []):
                 ctrl = actor._controller
-                row.extend([ctrl.x_m, ctrl.y_m, ctrl.yaw, ctrl.v_mps, float(actor.target_speed_mps)])
+                row.extend(
+                    [
+                        ctrl.x_m,
+                        ctrl.y_m,
+                        ctrl.yaw,
+                        ctrl.v_mps,
+                        float(actor.target_speed_mps),
+                    ]
+                )
         trajectory.append(tuple(row))
         if terminated or truncated:
             break
@@ -606,14 +661,20 @@ def check_sim_clock_contract() -> CheckResult:
     x0 = ego.x_m
     ego.update(acceleration=0.0, delta=0.0)
     if not math.isclose(ego.x_m - x0, 10.0 * DOCUMENTED_PHYSICS_DT_S, rel_tol=1e-9):
-        problems.append(f"ego displacement per update = {ego.x_m - x0:.6f} m, expected {10.0 * DOCUMENTED_PHYSICS_DT_S}")
+        problems.append(
+            f"ego displacement per update = {ego.x_m - x0:.6f} m, expected {10.0 * DOCUMENTED_PHYSICS_DT_S}"
+        )
 
-    vehicle = Vehicle(map_size=128, routeX=list(range(0, 400, 10)), routeY=[0] * 40, target_speed=10.0)
+    vehicle = Vehicle(
+        map_size=128, routeX=list(range(0, 400, 10)), routeY=[0] * 40, target_speed=10.0
+    )
     vehicle.reset()
     if not math.isclose(vehicle._controller.dt, ego.dt, rel_tol=1e-12):
         problems.append(f"NPC dt={vehicle._controller.dt} differs from ego dt={ego.dt}")
     if not math.isclose(ego.dt, DOCUMENTED_PHYSICS_DT_S, rel_tol=1e-12):
-        problems.append(f"ego dt={ego.dt} differs from documented {DOCUMENTED_PHYSICS_DT_S}")
+        problems.append(
+            f"ego dt={ego.dt} differs from documented {DOCUMENTED_PHYSICS_DT_S}"
+        )
 
     env = _clock_env()
     try:
@@ -625,10 +686,14 @@ def check_sim_clock_contract() -> CheckResult:
             env.step(np.array([0.5, 0.0, 0.0], dtype=np.float32))
             moved = math.hypot(hero.x_m - x0, hero.y_m - y0)
             if not math.isclose(moved, v0 * DOCUMENTED_PHYSICS_DT_S, rel_tol=1e-9):
-                problems.append(f"step {k}: hero moved {moved:.6f} m, expected v*dt={v0 * DOCUMENTED_PHYSICS_DT_S:.6f}")
+                problems.append(
+                    f"step {k}: hero moved {moved:.6f} m, expected v*dt={v0 * DOCUMENTED_PHYSICS_DT_S:.6f}"
+                )
                 break
         if not math.isclose(env.map._t, n * DOCUMENTED_PHYSICS_DT_S, abs_tol=1e-9):
-            problems.append(f"scene time after {n} steps = {env.map._t!r}, expected {n * DOCUMENTED_PHYSICS_DT_S}")
+            problems.append(
+                f"scene time after {n} steps = {env.map._t!r}, expected {n * DOCUMENTED_PHYSICS_DT_S}"
+            )
     finally:
         env.close()
 
@@ -660,7 +725,9 @@ def check_render_fps_independence() -> CheckResult:
         finally:
             env.close()
         if len(candidate) != len(reference):
-            mismatches.append(f"fps={fps} mode={render_mode}: episode length {len(candidate)} vs {len(reference)}")
+            mismatches.append(
+                f"fps={fps} mode={render_mode}: episode length {len(candidate)} vs {len(reference)}"
+            )
             continue
         if any(a != b for a, b in zip(candidate, reference)):
             mismatches.append(f"fps={fps} mode={render_mode}: state trajectory differs")
@@ -679,15 +746,35 @@ def check_action_repeat_consistency() -> CheckResult:
     problems = []
     for k in (2, 3):
         dt = 0.1 / k
-        fine = CarlaBEV(EnvConfig(render_mode="rgb_array", fps=15, physics_dt=dt, action_repeat=1,
-                                  action_mode="continuous", obs_mode="bev_rgb", scene_library_enabled=False))
-        multi = CarlaBEV(EnvConfig(render_mode="rgb_array", fps=15, physics_dt=dt, action_repeat=k,
-                                   action_mode="continuous", obs_mode="bev_rgb", scene_library_enabled=False))
+        fine = CarlaBEV(
+            EnvConfig(
+                render_mode="rgb_array",
+                fps=15,
+                physics_dt=dt,
+                action_repeat=1,
+                action_mode="continuous",
+                obs_mode="bev_rgb",
+                scene_library_enabled=False,
+            )
+        )
+        multi = CarlaBEV(
+            EnvConfig(
+                render_mode="rgb_array",
+                fps=15,
+                physics_dt=dt,
+                action_repeat=k,
+                action_mode="continuous",
+                obs_mode="bev_rgb",
+                scene_library_enabled=False,
+            )
+        )
         try:
             fine.reset(seed=3, options=dict(_CLOCK_SCENARIO_OPTIONS))
             multi.reset(seed=3, options=dict(_CLOCK_SCENARIO_OPTIONS))
             if multi.metadata["render_fps"] != 10:
-                problems.append(f"k={k}: render_fps {multi.metadata['render_fps']} != 10 (control rate)")
+                problems.append(
+                    f"k={k}: render_fps {multi.metadata['render_fps']} != 10 (control rate)"
+                )
             for i in range(20):
                 rewards = []
                 for _ in range(k):
@@ -697,17 +784,26 @@ def check_action_repeat_consistency() -> CheckResult:
                         break
                 obs_m, r_m, term_m, trunc_m, _ = multi.step(_scripted_action(i))
                 hero_f, hero_m = fine.map.hero, multi.map.hero
-                if (hero_f.x_m, hero_f.y_m, hero_f.yaw, hero_f.v_mps) != (hero_m.x_m, hero_m.y_m, hero_m.yaw, hero_m.v_mps):
+                if (hero_f.x_m, hero_f.y_m, hero_f.yaw, hero_f.v_mps) != (
+                    hero_m.x_m,
+                    hero_m.y_m,
+                    hero_m.yaw,
+                    hero_m.v_mps,
+                ):
                     problems.append(f"k={k}: ego state differs at decision {i}")
                     break
                 if not np.array_equal(obs_f, obs_m):
                     problems.append(f"k={k}: observation differs at decision {i}")
                     break
                 if abs(sum(rewards) - float(r_m)) > 1e-12:
-                    problems.append(f"k={k}: reward {r_m} != sum of sub-step rewards {sum(rewards)}")
+                    problems.append(
+                        f"k={k}: reward {r_m} != sum of sub-step rewards {sum(rewards)}"
+                    )
                     break
                 if multi.sim_time_s != fine.sim_time_s:
-                    problems.append(f"k={k}: sim time {multi.sim_time_s} != {fine.sim_time_s}")
+                    problems.append(
+                        f"k={k}: sim time {multi.sim_time_s} != {fine.sim_time_s}"
+                    )
                     break
                 if term_m or trunc_m or term or trunc:
                     break
@@ -753,7 +849,11 @@ def check_dt_convergence() -> CheckResult:
         return out
 
     coarse, fine = ego_rollout(0.1), ego_rollout(0.05)
-    pos_err = max(math.hypot(coarse[t][0] - fine[t][0], coarse[t][1] - fine[t][1]) for t in coarse if t in fine)
+    pos_err = max(
+        math.hypot(coarse[t][0] - fine[t][0], coarse[t][1] - fine[t][1])
+        for t in coarse
+        if t in fine
+    )
     vel_err = max(abs(coarse[t][2] - fine[t][2]) for t in coarse if t in fine)
 
     def lead_rollout(dt, horizon_s=4.0):
@@ -767,7 +867,14 @@ def check_dt_convergence() -> CheckResult:
             )
         )
         try:
-            env.reset(seed=3, options={**_CLOCK_SCENARIO_OPTIONS, "ego_speed": 4.0, "brake_delay": 1.0})
+            env.reset(
+                seed=3,
+                options={
+                    **_CLOCK_SCENARIO_OPTIONS,
+                    "ego_speed": 4.0,
+                    "brake_delay": 1.0,
+                },
+            )
             lead = env.map.actor_manager.actors["vehicle"][0]
             out, first_brake = {}, None
             for _ in range(int(round(horizon_s / dt))):
@@ -781,13 +888,22 @@ def check_dt_convergence() -> CheckResult:
 
     lead_coarse, brake_coarse = lead_rollout(0.1)
     lead_fine, brake_fine = lead_rollout(0.05)
-    lead_err = max(abs(lead_coarse[t] - lead_fine[t]) for t in lead_coarse if t in lead_fine)
+    lead_err = max(
+        abs(lead_coarse[t] - lead_fine[t]) for t in lead_coarse if t in lead_fine
+    )
 
     problems = []
     if pos_err > 1.0 or vel_err > 0.1:
-        problems.append(f"ego dt=0.1 vs 0.05: pos err {pos_err:.3f} m, speed err {vel_err:.3f} m/s")
-    if not (math.isclose(brake_coarse or -1, 1.0, abs_tol=1e-9) and math.isclose(brake_fine or -1, 1.0, abs_tol=1e-9)):
-        problems.append(f"lead brake trigger at {brake_coarse} s (dt=0.1) vs {brake_fine} s (dt=0.05), expected 1.0 s")
+        problems.append(
+            f"ego dt=0.1 vs 0.05: pos err {pos_err:.3f} m, speed err {vel_err:.3f} m/s"
+        )
+    if not (
+        math.isclose(brake_coarse or -1, 1.0, abs_tol=1e-9)
+        and math.isclose(brake_fine or -1, 1.0, abs_tol=1e-9)
+    ):
+        problems.append(
+            f"lead brake trigger at {brake_coarse} s (dt=0.1) vs {brake_fine} s (dt=0.05), expected 1.0 s"
+        )
     if lead_err > 0.3:
         problems.append(f"lead speed differs by {lead_err:.3f} m/s at equal sim time")
     if not problems:
@@ -808,10 +924,16 @@ def check_unit_contract() -> CheckResult:
 
     problems = []
     units = UnitContract.from_env_config(EnvConfig(render_mode="rgb_array"))
-    if units.metric != DEFAULT_METRIC_FRAME or not math.isclose(units.metric.meters_per_pixel, 0.3125):
-        problems.append(f"metric frame differs from the declared default: {units.metric}")
+    if units.metric != DEFAULT_METRIC_FRAME or not math.isclose(
+        units.metric.meters_per_pixel, 0.3125
+    ):
+        problems.append(
+            f"metric frame differs from the declared default: {units.metric}"
+        )
     for size in (64, 256):
-        frame = UnitContract.from_env_config(EnvConfig(render_mode="rgb_array", size=size)).metric
+        frame = UnitContract.from_env_config(
+            EnvConfig(render_mode="rgb_array", size=size)
+        ).metric
         if not math.isclose(frame.meters_per_pixel * size, 40.0):
             problems.append(f"size={size}: metric frame not parametric ({frame})")
     try:
@@ -826,12 +948,22 @@ def check_unit_contract() -> CheckResult:
         hero = env.map.hero
         lead = env.map.actor_manager.actors["vehicle"][0]
         if not math.isclose(hero.max_brake_mps2, units.ego.brake_decel_mps2):
-            problems.append("hero brake authority not sourced from UnitContract.ego (U-01)")
-        if (hero.w, hero.l) != units.ego_footprint_px or lead.size != units.px_int(lead.length_m):
-            problems.append("actor pixel footprints not derived from metric footprints (U-03)")
+            problems.append(
+                "hero brake authority not sourced from UnitContract.ego (U-01)"
+            )
+        if (hero.w, hero.l) != units.ego_footprint_px or lead.size != units.px_int(
+            lead.length_m
+        ):
+            problems.append(
+                "actor pixel footprints not derived from metric footprints (U-03)"
+            )
         scene = env.map.scene_info["scene"]
-        if not math.isclose(scene.get("speed_limit_mps", -1.0), units.scene.speed_limit_mps):
-            problems.append("scene_info.speed_limit_mps missing or not sourced from the contract (U-04)")
+        if not math.isclose(
+            scene.get("speed_limit_mps", -1.0), units.scene.speed_limit_mps
+        ):
+            problems.append(
+                "scene_info.speed_limit_mps missing or not sourced from the contract (U-04)"
+            )
         if not math.isclose(env.proximity_radius_m, units.scene.proximity_radius_m):
             problems.append("proximity radius not sourced from the contract (U-05)")
         if not np.allclose(env.map.map_extent_meters(), (320.0, 400.0)):
@@ -854,7 +986,12 @@ def check_unit_contract() -> CheckResult:
 
 def check_multi_resolution_consistency() -> CheckResult:
     """The raster size is a rendering choice: the physical world is the same at 64/128/256 px."""
-    options = {**_CLOCK_SCENARIO_OPTIONS, "ego_speed": 8.0, "lead_gap": 20.0, "brake_delay": 1.25}
+    options = {
+        **_CLOCK_SCENARIO_OPTIONS,
+        "ego_speed": 8.0,
+        "lead_gap": 20.0,
+        "brake_delay": 1.25,
+    }
     records = {}
     for size in (64, 128, 256):
         env = _clock_env(size=size)
@@ -864,7 +1001,16 @@ def check_multi_resolution_consistency() -> CheckResult:
             trace = []
             for _ in range(30):
                 env.step(np.array([0.5, 0.0, 0.0], dtype=np.float32))
-                trace.append((env.map.hero.x_m, env.map.hero.y_m, env.map.hero.v_mps, lead._controller.x_m, lead._controller.y_m, lead._controller.v_mps))
+                trace.append(
+                    (
+                        env.map.hero.x_m,
+                        env.map.hero.y_m,
+                        env.map.hero.v_mps,
+                        lead._controller.x_m,
+                        lead._controller.y_m,
+                        lead._controller.v_mps,
+                    )
+                )
             records[size] = {
                 "obs": tuple(obs.shape),
                 "valid": info["spawn_validation"]["valid"],
@@ -886,13 +1032,20 @@ def check_multi_resolution_consistency() -> CheckResult:
         if not np.allclose(rec["extent"], (320.0, 400.0)):
             problems.append(f"size={size}: map extent {rec['extent']} m")
         if not math.isclose(rec["route_m"], ref["route_m"], abs_tol=0.5):
-            problems.append(f"size={size}: route length {rec['route_m']:.2f} m vs {ref['route_m']:.2f} m")
+            problems.append(
+                f"size={size}: route length {rec['route_m']:.2f} m vs {ref['route_m']:.2f} m"
+            )
         worst = max(
-            max(math.hypot(a[0] - b[0], a[1] - b[1]), math.hypot(a[3] - b[3], a[4] - b[4]))
+            max(
+                math.hypot(a[0] - b[0], a[1] - b[1]),
+                math.hypot(a[3] - b[3], a[4] - b[4]),
+            )
             for a, b in zip(rec["trace"], ref["trace"])
         )
         if worst > 1.0:
-            problems.append(f"size={size}: metric trajectory differs from 128 px by {worst:.2f} m")
+            problems.append(
+                f"size={size}: metric trajectory differs from 128 px by {worst:.2f} m"
+            )
     if not problems:
         px = {size: rec["hero_px"][0] for size, rec in records.items()}
         return pass_result(
@@ -912,17 +1065,27 @@ def check_known_clock_unit_inconsistencies() -> CheckResult:
     env = _clock_env()
     try:
         render_fps = env.metadata.get("render_fps")
-        if not math.isclose(float(render_fps), 1.0 / DOCUMENTED_PHYSICS_DT_S, rel_tol=1e-9):
-            findings.append(f"C-06 metadata.render_fps={render_fps} but physics rate is {1.0 / DOCUMENTED_PHYSICS_DT_S:.0f} Hz")
+        if not math.isclose(
+            float(render_fps), 1.0 / DOCUMENTED_PHYSICS_DT_S, rel_tol=1e-9
+        ):
+            findings.append(
+                f"C-06 metadata.render_fps={render_fps} but physics rate is {1.0 / DOCUMENTED_PHYSICS_DT_S:.0f} Hz"
+            )
         _, reset_info = env.reset(seed=3, options=_CLOCK_SCENARIO_OPTIONS)
         if reset_info.get("scene", {}).get("sim_time_s") != 0.0:
             findings.append("C-05 reset information does not expose the initial clock")
         if "speed_limit_mps" not in env.map.scene_info["scene"]:
-            findings.append("U-04 scene_info.speed_limit has no explicit unit (speed_limit_mps missing)")
+            findings.append(
+                "U-04 scene_info.speed_limit has no explicit unit (speed_limit_mps missing)"
+            )
         for _ in range(10):
-            _, _, _, _, step_info = env.step(np.array([0.0, 0.0, 1.0], dtype=np.float32))
+            _, _, _, _, step_info = env.step(
+                np.array([0.0, 0.0, 1.0], dtype=np.float32)
+            )
         if env.map._t != 1.0:
-            findings.append(f"C-03 scene clock after 10 x 0.1 s is {env.map._t!r}, not 1.0")
+            findings.append(
+                f"C-03 scene clock after 10 x 0.1 s is {env.map._t!r}, not 1.0"
+            )
         if "sim_time_s" not in step_info.get("hero", {}):
             findings.append("C-05 sim_time_s not exposed in info['hero']")
     finally:
@@ -938,28 +1101,44 @@ def check_known_clock_unit_inconsistencies() -> CheckResult:
         )
         brake_by_size[size] = round(agent.max_brake_mps2, 4)
     if len(set(brake_by_size.values())) > 1:
-        findings.append(f"U-01 ego brake authority depends on raster size: {brake_by_size}")
+        findings.append(
+            f"U-01 ego brake authority depends on raster size: {brake_by_size}"
+        )
 
     import inspect
 
     for fn in (ActorManager.step_all, Actor.step):
         default_dt = inspect.signature(fn).parameters["dt"].default
-        if default_dt is not inspect.Parameter.empty and not math.isclose(default_dt, DOCUMENTED_PHYSICS_DT_S):
-            findings.append(f"C-01 {fn.__qualname__} default dt={default_dt} != {DOCUMENTED_PHYSICS_DT_S}")
+        if default_dt is not inspect.Parameter.empty and not math.isclose(
+            default_dt, DOCUMENTED_PHYSICS_DT_S
+        ):
+            findings.append(
+                f"C-01 {fn.__qualname__} default dt={default_dt} != {DOCUMENTED_PHYSICS_DT_S}"
+            )
 
-    vehicle = Vehicle(map_size=128, routeX=[0, 10, 20], routeY=[0, 0, 0], target_speed=10.0)
+    vehicle = Vehicle(
+        map_size=128, routeX=[0, 10, 20], routeY=[0, 0, 0], target_speed=10.0
+    )
     vehicle.reset()
     for k in range(200):
-        if vehicle.step(t=(k + 1) * DOCUMENTED_PHYSICS_DT_S, dt=DOCUMENTED_PHYSICS_DT_S):
+        if vehicle.step(
+            t=(k + 1) * DOCUMENTED_PHYSICS_DT_S, dt=DOCUMENTED_PHYSICS_DT_S
+        ):
             break
     if abs(vehicle._controller.v_mps) > 1e-6:
-        findings.append(f"N-01 NPC at route end still reports v_mps={vehicle._controller.v_mps:.3f}")
+        findings.append(
+            f"N-01 NPC at route end still reports v_mps={vehicle._controller.v_mps:.3f}"
+        )
 
     if not findings:
-        return pass_result("known_clock_unit_inconsistencies", "No known clock/unit inconsistencies remain.")
+        return pass_result(
+            "known_clock_unit_inconsistencies",
+            "No known clock/unit inconsistencies remain.",
+        )
     return warn_result(
         "known_clock_unit_inconsistencies",
-        f"{len(findings)} tracked (see tests/physics_time xfails): " + " | ".join(findings),
+        f"{len(findings)} tracked (see tests/physics_time xfails): "
+        + " | ".join(findings),
     )
 
 
@@ -969,20 +1148,38 @@ def check_traffic_realism() -> CheckResult:
     from CarlaBEV.config import RandomNavigationReset, build_random_navigation_options
     from CarlaBEV.src.geometry.collision import bodies_overlap
 
-    env = CarlaBEV(EnvConfig(render_mode="rgb_array", obs_mode="bev_rgb", action_mode="continuous", size=128,
-                             scene_library_enabled=False, max_episode_duration_s=60.0))
+    env = CarlaBEV(
+        EnvConfig(
+            render_mode="rgb_array",
+            obs_mode="bev_rgb",
+            action_mode="continuous",
+            size=128,
+            scene_library_enabled=False,
+            max_episode_duration_s=60.0,
+        )
+    )
     try:
         overlaps = 0
         moving = blocking = sidewalk = 0
         for seed in range(3):
-            env.reset(seed=seed, options=build_random_navigation_options(
-                RandomNavigationReset(difficulty_preset_id="medium", scene_seed=seed)))
+            env.reset(
+                seed=seed,
+                options=build_random_navigation_options(
+                    RandomNavigationReset(
+                        difficulty_preset_id="medium", scene_seed=seed
+                    )
+                ),
+            )
             npcs = env.map.actor_manager.actors["vehicle"]
             overlaps += sum(
-                bodies_overlap(npcs[i].body(), npcs[j].body()) for i in range(len(npcs)) for j in range(i + 1, len(npcs))
+                bodies_overlap(npcs[i].body(), npcs[j].body())
+                for i in range(len(npcs))
+                for j in range(i + 1, len(npcs))
             )
             for k in range(120):
-                _, _, term, trunc, info = env.step(np.array([0.0, 0.0, 1.0], dtype=np.float32))
+                _, _, term, trunc, info = env.step(
+                    np.array([0.0, 0.0, 1.0], dtype=np.float32)
+                )
                 if term or trunc:
                     break
             summary = env.stats.current
@@ -990,15 +1187,24 @@ def check_traffic_realism() -> CheckResult:
             blocking += summary.npc_blocking_contact_steps
             sidewalk += summary.npc_offroad_contact_steps
         # Footprint map collision: drive into a wall; termination within 2 steps of the first raw corner contact.
-        env.reset(seed=100, options=build_random_navigation_options(
-            RandomNavigationReset(difficulty_preset_id="no_traffic", scene_seed=100, num_vehicles=0)))
+        env.reset(
+            seed=100,
+            options=build_random_navigation_options(
+                RandomNavigationReset(
+                    difficulty_preset_id="no_traffic", scene_seed=100, num_vehicles=0
+                )
+            ),
+        )
         metric, ids = env.units.metric, env.map._static_ids
         first_corner = end = None
         for k in range(400):
-            _, _, term, trunc, _ = env.step(np.array([0.6, -0.8, 0.0], dtype=np.float32))
+            _, _, term, trunc, _ = env.step(
+                np.array([0.6, -0.8, 0.0], dtype=np.float32)
+            )
             hero = env.map.hero
             if first_corner is None and any(
-                ids[int(round(y)), int(round(x))] == 0 for x, y in (metric.meters_to_surface(c) for c in hero.body().corners())
+                ids[int(round(y)), int(round(x))] == 0
+                for x, y in (metric.meters_to_surface(c) for c in hero.body().corners())
             ):
                 first_corner = k
             if term or trunc:
@@ -1008,7 +1214,12 @@ def check_traffic_realism() -> CheckResult:
         env.close()
     nd_frac = blocking / moving if moving else 0.0
     sw_frac = sidewalk / moving if moving else 0.0
-    late = end is None or first_corner is None or end[1] != "collision" or end[0] - first_corner > 2
+    late = (
+        end is None
+        or first_corner is None
+        or end[1] != "collision"
+        or end[0] - first_corner > 2
+    )
     message = (
         f"spawn overlaps {overlaps} (3 medium scenes); NPC body on non-drivable {100 * nd_frac:.2f}% / "
         f"sidewalk {100 * sw_frac:.1f}% of moving NPC-steps; wall collision at step {end} vs first corner contact {first_corner}"
@@ -1032,7 +1243,9 @@ def main() -> int:
         ),
         run_check("vector_observation_contract", check_vector_observation_contract),
         run_check("semantic_observation_modes", check_semantic_observation_modes),
-        run_check("semantic_temporal_fusion_modes", check_semantic_temporal_fusion_modes),
+        run_check(
+            "semantic_temporal_fusion_modes", check_semantic_temporal_fusion_modes
+        ),
         run_check(
             "scene_generator_exception_visibility",
             check_scene_generator_exception_visibility,
@@ -1047,7 +1260,9 @@ def main() -> int:
         run_check("dt_convergence", check_dt_convergence),
         run_check("action_repeat_consistency", check_action_repeat_consistency),
         run_check("multi_resolution_consistency", check_multi_resolution_consistency),
-        run_check("known_clock_unit_inconsistencies", check_known_clock_unit_inconsistencies),
+        run_check(
+            "known_clock_unit_inconsistencies", check_known_clock_unit_inconsistencies
+        ),
         run_check("traffic_realism", check_traffic_realism),
     ]
 

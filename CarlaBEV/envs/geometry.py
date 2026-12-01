@@ -62,9 +62,13 @@ class MetricFrame:
 
     # --- validation -------------------------------------------------------
     @classmethod
-    def for_size(cls, size: int, *, raw_size: int = 1024, visible_meters: float = 40.0) -> "MetricFrame":
+    def for_size(
+        cls, size: int, *, raw_size: int = 1024, visible_meters: float = 40.0
+    ) -> "MetricFrame":
         """Metric frame for a surface raster of ``size`` px (FOV always spans ``visible_meters``)."""
-        return cls(surface_size=int(size), raw_size=raw_size, visible_meters=visible_meters)
+        return cls(
+            surface_size=int(size), raw_size=raw_size, visible_meters=visible_meters
+        )
 
     @staticmethod
     def supports_size(size: int) -> bool:
@@ -94,7 +98,11 @@ class MetricFrame:
             return value
         if isinstance(value, (list, tuple)):
             return type(value)(float(v) * factor for v in value)
-        return np.asarray(value, dtype=float) * factor if hasattr(value, "__len__") else float(value) * factor
+        return (
+            np.asarray(value, dtype=float) * factor
+            if hasattr(value, "__len__")
+            else float(value) * factor
+        )
 
     # --- position conversions ---------------------------------------------
     @staticmethod

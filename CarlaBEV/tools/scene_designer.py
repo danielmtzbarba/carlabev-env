@@ -90,6 +90,7 @@ def configure_logging():
 # Authored-scene fields of the Phase 4 traffic rules (see docs/traffic_rules_and_behaviors.md).
 RULE_FIELDS = ("controls_heading", "cycle", "obeys_signals", "yields_at_junctions")
 
+
 class SceneDesigner(GUI):
     ACTOR_DEFAULT_SPEEDS = {
         "agent": 12.0,
@@ -135,9 +136,13 @@ class SceneDesigner(GUI):
 
     def _init_actor_behavior_widgets(self):
         self.actor_speed_box = TextBox((0, 0, 100, 34), self.font, "")
-        self.actor_role_selector = ChoiceBox((0, 0, 100, 34), self.font, ["ego"], labels=self.ACTOR_ROLE_LABELS)
+        self.actor_role_selector = ChoiceBox(
+            (0, 0, 100, 34), self.font, ["ego"], labels=self.ACTOR_ROLE_LABELS
+        )
         self.actor_behavior_selector = ChoiceBox((0, 0, 100, 34), self.font, ["none"])
-        self.actor_signal_selector = ChoiceBox((0, 0, 100, 34), self.font, self.SIGNAL_OPTIONS, labels=self.SIGNAL_LABELS)
+        self.actor_signal_selector = ChoiceBox(
+            (0, 0, 100, 34), self.font, self.SIGNAL_OPTIONS, labels=self.SIGNAL_LABELS
+        )
         self.actor_behavior_fields = {}
         self.actor_behavior_active_fields = []
 
@@ -217,16 +222,23 @@ class SceneDesigner(GUI):
         return self.ACTOR_ROLE_OPTIONS[actor_type][0]
 
     def _ensure_actor_defaults(self, actor):
-        actor["speed"] = float(actor.get("speed", self.ACTOR_DEFAULT_SPEEDS[actor["type"]]))
+        actor["speed"] = float(
+            actor.get("speed", self.ACTOR_DEFAULT_SPEEDS[actor["type"]])
+        )
         actor["role"] = actor.get("role", self._default_actor_role(actor["type"]))
         actor["variation"] = deepcopy(
-            actor.get("variation", self._default_actor_variation(actor["type"], actor.get("behavior")))
+            actor.get(
+                "variation",
+                self._default_actor_variation(actor["type"], actor.get("behavior")),
+            )
         )
         if actor["type"] == "traffic_light":
             actor["signal_state"] = actor.get("signal_state", "red")
             actor["behavior"] = {"type": "none", "params": {}}
         else:
-            actor["behavior"] = normalize_behavior_spec(actor["type"], actor.get("behavior"))
+            actor["behavior"] = normalize_behavior_spec(
+                actor["type"], actor.get("behavior")
+            )
         return actor
 
     def _selected_actor(self):
@@ -240,11 +252,17 @@ class SceneDesigner(GUI):
         actor = self._selected_actor()
         if actor is None:
             self.actor_speed_box.text = ""
-            self.actor_role_selector.update_options(["ego"], labels=self.ACTOR_ROLE_LABELS)
+            self.actor_role_selector.update_options(
+                ["ego"], labels=self.ACTOR_ROLE_LABELS
+            )
             self.actor_role_selector.selected = 0
-            self.actor_behavior_selector.update_options(["none"], labels={"none": "None"})
+            self.actor_behavior_selector.update_options(
+                ["none"], labels={"none": "None"}
+            )
             self.actor_behavior_selector.selected = 0
-            self.actor_signal_selector.update_options(self.SIGNAL_OPTIONS, labels=self.SIGNAL_LABELS)
+            self.actor_signal_selector.update_options(
+                self.SIGNAL_OPTIONS, labels=self.SIGNAL_LABELS
+            )
             self.actor_signal_selector.selected = 0
             self.actor_behavior_fields = {}
             self.actor_behavior_active_fields = []
@@ -253,11 +271,19 @@ class SceneDesigner(GUI):
         self._ensure_actor_defaults(actor)
         actor_type = actor["type"]
         if actor_type == "traffic_light":
-            self.actor_role_selector.update_options(["traffic_light"], labels=self.ACTOR_ROLE_LABELS)
+            self.actor_role_selector.update_options(
+                ["traffic_light"], labels=self.ACTOR_ROLE_LABELS
+            )
             self.actor_role_selector.selected = 0
-            self.actor_signal_selector.update_options(self.SIGNAL_OPTIONS, labels=self.SIGNAL_LABELS)
-            self.actor_signal_selector.set_selected_by_value(actor.get("signal_state", "red"))
-            self.actor_behavior_selector.update_options(["none"], labels={"none": "None"})
+            self.actor_signal_selector.update_options(
+                self.SIGNAL_OPTIONS, labels=self.SIGNAL_LABELS
+            )
+            self.actor_signal_selector.set_selected_by_value(
+                actor.get("signal_state", "red")
+            )
+            self.actor_behavior_selector.update_options(
+                ["none"], labels={"none": "None"}
+            )
             self.actor_behavior_selector.selected = 0
             self.actor_speed_box.text = ""
             self.actor_behavior_fields = {}
@@ -268,10 +294,14 @@ class SceneDesigner(GUI):
 
         behavior_spec = actor["behavior"]
         role_options = self.ACTOR_ROLE_OPTIONS[actor_type]
-        self.actor_role_selector.update_options(role_options, labels=self.ACTOR_ROLE_LABELS)
+        self.actor_role_selector.update_options(
+            role_options, labels=self.ACTOR_ROLE_LABELS
+        )
         self.actor_role_selector.set_selected_by_value(actor["role"])
         options = behavior_options_for_actor(actor_type)
-        self.actor_behavior_selector.update_options(options, labels=behavior_label_map_for_actor(actor_type))
+        self.actor_behavior_selector.update_options(
+            options, labels=behavior_label_map_for_actor(actor_type)
+        )
         if behavior_spec["type"] in options:
             self.actor_behavior_selector.set_selected_by_value(behavior_spec["type"])
         else:
@@ -283,7 +313,9 @@ class SceneDesigner(GUI):
         for field in self.actor_behavior_active_fields:
             text = str(behavior_spec["params"].get(field.key, field.default))
             existing = self.actor_behavior_fields.get(field.key)
-            new_boxes[field.key] = TextBox((0, 0, 100, 34), self.font, existing.text if existing else text)
+            new_boxes[field.key] = TextBox(
+                (0, 0, 100, 34), self.font, existing.text if existing else text
+            )
             new_boxes[field.key].text = text
         self.actor_behavior_fields = new_boxes
         if getattr(self, "_layout_ready", False):
@@ -298,8 +330,15 @@ class SceneDesigner(GUI):
             actor["signal_state"] = self.actor_signal_selector.selection or "red"
             self.loaded_scene_path = None
             return
-        actor["speed"] = max(0.0, float(self.actor_speed_box.text or self.ACTOR_DEFAULT_SPEEDS[actor["type"]]))
-        actor["role"] = self.actor_role_selector.selection or self._default_actor_role(actor["type"])
+        actor["speed"] = max(
+            0.0,
+            float(
+                self.actor_speed_box.text or self.ACTOR_DEFAULT_SPEEDS[actor["type"]]
+            ),
+        )
+        actor["role"] = self.actor_role_selector.selection or self._default_actor_role(
+            actor["type"]
+        )
         behavior_type = self.actor_behavior_selector.selection
         spec = get_behavior_spec(actor["type"], behavior_type)
         params = {}
@@ -329,8 +368,12 @@ class SceneDesigner(GUI):
         y = detail_rect.y + label_h + field_gap
         actor = self._selected_actor()
         if actor is not None and actor["type"] == "traffic_light":
-            self.actor_signal_selector.rect = pygame.Rect(detail_rect.x, y, field_w, control_h)
-            self.actor_role_selector.rect = pygame.Rect(detail_rect.x + field_w + col_gap, y, field_w, control_h)
+            self.actor_signal_selector.rect = pygame.Rect(
+                detail_rect.x, y, field_w, control_h
+            )
+            self.actor_role_selector.rect = pygame.Rect(
+                detail_rect.x + field_w + col_gap, y, field_w, control_h
+            )
             return
         self.actor_speed_box.rect = pygame.Rect(detail_rect.x, y, field_w, control_h)
         self.actor_behavior_selector.rect = pygame.Rect(
@@ -340,35 +383,84 @@ class SceneDesigner(GUI):
             control_h,
         )
         y += control_h + row_gap + label_h + field_gap
-        self.actor_role_selector.rect = pygame.Rect(detail_rect.x, y, field_w, control_h)
+        self.actor_role_selector.rect = pygame.Rect(
+            detail_rect.x, y, field_w, control_h
+        )
         param_label_x = detail_rect.x + field_w + col_gap
         for idx, field in enumerate(self.actor_behavior_active_fields[:2]):
             box_x = param_label_x if idx == 0 else detail_rect.x
             box_y = y if idx == 0 else y + control_h + row_gap + label_h + field_gap
-            self.actor_behavior_fields[field.key].rect = pygame.Rect(box_x, y, field_w, control_h)
+            self.actor_behavior_fields[field.key].rect = pygame.Rect(
+                box_x, y, field_w, control_h
+            )
             if idx == 1:
                 self.actor_behavior_fields[field.key].rect.y = box_y
 
     def draw_actor_detail_panel(self, screen, rect):
         actor = self._selected_actor()
         if actor is None:
-            self._draw_label("Select an actor to edit speed and behavior.", rect.x, rect.y, small=True)
+            self._draw_label(
+                "Select an actor to edit speed and behavior.",
+                rect.x,
+                rect.y,
+                small=True,
+            )
             return
         if actor["type"] == "traffic_light":
-            self._draw_label("Signal State", self.actor_signal_selector.rect.x, self.actor_signal_selector.rect.y - self.spacing_xs - self.font_small.get_height(), small=True)
+            self._draw_label(
+                "Signal State",
+                self.actor_signal_selector.rect.x,
+                self.actor_signal_selector.rect.y
+                - self.spacing_xs
+                - self.font_small.get_height(),
+                small=True,
+            )
             self.actor_signal_selector.draw(screen)
-            self._draw_label("Role", self.actor_role_selector.rect.x, self.actor_role_selector.rect.y - self.spacing_xs - self.font_small.get_height(), small=True)
+            self._draw_label(
+                "Role",
+                self.actor_role_selector.rect.x,
+                self.actor_role_selector.rect.y
+                - self.spacing_xs
+                - self.font_small.get_height(),
+                small=True,
+            )
             self.actor_role_selector.draw(screen)
             return
-        self._draw_label("Speed (m/s)", self.actor_speed_box.rect.x, self.actor_speed_box.rect.y - self.spacing_xs - self.font_small.get_height(), small=True)
+        self._draw_label(
+            "Speed (m/s)",
+            self.actor_speed_box.rect.x,
+            self.actor_speed_box.rect.y
+            - self.spacing_xs
+            - self.font_small.get_height(),
+            small=True,
+        )
         self.actor_speed_box.draw(screen)
-        self._draw_label("Behavior", self.actor_behavior_selector.rect.x, self.actor_behavior_selector.rect.y - self.spacing_xs - self.font_small.get_height(), small=True)
+        self._draw_label(
+            "Behavior",
+            self.actor_behavior_selector.rect.x,
+            self.actor_behavior_selector.rect.y
+            - self.spacing_xs
+            - self.font_small.get_height(),
+            small=True,
+        )
         self.actor_behavior_selector.draw(screen)
-        self._draw_label("Role", self.actor_role_selector.rect.x, self.actor_role_selector.rect.y - self.spacing_xs - self.font_small.get_height(), small=True)
+        self._draw_label(
+            "Role",
+            self.actor_role_selector.rect.x,
+            self.actor_role_selector.rect.y
+            - self.spacing_xs
+            - self.font_small.get_height(),
+            small=True,
+        )
         self.actor_role_selector.draw(screen)
         for field in self.actor_behavior_active_fields[:2]:
             box = self.actor_behavior_fields[field.key]
-            self._draw_label(field.label, box.rect.x, box.rect.y - self.spacing_xs - self.font_small.get_height(), small=True)
+            self._draw_label(
+                field.label,
+                box.rect.x,
+                box.rect.y - self.spacing_xs - self.font_small.get_height(),
+                small=True,
+            )
             box.draw(screen)
 
     def handle_actor_detail_event(self, event):
@@ -400,7 +492,10 @@ class SceneDesigner(GUI):
             self.refresh_scene_preview()
             return True
         if self.actor_behavior_selector.selected != previous_behavior:
-            actor["behavior"] = {"type": self.actor_behavior_selector.selection, "params": {}}
+            actor["behavior"] = {
+                "type": self.actor_behavior_selector.selection,
+                "params": {},
+            }
             self._sync_actor_behavior_widgets()
             self._update_selected_actor_from_widgets()
             self.refresh_scene_preview()
@@ -440,7 +535,9 @@ class SceneDesigner(GUI):
         route_x = []
         route_y = []
         for idx in range(len(waypoints) - 1):
-            seg_x, seg_y = cls._build_linear_route(waypoints[idx], waypoints[idx + 1], step_px=step_px)
+            seg_x, seg_y = cls._build_linear_route(
+                waypoints[idx], waypoints[idx + 1], step_px=step_px
+            )
             if idx > 0:
                 seg_x = seg_x[1:]
                 seg_y = seg_y[1:]
@@ -467,13 +564,27 @@ class SceneDesigner(GUI):
                 behavior, normalized = build_behavior("vehicle", actor.get("behavior"))
                 actor["behavior"] = normalized
                 scene_dict["vehicle"].append(
-                    Vehicle(self.env.map.size, routeX=rx, routeY=ry, target_speed=speed, behavior=behavior)
+                    Vehicle(
+                        self.env.map.size,
+                        routeX=rx,
+                        routeY=ry,
+                        target_speed=speed,
+                        behavior=behavior,
+                    )
                 )
             elif actor["type"] == "pedestrian":
-                behavior, normalized = build_behavior("pedestrian", actor.get("behavior"))
+                behavior, normalized = build_behavior(
+                    "pedestrian", actor.get("behavior")
+                )
                 actor["behavior"] = normalized
                 scene_dict["pedestrian"].append(
-                    Pedestrian(self.env.map.size, routeX=rx, routeY=ry, target_speed=speed, behavior=behavior)
+                    Pedestrian(
+                        self.env.map.size,
+                        routeX=rx,
+                        routeY=ry,
+                        target_speed=speed,
+                        behavior=behavior,
+                    )
                 )
             elif actor["type"] == "traffic_light":
                 dx = actor["end"][0] - actor["start"][0]
@@ -493,7 +604,9 @@ class SceneDesigner(GUI):
                         pos_y=center_y,
                         map_size=self.env.map.size,
                         orientation=orientation,
-                        signal_state=state_map.get(actor.get("signal_state", "red"), TrafficLightState.RED),
+                        signal_state=state_map.get(
+                            actor.get("signal_state", "red"), TrafficLightState.RED
+                        ),
                         length=length,
                     )
                 )
@@ -546,7 +659,9 @@ class SceneDesigner(GUI):
 
     def _load_authored_actors(self, data):
         actors = []
-        self.authored_scene_variation = deepcopy(data.get("variation", self._default_scene_variation()))
+        self.authored_scene_variation = deepcopy(
+            data.get("variation", self._default_scene_variation())
+        )
         for actor_data in data.get("actors", []):
             actor_type = actor_data["type"]
             waypoints = actor_data.get("waypoints")
@@ -556,11 +671,16 @@ class SceneDesigner(GUI):
             ry = actor_data.get("ry", [])
             if waypoints:
                 normalized_waypoints = [
-                    [int(round(point[0])), int(round(point[1]))]
-                    for point in waypoints
+                    [int(round(point[0])), int(round(point[1]))] for point in waypoints
                 ]
-                start = {"x": normalized_waypoints[0][0], "y": normalized_waypoints[0][1]}
-                goal = {"x": normalized_waypoints[-1][0], "y": normalized_waypoints[-1][1]}
+                start = {
+                    "x": normalized_waypoints[0][0],
+                    "y": normalized_waypoints[0][1],
+                }
+                goal = {
+                    "x": normalized_waypoints[-1][0],
+                    "y": normalized_waypoints[-1][1],
+                }
             else:
                 normalized_waypoints = None
             if start is None and rx and ry:
@@ -575,25 +695,41 @@ class SceneDesigner(GUI):
                     [int(round(goal["x"])), int(round(goal["y"]))],
                 ]
             actors.append(
-                self._ensure_actor_defaults({
-                    "type": actor_type,
-                    "role": actor_data.get("role", self._default_actor_role(actor_type)),
-                    "start": normalized_waypoints[0],
-                    "end": normalized_waypoints[-1],
-                    "waypoints": normalized_waypoints,
-                    "speed": float(actor_data.get("cruise_speed", actor_data.get("initial_speed", actor_data.get("speed", self.ACTOR_DEFAULT_SPEEDS[actor_type])))),
-                    "signal_state": actor_data.get("signal_state", "red"),
-                    "behavior": actor_data.get(
-                        "behavior",
-                        {
-                            "type": actor_data.get("behavior", None),
-                            "params": actor_data.get("behavior_kwargs", {}),
-                        } if isinstance(actor_data.get("behavior"), str) else actor_data.get("behavior"),
-                    ),
-                    "variation": actor_data.get("variation"),
-                    # Phase 4 traffic-rule fields pass through untouched.
-                    **{k: actor_data[k] for k in RULE_FIELDS if k in actor_data},
-                })
+                self._ensure_actor_defaults(
+                    {
+                        "type": actor_type,
+                        "role": actor_data.get(
+                            "role", self._default_actor_role(actor_type)
+                        ),
+                        "start": normalized_waypoints[0],
+                        "end": normalized_waypoints[-1],
+                        "waypoints": normalized_waypoints,
+                        "speed": float(
+                            actor_data.get(
+                                "cruise_speed",
+                                actor_data.get(
+                                    "initial_speed",
+                                    actor_data.get(
+                                        "speed", self.ACTOR_DEFAULT_SPEEDS[actor_type]
+                                    ),
+                                ),
+                            )
+                        ),
+                        "signal_state": actor_data.get("signal_state", "red"),
+                        "behavior": actor_data.get(
+                            "behavior",
+                            {
+                                "type": actor_data.get("behavior", None),
+                                "params": actor_data.get("behavior_kwargs", {}),
+                            }
+                            if isinstance(actor_data.get("behavior"), str)
+                            else actor_data.get("behavior"),
+                        ),
+                        "variation": actor_data.get("variation"),
+                        # Phase 4 traffic-rule fields pass through untouched.
+                        **{k: actor_data[k] for k in RULE_FIELDS if k in actor_data},
+                    }
+                )
             )
         self.designed_actors = actors
         self.selected_actor_index = 0 if actors else None
@@ -630,7 +766,9 @@ class SceneDesigner(GUI):
     def refresh_saved_scene_list(self):
         selected_name = None
         if self.loaded_scene_path:
-            selected_name = os.path.splitext(os.path.basename(self.loaded_scene_path))[0]
+            selected_name = os.path.splitext(os.path.basename(self.loaded_scene_path))[
+                0
+            ]
         elif self.scene_name.text:
             selected_name = self.scene_name.text.strip()
         self.listbox.set_items(self.list_saved_scenes())
@@ -647,7 +785,9 @@ class SceneDesigner(GUI):
             raise ValueError(f"Saved scene '{scene_path}' does not define a scenario.")
 
         self._reset_interaction_state()
-        self.scene_name.text = data.get("scene_id") or os.path.splitext(os.path.basename(scene_path))[0]
+        self.scene_name.text = (
+            data.get("scene_id") or os.path.splitext(os.path.basename(scene_path))[0]
+        )
         self.refresh_saved_scene_list()
         self._set_scenario_selection(scenario_id)
         self._set_level_selection(data.get("level", 1))
@@ -658,7 +798,9 @@ class SceneDesigner(GUI):
         if "actors" in data:
             parameters = data.get("parameters") or {}
             for field in self.active_fields:
-                self.field_boxes[field.key].text = str(parameters.get(field.key, field.default))
+                self.field_boxes[field.key].text = str(
+                    parameters.get(field.key, field.default)
+                )
             self._load_authored_actors(data)
             self.last_config = None
             self.editor_tab = "actors"
@@ -685,7 +827,9 @@ class SceneDesigner(GUI):
         self.editor_tab = "parameters"
         self._sync_actor_behavior_widgets()
         for field in self.active_fields:
-            self.field_boxes[field.key].text = str(config["parameters"].get(field.key, field.default))
+            self.field_boxes[field.key].text = str(
+                config["parameters"].get(field.key, field.default)
+            )
         self.env.reset(options=_build_config_options(config))
         print(f"Loaded scenario config from {scene_path}")
         self.set_status(
@@ -696,7 +840,9 @@ class SceneDesigner(GUI):
     def add_authored_actor_route(self, actor_type, waypoints):
         if len(waypoints) < 2:
             return
-        self.authored_scene_variation = deepcopy(self.authored_scene_variation or self._default_scene_variation())
+        self.authored_scene_variation = deepcopy(
+            self.authored_scene_variation or self._default_scene_variation()
+        )
         normalized_waypoints = [[int(point[0]), int(point[1])] for point in waypoints]
         actor_entry = {
             "type": actor_type,
@@ -707,10 +853,14 @@ class SceneDesigner(GUI):
             "speed": self.ACTOR_DEFAULT_SPEEDS[actor_type],
             "signal_state": "red",
             "behavior": self._default_actor_behavior(actor_type),
-            "variation": self._default_actor_variation(actor_type, self._default_actor_behavior(actor_type)),
+            "variation": self._default_actor_variation(
+                actor_type, self._default_actor_behavior(actor_type)
+            ),
         }
         if actor_type == "agent":
-            self.designed_actors = [actor for actor in self.designed_actors if actor["type"] != "agent"]
+            self.designed_actors = [
+                actor for actor in self.designed_actors if actor["type"] != "agent"
+            ]
         self.designed_actors.append(actor_entry)
         self.selected_actor_index = len(self.designed_actors) - 1
         self.loaded_scene_path = None
@@ -718,13 +868,17 @@ class SceneDesigner(GUI):
         self.refresh_scene_preview()
 
     def delete_selected_actor(self):
-        if self.selected_actor_index is None or self.selected_actor_index >= len(self.designed_actors):
+        if self.selected_actor_index is None or self.selected_actor_index >= len(
+            self.designed_actors
+        ):
             return
         del self.designed_actors[self.selected_actor_index]
         if not self.designed_actors:
             self.selected_actor_index = None
         else:
-            self.selected_actor_index = min(self.selected_actor_index, len(self.designed_actors) - 1)
+            self.selected_actor_index = min(
+                self.selected_actor_index, len(self.designed_actors) - 1
+            )
         self.loaded_scene_path = None
         self._sync_actor_behavior_widgets()
         self.refresh_scene_preview()
@@ -805,7 +959,9 @@ class SceneDesigner(GUI):
                         "behavior": actor["behavior"],
                         "variation": actor.get(
                             "variation",
-                            self._default_actor_variation(actor["type"], actor.get("behavior")),
+                            self._default_actor_variation(
+                                actor["type"], actor.get("behavior")
+                            ),
                         ),
                         **{k: actor[k] for k in RULE_FIELDS if k in actor},
                     }
@@ -818,13 +974,17 @@ class SceneDesigner(GUI):
                 "level": int(self.level_selector.selection.replace("Level ", "")),
                 "anchor": self.anchor,
                 "parameters": self.get_form_values(),
-                "variation": deepcopy(self.authored_scene_variation or self._default_scene_variation()),
+                "variation": deepcopy(
+                    self.authored_scene_variation or self._default_scene_variation()
+                ),
                 "actors": actor_records,
             }
         else:
             if not self.last_config:
                 print("No scenario anchored. Please click the map first.")
-                self.set_status("No anchor selected yet.", "Click the map before saving.")
+                self.set_status(
+                    "No anchor selected yet.", "Click the map before saving."
+                )
                 return
             config = dict(self.last_config)
             config["scene_id"] = scene_id
@@ -853,7 +1013,7 @@ class SceneDesigner(GUI):
 def main():
     import tyro
     from CarlaBEV.tools.debug.cfg import ArgsCarlaBEV, to_public_env_config
-    
+
     configure_logging()
     faulthandler.enable()
     logger.info(
@@ -911,12 +1071,18 @@ def main():
                         {
                             "event": event_name,
                             "ignored_count": ignored_quit_events,
-                            "window_size": surface.get_size() if surface is not None else None,
-                            "ms_since_window_event": pygame.time.get_ticks() - last_window_event_ms,
+                            "window_size": surface.get_size()
+                            if surface is not None
+                            else None,
+                            "ms_since_window_event": pygame.time.get_ticks()
+                            - last_window_event_ms,
                         },
                     )
                     continue
-                elif getattr(pygame, "WINDOWCLOSE", None) is not None and event.type == pygame.WINDOWCLOSE:
+                elif (
+                    getattr(pygame, "WINDOWCLOSE", None) is not None
+                    and event.type == pygame.WINDOWCLOSE
+                ):
                     logger.info("designer_window_close_event %s", {"event": event_name})
                     explicit_close_requested = True
                     running = False
@@ -969,7 +1135,9 @@ def main():
                         reset_options = (
                             _build_config_options(app.last_config)
                             if app.last_config is not None
-                            else build_random_navigation_options(RandomNavigationReset())
+                            else build_random_navigation_options(
+                                RandomNavigationReset()
+                            )
                         )
                         observation, info = env.reset(options=reset_options)
 

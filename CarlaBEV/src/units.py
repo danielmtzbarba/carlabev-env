@@ -256,8 +256,15 @@ class NpcMotion:
 
     def __post_init__(self):
         if self.route_geometry not in ("fillet_v1", "fillet_v2", "legacy"):
-            raise ValueError(f"route_geometry must be 'fillet_v1', 'fillet_v2' or 'legacy', got {self.route_geometry!r}")
-        for name in ("fillet_target_radius_m", "sample_spacing_m", "curve_lat_accel_mps2", "curve_decel_mps2"):
+            raise ValueError(
+                f"route_geometry must be 'fillet_v1', 'fillet_v2' or 'legacy', got {self.route_geometry!r}"
+            )
+        for name in (
+            "fillet_target_radius_m",
+            "sample_spacing_m",
+            "curve_lat_accel_mps2",
+            "curve_decel_mps2",
+        ):
             _require_positive(name, getattr(self, name))
 
 
@@ -290,8 +297,15 @@ class TrafficRules:
 
     def __post_init__(self):
         if self.car_following not in ("idm", "legacy"):
-            raise ValueError(f"car_following must be 'idm' or 'legacy', got {self.car_following!r}")
-        for name in ("junction_radius_m", "yield_lookahead_m", "yield_max_wait_s", "signal_lookahead_m"):
+            raise ValueError(
+                f"car_following must be 'idm' or 'legacy', got {self.car_following!r}"
+            )
+        for name in (
+            "junction_radius_m",
+            "yield_lookahead_m",
+            "yield_max_wait_s",
+            "signal_lookahead_m",
+        ):
             _require_positive(name, getattr(self, name))
         if float(self.stop_line_margin_m) < 0.0:
             raise ValueError("stop_line_margin_m must be >= 0")
@@ -304,7 +318,9 @@ class UnitContract:
     metric: MetricFrame = field(default_factory=MetricFrame)
     time: TimeConfig = field(default_factory=TimeConfig)
     ego: EgoPhysics = field(default_factory=EgoPhysics)
-    footprints: ActorFootprints = field(default_factory=lambda: ActorFootprints.from_profile(DEFAULT_GEOMETRY_PROFILE))
+    footprints: ActorFootprints = field(
+        default_factory=lambda: ActorFootprints.from_profile(DEFAULT_GEOMETRY_PROFILE)
+    )
     npc_motion: NpcMotion = field(default_factory=NpcMotion)
     scene: SceneUnits = field(default_factory=SceneUnits)
     horizon: EpisodeHorizon = field(default_factory=EpisodeHorizon)
@@ -395,17 +411,31 @@ class UnitContract:
         rules_defaults = TrafficRules()
         rules = TrafficRules(
             car_following=str(get("car_following", rules_defaults.car_following)),
-            signals_enabled=bool(get("traffic_signals_enabled", rules_defaults.signals_enabled)),
-            right_of_way_enabled=bool(
-                get("junction_right_of_way_enabled", rules_defaults.right_of_way_enabled)
+            signals_enabled=bool(
+                get("traffic_signals_enabled", rules_defaults.signals_enabled)
             ),
-            junction_radius_m=float(get("junction_radius_m", rules_defaults.junction_radius_m)),
+            right_of_way_enabled=bool(
+                get(
+                    "junction_right_of_way_enabled", rules_defaults.right_of_way_enabled
+                )
+            ),
+            junction_radius_m=float(
+                get("junction_radius_m", rules_defaults.junction_radius_m)
+            ),
         )
         motion_defaults = NpcMotion()
         npc_motion = NpcMotion(
-            route_geometry=str(get("npc_route_geometry", motion_defaults.route_geometry)),
-            fillet_target_radius_m=float(get("npc_fillet_target_radius_m", motion_defaults.fillet_target_radius_m)),
-            curve_lat_accel_mps2=float(get("npc_curve_lat_accel_mps2", motion_defaults.curve_lat_accel_mps2)),
+            route_geometry=str(
+                get("npc_route_geometry", motion_defaults.route_geometry)
+            ),
+            fillet_target_radius_m=float(
+                get(
+                    "npc_fillet_target_radius_m", motion_defaults.fillet_target_radius_m
+                )
+            ),
+            curve_lat_accel_mps2=float(
+                get("npc_curve_lat_accel_mps2", motion_defaults.curve_lat_accel_mps2)
+            ),
         )
         return cls(
             metric=metric,

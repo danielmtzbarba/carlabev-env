@@ -3,13 +3,7 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build]
-artifacts = [
-  "CarlaBEV/assets/**/*.json",
-  "CarlaBEV/assets/**/*.png",
-  "CarlaBEV/assets/**/*.pkl",
-  "CarlaBEV/docs/**/*.md",
-  "CarlaBEV/internal/**/*.md",
-]
+exclude = ["/CarlaBEV/assets/images", "/CarlaBEV/docs/history"]
 
 [tool.hatch.build.targets.wheel]
 packages = ["CarlaBEV"]
@@ -24,10 +18,9 @@ include = [
 
 [project]
 name = "CarlaBEV"
-version = "0.1.0"
+version = "0.9.0"
 description = "Bird's-eye-view Gymnasium simulator for autonomous-driving RL research"
 readme = "README.md"
-license = "Apache-2.0"
 license-files = ["LICENSE.md", "LICENSES/PythonRobotics-MIT.txt", "CarlaBEV/assets/Town01/NOTICE"]
 requires-python = ">=3.12"
 dependencies = [
@@ -54,6 +47,7 @@ carlabev = "CarlaBEV.cli.main:main"
 [project.urls]
 Homepage = "https://github.com/danielmtzbarba/carlabev-env"
 Repository = "https://github.com/danielmtzbarba/carlabev-env"
+Documentation = "https://github.com/danielmtzbarba/carlabev-env/tree/main/CarlaBEV/docs"
 Issues = "https://github.com/danielmtzbarba/carlabev-env/issues"
 
 [dependency-groups]

@@ -1,4 +1,5 @@
-import pygame 
+import pygame
+
 
 class Button:
     def __init__(self, rect, font, text="Button"):
@@ -9,7 +10,7 @@ class Button:
 
         # Colors
         self.default_color = (41, 128, 64)
-        self.hover_color   = (49, 148, 75)
+        self.hover_color = (49, 148, 75)
         self.pressed_color = (32, 104, 51)
         self.text_color = (255, 255, 255)
 

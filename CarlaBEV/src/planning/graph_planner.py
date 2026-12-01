@@ -2,7 +2,8 @@ import math
 import numpy as np
 import networkx as nx
 
-from CarlaBEV.src.planning.map_graph import MapGraph 
+from CarlaBEV.src.planning.map_graph import MapGraph
+
 
 class GraphPlanner(MapGraph):
     def __init__(self, graph_path, metric=None) -> None:
@@ -16,7 +17,8 @@ class GraphPlanner(MapGraph):
 
     def supports_semantic_turn_metrics(self):
         return any(
-            data.get("edge_kind") == "junction_connector" and data.get("turn_class") in {"left", "right", "straight"}
+            data.get("edge_kind") == "junction_connector"
+            and data.get("turn_class") in {"left", "right", "straight"}
             for _, _, data in self._G.edges(data=True)
         )
 
@@ -41,7 +43,9 @@ class GraphPlanner(MapGraph):
             return cache[node_id]
         direction = None
         for successor in self._G.successors(node_id):
-            vec = self.get_node_pos(successor).astype(float) - self.get_node_pos(node_id).astype(float)
+            vec = self.get_node_pos(successor).astype(float) - self.get_node_pos(
+                node_id
+            ).astype(float)
             norm = float(np.linalg.norm(vec))
             if norm > 1e-9:
                 direction = vec / norm
@@ -87,7 +91,9 @@ class GraphPlanner(MapGraph):
 
         for src, dst in zip(path_ids[:-1], path_ids[1:]):
             edge_data = self._G.get_edge_data(src, dst) or {}
-            length_m = float(edge_data.get("length_m", edge_data.get("cost_m", 0.0)) or 0.0)
+            length_m = float(
+                edge_data.get("length_m", edge_data.get("cost_m", 0.0)) or 0.0
+            )
             total_length_m += length_m
 
             edge_kind = edge_data.get("edge_kind")
@@ -144,19 +150,20 @@ class GraphPlanner(MapGraph):
                 target=target_node,
                 weight=self._edge_weight,
             )
-            return self.preproc_route(path) 
+            return self.preproc_route(path)
 
         except nx.NetworkXNoPath:
             print("No valid route found.")
             return None, None
 
-    def find_random_route(self,
-            lane_type='center',
-            min_distance=500,
-            max_distance=2000,
-            merge_threshold=10,
-            rng=None,
-            ):
+    def find_random_route(
+        self,
+        lane_type="center",
+        min_distance=500,
+        max_distance=2000,
+        merge_threshold=10,
+        rng=None,
+    ):
         """
         Randomly selects two nodes in the same lane within a distance threshold,
         computes the shortest path, merges close nodes, and visualizes it.
@@ -186,8 +193,8 @@ class GraphPlanner(MapGraph):
                             target=target,
                             weight=self._edge_weight,
                         )
-                        #merged_path = self.merge_close_nodes(path, threshold=merge_threshold)
-                        return self.preproc_route(path) #,merged_path
+                        # merged_path = self.merge_close_nodes(path, threshold=merge_threshold)
+                        return self.preproc_route(path)  # ,merged_path
                     except nx.NetworkXNoPath:
                         continue
         print("No valid route found.")
@@ -200,7 +207,7 @@ class GraphPlanner(MapGraph):
             rx.append(pos[1])
             ry.append(pos[0])
         return (rx, ry)
-    
+
     def get_random_nodes(self, min_distance, max_distance, *, rng=None):
         while True:
             if rng is None:
@@ -224,11 +231,10 @@ class GraphPlanner(MapGraph):
 
             if min_distance <= dist <= max_distance:
                 return start, end
-    
+
     def find_path(self, start, end, agent_type=None, threshold=10):
         merged_path, coords = [], []
         try:
-
             """
             if agent_type:
                 path = nx.shortest_path(self._G,
@@ -248,7 +254,7 @@ class GraphPlanner(MapGraph):
                     coords.append(pos)
         except nx.NetworkXNoPath:
             # not found
-            pass 
+            pass
         return merged_path, coords
 
 

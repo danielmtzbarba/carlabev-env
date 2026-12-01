@@ -34,10 +34,15 @@ from typing import Any
 
 from CarlaBEV.src.scenes.scene_spec import SceneSpec
 from CarlaBEV.src.scenes.scene_identity import SceneGenerationIdentity
-from CarlaBEV.src.managers.scene_library import SceneLibraryInvalidEntryError, load_scene_payload
+from CarlaBEV.src.managers.scene_library import (
+    SceneLibraryInvalidEntryError,
+    load_scene_payload,
+)
 
 
-def _fetch_scene_rows(db_path: str, *, sample: int | None, seed: int) -> list[dict[str, Any]]:
+def _fetch_scene_rows(
+    db_path: str, *, sample: int | None, seed: int
+) -> list[dict[str, Any]]:
     conn = sqlite3.connect(f"{Path(db_path).resolve().as_uri()}?mode=ro", uri=True)
     conn.row_factory = sqlite3.Row
     try:
@@ -50,8 +55,12 @@ def _fetch_scene_rows(db_path: str, *, sample: int | None, seed: int) -> list[di
         for row in rows:
             record = dict(row)
             try:
-                record["actors_payload"] = load_scene_payload(conn, record["scene_key"], json.loads(record.pop("actors_json")))
-                record["resolved_options"] = json.loads(record.pop("resolved_options_json"))
+                record["actors_payload"] = load_scene_payload(
+                    conn, record["scene_key"], json.loads(record.pop("actors_json"))
+                )
+                record["resolved_options"] = json.loads(
+                    record.pop("resolved_options_json")
+                )
             except (SceneLibraryInvalidEntryError, ValueError, TypeError) as exc:
                 record["entry_error"] = str(exc)
             records.append(record)
@@ -105,16 +114,33 @@ def verify_scene_library(
     try:
         for index, record in enumerate(records):
             if "entry_error" in record:
-                results.append({"scene_key": record["scene_key"], "status": "unreadable", "detail": record["entry_error"]})
+                results.append(
+                    {
+                        "scene_key": record["scene_key"],
+                        "status": "unreadable",
+                        "detail": record["entry_error"],
+                    }
+                )
                 continue
             try:
                 stored = SceneSpec.from_payload(record["actors_payload"])
-                identity = SceneGenerationIdentity.model_validate(stored.identity.get("generation"))
+                identity = SceneGenerationIdentity.model_validate(
+                    stored.identity.get("generation")
+                )
             except ValueError as exc:
-                results.append({"scene_key": record["scene_key"], "status": "unreadable", "detail": str(exc)})
+                results.append(
+                    {
+                        "scene_key": record["scene_key"],
+                        "status": "unreadable",
+                        "detail": str(exc),
+                    }
+                )
                 continue
             environment = identity.config.environment.model_dump()
-            env_key = (json.dumps(environment, sort_keys=True), record["generator_version"])
+            env_key = (
+                json.dumps(environment, sort_keys=True),
+                record["generator_version"],
+            )
             env = envs.get(env_key)
             if env is None:
                 env = CarlaBEV(
@@ -131,10 +157,19 @@ def verify_scene_library(
             options = dict(record["resolved_options"])
             t0 = time.perf_counter()
             try:
-                env.reset(seed=int(options.get("scene_seed", record["scene_seed"] or 0)), options=options)
+                env.reset(
+                    seed=int(options.get("scene_seed", record["scene_seed"] or 0)),
+                    options=options,
+                )
                 regenerated = env.scene_spec
             except Exception as exc:  # report, keep verifying the rest
-                results.append({"scene_key": record["scene_key"], "status": "error", "detail": f"{type(exc).__name__}: {exc}"})
+                results.append(
+                    {
+                        "scene_key": record["scene_key"],
+                        "status": "error",
+                        "detail": f"{type(exc).__name__}: {exc}",
+                    }
+                )
                 continue
             wall = time.perf_counter() - t0
             if regenerated.scene_key != stored.scene_key:
@@ -155,7 +190,9 @@ def verify_scene_library(
                 "wall_s": wall,
             }
             if not identical:
-                entry["detail"] = _first_difference(stored.to_payload(), regenerated.to_payload(), "spec")
+                entry["detail"] = _first_difference(
+                    stored.to_payload(), regenerated.to_payload(), "spec"
+                )
             results.append(entry)
             if progress:
                 progress(index, len(records), entry)
@@ -181,8 +218,15 @@ def _build_parser() -> argparse.ArgumentParser:
         prog="carlabev scene verify-library",
         description="Regenerate cached scenes on this machine and compare their spec digests with the library.",
     )
-    parser.add_argument("--scene-library-path", default="CarlaBEV/assets/scenes/scene_library.db")
-    parser.add_argument("--sample", type=int, default=None, help="Verify a random sample of N scenes (default: all)")
+    parser.add_argument(
+        "--scene-library-path", default="CarlaBEV/assets/scenes/scene_library.db"
+    )
+    parser.add_argument(
+        "--sample",
+        type=int,
+        default=None,
+        help="Verify a random sample of N scenes (default: all)",
+    )
     parser.add_argument("--seed", type=int, default=0, help="Sampling seed")
     parser.add_argument("--json", action="store_true", dest="as_json")
     parser.add_argument("--report", default=None, metavar="FILE.json")
@@ -199,9 +243,14 @@ def main(argv: list[str] | None = None) -> int:
         if args.quiet or args.as_json:
             return
         mark = "ok " if entry["status"] == "identical" else "!! "
-        print(f"  [{index + 1}/{total}] {mark}{entry['scene_key'][:16]}… {entry['status']} ({entry.get('wall_s', 0):.2f}s)", flush=True)
+        print(
+            f"  [{index + 1}/{total}] {mark}{entry['scene_key'][:16]}… {entry['status']} ({entry.get('wall_s', 0):.2f}s)",
+            flush=True,
+        )
 
-    report = verify_scene_library(args.scene_library_path, sample=args.sample, seed=args.seed, progress=progress)
+    report = verify_scene_library(
+        args.scene_library_path, sample=args.sample, seed=args.seed, progress=progress
+    )
     if args.report:
         with open(args.report, "w", encoding="utf-8") as handle:
             json.dump(report, handle, indent=2)
@@ -211,14 +260,21 @@ def main(argv: list[str] | None = None) -> int:
         from rich.console import Console
 
         console = Console() if sys.stdout.isatty() else Console(width=110)
-        verdict = "[bold green]PASS[/bold green]" if report["passed"] else "[bold red]FAIL[/bold red]"
+        verdict = (
+            "[bold green]PASS[/bold green]"
+            if report["passed"]
+            else "[bold red]FAIL[/bold red]"
+        )
         console.print(
             f"{verdict}  verified {report['checked']} scenes from {args.scene_library_path}: {report['counts']}  "
             f"wall={report['wall_time_s']:.1f}s"
         )
         for entry in report["results"]:
             if entry["status"] != "identical":
-                console.print(f"  [red]{entry['status']}[/red] {entry['scene_key']}: {entry.get('detail')}", highlight=False)
+                console.print(
+                    f"  [red]{entry['status']}[/red] {entry['scene_key']}: {entry.get('detail')}",
+                    highlight=False,
+                )
     return 0 if report["passed"] else 1
 
 

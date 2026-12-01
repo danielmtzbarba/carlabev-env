@@ -79,7 +79,9 @@ class Drawable:
 
     class_id: int
     body: Body | None = None  # oriented footprint (vehicles, pedestrians, ego)
-    rect_px: tuple[float, float, float, float] | None = None  # (left, top, w, h) in surface px (targets, strips)
+    rect_px: tuple[float, float, float, float] | None = (
+        None  # (left, top, w, h) in surface px (targets, strips)
+    )
 
 
 class WorldRenderer:
@@ -90,8 +92,14 @@ class WorldRenderer:
         self.frame = frame
         self.padding = int(padding)
         height, width = static_ids.shape
-        padded = np.full((height + 2 * self.padding, width + 2 * self.padding), int(SemanticClass.NON_DRIVABLE), dtype=np.uint8)
-        padded[self.padding : self.padding + height, self.padding : self.padding + width] = static_ids
+        padded = np.full(
+            (height + 2 * self.padding, width + 2 * self.padding),
+            int(SemanticClass.NON_DRIVABLE),
+            dtype=np.uint8,
+        )
+        padded[
+            self.padding : self.padding + height, self.padding : self.padding + width
+        ] = static_ids
         self.static = make_id_surface(padded)
         self.world = self.static.copy()
         self.size = self.world.get_size()
@@ -124,26 +132,48 @@ class WorldRenderer:
     def draw_body(self, body: Body, class_id: int) -> pygame.Rect:
         fp = body.footprint
         if not fp.oriented:
-            size_px = max(1, int(round(self.metric.distance_meters_to_surface(fp.length_m))))
-            width_px = max(1, int(round(self.metric.distance_meters_to_surface(fp.width_m))))
+            size_px = max(
+                1, int(round(self.metric.distance_meters_to_surface(fp.length_m)))
+            )
+            width_px = max(
+                1, int(round(self.metric.distance_meters_to_surface(fp.width_m)))
+            )
             cx, cy = self._to_px(*body.center())
             rect = pygame.Rect(0, 0, width_px, size_px)
             rect.center = (round(cx), round(cy))
             return self._remember(pygame.draw.rect(self.world, int(class_id), rect))
         if fp.shape == "circle":
             cx, cy = self._to_px(*body.center())
-            radius_px = max(1, int(round(self.metric.distance_meters_to_surface(fp.radius_m))))
-            return self._remember(pygame.draw.circle(self.world, int(class_id), (int(round(cx)), int(round(cy))), radius_px))
+            radius_px = max(
+                1, int(round(self.metric.distance_meters_to_surface(fp.radius_m)))
+            )
+            return self._remember(
+                pygame.draw.circle(
+                    self.world,
+                    int(class_id),
+                    (int(round(cx)), int(round(cy))),
+                    radius_px,
+                )
+            )
         points = [self._to_px(x, y) for x, y in body.corner_tuples()]
         return self._remember(pygame.draw.polygon(self.world, int(class_id), points))
 
-    def draw_surface_rect(self, left: float, top: float, width: float, height: float, class_id: int) -> pygame.Rect:
+    def draw_surface_rect(
+        self, left: float, top: float, width: float, height: float, class_id: int
+    ) -> pygame.Rect:
         """Axis-aligned rectangle given in *surface* px (converted into the render frame)."""
         origin = self.frame.world_to_surface((left, top))
-        rect = pygame.Rect(int(round(origin.x)), int(round(origin.y)), max(1, int(round(width))), max(1, int(round(height))))
+        rect = pygame.Rect(
+            int(round(origin.x)),
+            int(round(origin.y)),
+            max(1, int(round(width))),
+            max(1, int(round(height))),
+        )
         return self._remember(pygame.draw.rect(self.world, int(class_id), rect))
 
-    def draw_surface_square_centered(self, cx: float, cy: float, size_px: int, class_id: int) -> pygame.Rect:
+    def draw_surface_square_centered(
+        self, cx: float, cy: float, size_px: int, class_id: int
+    ) -> pygame.Rect:
         rect = self.frame.rect_from_world_center((cx, cy), (size_px, size_px))
         return self._remember(pygame.draw.rect(self.world, int(class_id), rect))
 

@@ -72,10 +72,15 @@ class EpisodeStats:
             self.npc_blocking_contact_steps += int(npc_contact.get("blocking", 0))
             self.npc_offroad_contact_steps += int(npc_contact.get("offroad", 0))
 
-        violations, _ = count_comfort_violations(comfort_metrics, DEFAULT_COMFORT_BOUNDS)
+        violations, _ = count_comfort_violations(
+            comfort_metrics, DEFAULT_COMFORT_BOUNDS
+        )
         self.comfort_step_violations.append(1.0 if violations > 0 else 0.0)
         self.harsh_brake_flags.append(
-            1.0 if float(hero.get("accel_long", 0.0)) < -DEFAULT_COMFORT_BOUNDS["accel_long"] else 0.0
+            1.0
+            if float(hero.get("accel_long", 0.0))
+            < -DEFAULT_COMFORT_BOUNDS["accel_long"]
+            else 0.0
         )
 
     @property
@@ -104,7 +109,11 @@ class EpisodeStats:
 
     @property
     def comfort_violation_rate(self):
-        return float(np.mean(self.comfort_step_violations)) if self.comfort_step_violations else 0.0
+        return (
+            float(np.mean(self.comfort_step_violations))
+            if self.comfort_step_violations
+            else 0.0
+        )
 
     @property
     def harsh_brake_rate(self):
@@ -112,11 +121,19 @@ class EpisodeStats:
 
     @property
     def npc_nondrivable_contact_fraction(self):
-        return self.npc_blocking_contact_steps / self.npc_moving_steps if self.npc_moving_steps else 0.0
+        return (
+            self.npc_blocking_contact_steps / self.npc_moving_steps
+            if self.npc_moving_steps
+            else 0.0
+        )
 
     @property
     def npc_sidewalk_contact_fraction(self):
-        return self.npc_offroad_contact_steps / self.npc_moving_steps if self.npc_moving_steps else 0.0
+        return (
+            self.npc_offroad_contact_steps / self.npc_moving_steps
+            if self.npc_moving_steps
+            else 0.0
+        )
 
 
 class Stats:

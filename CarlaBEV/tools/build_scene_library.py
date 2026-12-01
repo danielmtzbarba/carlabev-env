@@ -8,7 +8,11 @@ import sys
 
 from loguru import logger
 
-from CarlaBEV.config import EnvConfig, RandomNavigationReset, build_random_navigation_options
+from CarlaBEV.config import (
+    EnvConfig,
+    RandomNavigationReset,
+    build_random_navigation_options,
+)
 from CarlaBEV.envs.carlabev import CarlaBEV
 
 
@@ -205,9 +209,16 @@ def build_scene_library(
 
 
 def _build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(description="Build the SQLite scene library without stepping episodes.")
+    parser = argparse.ArgumentParser(
+        description="Build the SQLite scene library without stepping episodes."
+    )
     parser.add_argument("--episodes", type=int, default=100)
-    parser.add_argument("--size", type=int, default=128, help="Surface raster size the library is built for.")
+    parser.add_argument(
+        "--size",
+        type=int,
+        default=128,
+        help="Surface raster size the library is built for.",
+    )
     parser.add_argument("--scene-benchmark-id", default=None)
     parser.add_argument("--scene-profile-id", default=None)
     parser.add_argument("--scene-split", default=None)
@@ -241,7 +252,9 @@ def main() -> int:
     route_dist_range = None
     if args.min_distance is not None or args.max_distance is not None:
         if args.min_distance is None or args.max_distance is None:
-            raise SystemExit("Both --min-distance and --max-distance are required when overriding route distance.")
+            raise SystemExit(
+                "Both --min-distance and --max-distance are required when overriding route distance."
+            )
         route_dist_range = (int(args.min_distance), int(args.max_distance))
 
     summary = build_scene_library(

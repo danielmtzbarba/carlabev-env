@@ -2,12 +2,14 @@ import os
 import sys
 
 # Add carlabev env to path
-sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..')))
+sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
 
 from CarlaBEV.src.scenes.scenarios.jaywalk import JaywalkScenario
 
 scenario = JaywalkScenario(map_size=128)
-scene_dict, len_route = scenario.sample(level=1, config_file="CarlaBEV/assets/scenes/jaywalk_test.json")
+scene_dict, len_route = scenario.sample(
+    level=1, config_file="CarlaBEV/assets/scenes/jaywalk_test.json"
+)
 
 print("Jaywalk Scenario loaded successfully!")
 print(f"Agent Config: speed={scene_dict['agent'][2]}")

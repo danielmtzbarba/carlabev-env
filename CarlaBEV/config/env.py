@@ -29,7 +29,9 @@ from CarlaBEV.src.scenes.scenarios.specs import (
 
 
 ObsMode = Literal["bev_rgb", "bev_semantic", "bev_class", "vector"]
-SemanticMaskCh = Literal["binary", "2-class", "4-class", "5-class", "6-class", "7-class"]
+SemanticMaskCh = Literal[
+    "binary", "2-class", "4-class", "5-class", "6-class", "7-class"
+]
 TemporalFusionMode = Literal["stack", "vehicle_temporal", "vehicle_weighted"]
 ActionMode = Literal["discrete", "continuous"]
 RewardMode = Literal["shaping", "carl"]
@@ -174,12 +176,16 @@ class EnvConfig(BaseModel):
         action_profile_id = normalized.get("action_profile_id")
         if action_profile_id is None:
             action_mode = normalized.get("action_mode", "discrete")
-            normalized["action_profile_id"] = LEGACY_ACTION_PROFILE_IDS.get(action_mode, "discrete9_v1")
+            normalized["action_profile_id"] = LEGACY_ACTION_PROFILE_IDS.get(
+                action_mode, "discrete9_v1"
+            )
 
         reward_profile_id = normalized.get("reward_profile_id")
         if reward_profile_id is None:
             reward_mode = normalized.get("reward_mode", "carl")
-            normalized["reward_profile_id"] = LEGACY_REWARD_PROFILE_IDS.get(reward_mode, "carl_base_v1")
+            normalized["reward_profile_id"] = LEGACY_REWARD_PROFILE_IDS.get(
+                reward_mode, "carl_base_v1"
+            )
 
         return normalized
 
@@ -189,10 +195,17 @@ class EnvConfig(BaseModel):
             raise ValueError("frame_stack must be >= 1")
         if self.temporal_fusion_mode != "stack":
             if self.obs_mode != "bev_semantic":
-                raise ValueError("temporal_fusion_mode requires obs_mode='bev_semantic'")
+                raise ValueError(
+                    "temporal_fusion_mode requires obs_mode='bev_semantic'"
+                )
             if self.frame_stack < 3:
                 raise ValueError("temporal_fusion_mode requires frame_stack >= 3")
-            if self.semantic_mask_ch not in {"4-class", "5-class", "6-class", "7-class"}:
+            if self.semantic_mask_ch not in {
+                "4-class",
+                "5-class",
+                "6-class",
+                "7-class",
+            }:
                 raise ValueError(
                     "temporal_fusion_mode requires a semantic_mask_ch with a vehicle channel "
                     "(one of: '4-class', '5-class', '6-class', '7-class')"
@@ -201,10 +214,18 @@ class EnvConfig(BaseModel):
             raise ValueError("obs_size dimensions must be >= 1")
         if not (0.0 < self.physics_dt <= 1.0):
             raise ValueError("physics_dt must be a positive number of seconds <= 1.0")
-        for name in ("ego_accel_mps2", "ego_brake_decel_mps2", "speed_limit_mps", "proximity_radius_m"):
+        for name in (
+            "ego_accel_mps2",
+            "ego_brake_decel_mps2",
+            "speed_limit_mps",
+            "proximity_radius_m",
+        ):
             if not getattr(self, name) > 0.0:
                 raise ValueError(f"{name} must be > 0")
-        if self.max_episode_duration_s is not None and not self.max_episode_duration_s > 0.0:
+        if (
+            self.max_episode_duration_s is not None
+            and not self.max_episode_duration_s > 0.0
+        ):
             raise ValueError("max_episode_duration_s must be > 0 seconds")
         if not self.offroad_terminate_after_s > 0.0:
             raise ValueError("offroad_terminate_after_s must be > 0 seconds")
@@ -213,7 +234,9 @@ class EnvConfig(BaseModel):
         if self.map_contact_inset_m < 0.0:
             raise ValueError("map_contact_inset_m must be >= 0")
         if self.scene_library_require_hit and not self.scene_library_enabled:
-            raise ValueError("scene_library_require_hit=True requires scene_library_enabled=True")
+            raise ValueError(
+                "scene_library_require_hit=True requires scene_library_enabled=True"
+            )
         if self.max_actions < 1:
             raise ValueError("max_actions must be >= 1")
         # The metric frame (map assets, routes, anchors) is defined for one surface scale.
@@ -226,7 +249,9 @@ class EnvConfig(BaseModel):
             if self.display_fps < 1:
                 raise ValueError("display_fps must be >= 1 or None")
             if self.fps is not None:
-                raise ValueError("display_fps (interpolated real-time viewer) and fps (frame cap) are mutually exclusive")
+                raise ValueError(
+                    "display_fps (interpolated real-time viewer) and fps (frame cap) are mutually exclusive"
+                )
         if not 0.0 <= self.ego_anchor_x_frac <= 1.0:
             raise ValueError("ego_anchor_x_frac must be within [0.0, 1.0]")
         if not 0.0 <= self.ego_anchor_y_frac <= 1.0:
@@ -315,11 +340,7 @@ def _to_mapping(value: Any):
     if is_dataclass(value):
         return asdict(value)
     if hasattr(value, "__dict__"):
-        return {
-            key: val
-            for key, val in vars(value).items()
-            if not key.startswith("_")
-        }
+        return {key: val for key, val in vars(value).items() if not key.startswith("_")}
     return value
 
 
@@ -329,57 +350,62 @@ def _to_env_mapping(value: Any):
         return raw
     if not isinstance(raw, dict):
         return raw
-    env = {key: val for key, val in raw.items() if key in {
-        "seed",
-        "fps",
-        "physics_dt",
-        "action_repeat",
-        "display_fps",
-        "size",
-        "ego_accel_mps2",
-        "ego_brake_decel_mps2",
-        "speed_limit_mps",
-        "proximity_radius_m",
-        "max_episode_duration_s",
-        "offroad_terminate_after_s",
-        "geometry_profile",
-        "env_id",
-        "map_name",
-        "obs_size",
-        "semantic_mask_ch",
-        "temporal_fusion_mode",
-        "fov_masked",
-        "ego_anchor_x_frac",
-        "ego_anchor_y_frac",
-        "frame_stack",
-        "render_mode",
-        "max_actions",
-        "scenes_path",
-        "traffic_enabled",
-        "traffic_lifecycle_enabled",
-        "traffic_respawn_margin_m",
-        "car_following",
-        "traffic_signals_enabled",
-        "junction_right_of_way_enabled",
-        "junction_radius_m",
-        "route_direction_metrics_enabled",
-        "map_collision_mode",
-        "map_offroad_footprint_fraction",
-        "map_contact_inset_m",
-        "npc_map_contact_metrics_enabled",
-        "npc_route_geometry",
-        "npc_fillet_target_radius_m",
-        "npc_curve_lat_accel_mps2",
-        "scene_library_enabled",
-        "scene_library_path",
-        "scene_library_read_only",
-        "scene_library_require_hit",
-        "scene_library_generator_version",
-        "variation_policy",
-        "variation_profile",
-        "action_profile_id",
-        "reward_profile_id",
-    }}
+    env = {
+        key: val
+        for key, val in raw.items()
+        if key
+        in {
+            "seed",
+            "fps",
+            "physics_dt",
+            "action_repeat",
+            "display_fps",
+            "size",
+            "ego_accel_mps2",
+            "ego_brake_decel_mps2",
+            "speed_limit_mps",
+            "proximity_radius_m",
+            "max_episode_duration_s",
+            "offroad_terminate_after_s",
+            "geometry_profile",
+            "env_id",
+            "map_name",
+            "obs_size",
+            "semantic_mask_ch",
+            "temporal_fusion_mode",
+            "fov_masked",
+            "ego_anchor_x_frac",
+            "ego_anchor_y_frac",
+            "frame_stack",
+            "render_mode",
+            "max_actions",
+            "scenes_path",
+            "traffic_enabled",
+            "traffic_lifecycle_enabled",
+            "traffic_respawn_margin_m",
+            "car_following",
+            "traffic_signals_enabled",
+            "junction_right_of_way_enabled",
+            "junction_radius_m",
+            "route_direction_metrics_enabled",
+            "map_collision_mode",
+            "map_offroad_footprint_fraction",
+            "map_contact_inset_m",
+            "npc_map_contact_metrics_enabled",
+            "npc_route_geometry",
+            "npc_fillet_target_radius_m",
+            "npc_curve_lat_accel_mps2",
+            "scene_library_enabled",
+            "scene_library_path",
+            "scene_library_read_only",
+            "scene_library_require_hit",
+            "scene_library_generator_version",
+            "variation_policy",
+            "variation_profile",
+            "action_profile_id",
+            "reward_profile_id",
+        }
+    }
     if "obs_mode" in raw:
         env["obs_mode"] = raw["obs_mode"]
     elif raw.get("obs_space") == "vector":
@@ -435,7 +461,11 @@ def validate_env_config(cfg: EnvConfig | dict[str, Any]) -> EnvConfig:
 
 
 def validate_run_config(cfg: RunConfig | dict[str, Any]) -> RunConfig:
-    run_cfg = cfg if isinstance(cfg, RunConfig) else RunConfig.model_validate(_to_run_mapping(cfg))
+    run_cfg = (
+        cfg
+        if isinstance(cfg, RunConfig)
+        else RunConfig.model_validate(_to_run_mapping(cfg))
+    )
     if run_cfg.env.obs_mode in {"vector", "bev_class"}:
         raise ValueError(
             f"obs_mode={run_cfg.env.obs_mode!r} is not supported through make_env()/wrap_env() yet. "
@@ -461,7 +491,14 @@ def get_env_capabilities() -> dict[str, Any]:
         for path in maps_root.iterdir()
         if path.is_dir() and (path / f"{path.name}-1024-sem.png").exists()
     )
-    semantic_mask_channels = ["binary", "2-class", "4-class", "5-class", "6-class", "7-class"]
+    semantic_mask_channels = [
+        "binary",
+        "2-class",
+        "4-class",
+        "5-class",
+        "6-class",
+        "7-class",
+    ]
     temporal_fusion_modes = ["stack", "vehicle_temporal", "vehicle_weighted"]
     return {
         "maps": maps,

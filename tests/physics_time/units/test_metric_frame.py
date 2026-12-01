@@ -93,14 +93,18 @@ def test_actor_footprints_are_expressed_in_meters():
     pedestrian = Pedestrian(map_size=128, routeX=[0, 10, 20], routeY=[0, 0, 0])
     ego = make_ego(5.0)
     realistic = ActorFootprints.realistic()
-    assert vehicle.length_m == realistic.vehicle_length_m == 4.5 and vehicle.width_m == 1.8
+    assert (
+        vehicle.length_m == realistic.vehicle_length_m == 4.5 and vehicle.width_m == 1.8
+    )
     assert pedestrian.length_m == realistic.pedestrian_size_m == 0.6
     assert (ego.length_m, ego.width_m) == (4.5, 1.8)
     assert vehicle.size == 14 and pedestrian.size == 2 and (ego.w, ego.l) == (6, 14)
 
     legacy = UnitContract(footprints=ActorFootprints.legacy())
     vehicle = Vehicle(map_size=128, routeX=[0, 10, 20], routeY=[0, 0, 0], units=legacy)
-    pedestrian = Pedestrian(map_size=128, routeX=[0, 10, 20], routeY=[0, 0, 0], units=legacy)
+    pedestrian = Pedestrian(
+        map_size=128, routeX=[0, 10, 20], routeY=[0, 0, 0], units=legacy
+    )
     ego = make_ego(5.0, units=legacy)
     assert vehicle.length_m == ActorFootprints().vehicle_length_m == 1.25
     assert pedestrian.length_m == 0.625 and ego.length_m == ego.width_m == 1.25

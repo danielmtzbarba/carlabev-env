@@ -63,7 +63,9 @@ class GUI:
         }
 
         self.left_panel_rect = pygame.Rect(0, 0, 320, self.screen.get_height())
-        self.right_panel_rect = pygame.Rect(self.screen.get_width() - 260, 0, 260, self.screen.get_height())
+        self.right_panel_rect = pygame.Rect(
+            self.screen.get_width() - 260, 0, 260, self.screen.get_height()
+        )
         self.left_body_rect = pygame.Rect(0, 0, 0, 0)
         self.map_rect = pygame.Rect(0, 0, 100, 100)
         self._map_surface_size = (128, 128)
@@ -91,8 +93,12 @@ class GUI:
         self.editor_tab_rects = {}
 
         self.scene_name = TextBox((0, 0, 100, 36), self.font, "Scene1")
-        self.scenario_selector = Selector((0, 0, 100, 100), self.font, list_scenario_ids())
-        self.level_selector = Selector((0, 0, 100, 100), self.font, ["Level 1", "Level 2", "Level 3", "Level 4"])
+        self.scenario_selector = Selector(
+            (0, 0, 100, 100), self.font, list_scenario_ids()
+        )
+        self.level_selector = Selector(
+            (0, 0, 100, 100), self.font, ["Level 1", "Level 2", "Level 3", "Level 4"]
+        )
         self.field_boxes = {}
         self.active_fields = []
         self.sync_scenario_form()
@@ -130,7 +136,12 @@ class GUI:
         window_w, window_h = window_size or desktop_size
         effective_h = min(desktop_h, window_h)
         effective_w = min(desktop_w, window_w)
-        if desktop_w >= 1800 and desktop_h >= 1000 and window_w >= 1400 and window_h >= 850:
+        if (
+            desktop_w >= 1800
+            and desktop_h >= 1000
+            and window_w >= 1400
+            and window_h >= 850
+        ):
             return "wide"
         if effective_h <= 700:
             return "dense"
@@ -193,7 +204,9 @@ class GUI:
 
     def _display_snapshot(self):
         info = pygame.display.Info()
-        window_size = pygame.display.get_window_size() if pygame.display.get_surface() else None
+        window_size = (
+            pygame.display.get_window_size() if pygame.display.get_surface() else None
+        )
         return {
             "driver": pygame.display.get_driver(),
             "display_index": self._get_display_index(),
@@ -256,8 +269,12 @@ class GUI:
         screen_h = max(1, desktop_size[1])
         max_window_width = max(320, screen_w - self.layout_cfg.window_margin_x)
         max_window_height = max(240, screen_h - self.layout_cfg.window_margin_y)
-        window_width = min(int(screen_w * self.layout_cfg.window_width_ratio), max_window_width)
-        window_height = min(int(screen_h * self.layout_cfg.window_height_ratio), max_window_height)
+        window_width = min(
+            int(screen_w * self.layout_cfg.window_width_ratio), max_window_width
+        )
+        window_height = min(
+            int(screen_h * self.layout_cfg.window_height_ratio), max_window_height
+        )
         if screen_w >= self.min_window_size[0]:
             window_width = max(self.min_window_size[0], window_width)
         if screen_h >= self.min_window_size[1]:
@@ -309,25 +326,36 @@ class GUI:
             self._display_index = current_display_index
             self._last_display_index = current_display_index
         if current_size[0] <= 0 or current_size[1] <= 0:
-            logger.info("designer_ignoring_invalid_window_size[refresh] %s", {"window_size": current_size})
+            logger.info(
+                "designer_ignoring_invalid_window_size[refresh] %s",
+                {"window_size": current_size},
+            )
             return
-        if self._window_size_below_minimum(current_size) and self._desktop_supports_minimum_window(current_desktop_size):
+        if self._window_size_below_minimum(
+            current_size
+        ) and self._desktop_supports_minimum_window(current_desktop_size):
             self._user_resized_window = False
-            surface, current_size = self._recover_window_size(current_desktop_size, current_size, "refresh")
+            surface, current_size = self._recover_window_size(
+                current_desktop_size, current_size, "refresh"
+            )
             if surface is None:
                 return
         if desktop_changed:
             self._desktop_size = current_desktop_size
             self._last_desktop_size = current_desktop_size
             if not self._user_resized_window:
-                surface, current_size = self._recover_window_size(current_desktop_size, current_size, "refresh_desktop")
+                surface, current_size = self._recover_window_size(
+                    current_desktop_size, current_size, "refresh_desktop"
+                )
                 if surface is None:
                     return
         self._refresh_layout_preset(current_desktop_size, current_size, "refresh")
         if current_size != self._last_window_size or desktop_changed or display_changed:
             self.screen = surface
             self._last_window_size = current_size
-            self._apply_responsive_metrics(*current_size, desktop_size=current_desktop_size)
+            self._apply_responsive_metrics(
+                *current_size, desktop_size=current_desktop_size
+            )
             self.update_layout(self._map_surface_size)
             self._log_display_changes("refresh")
 
@@ -337,12 +365,20 @@ class GUI:
             return None
         current_size = surface.get_size()
         if current_size[0] <= 0 or current_size[1] <= 0:
-            logger.info("designer_ignoring_invalid_window_size[%s] %s", reason, {"window_size": current_size})
+            logger.info(
+                "designer_ignoring_invalid_window_size[%s] %s",
+                reason,
+                {"window_size": current_size},
+            )
             return None
         current_desktop_size = self._get_desktop_size()
-        if self._window_size_below_minimum(current_size) and self._desktop_supports_minimum_window(current_desktop_size):
+        if self._window_size_below_minimum(
+            current_size
+        ) and self._desktop_supports_minimum_window(current_desktop_size):
             self._user_resized_window = False
-            surface, current_size = self._recover_window_size(current_desktop_size, current_size, reason)
+            surface, current_size = self._recover_window_size(
+                current_desktop_size, current_size, reason
+            )
             if surface is None:
                 return None
         else:
@@ -369,49 +405,104 @@ class GUI:
             scale *= 0.86
         elif screen_h <= 980:
             scale *= 0.92
-        self.ui_scale = max(self.layout_cfg.scale_min, min(scale, self.layout_cfg.scale_max))
+        self.ui_scale = max(
+            self.layout_cfg.scale_min, min(scale, self.layout_cfg.scale_max)
+        )
 
-        self.spacing_xs = max(4, int(round(self.layout_cfg.spacing_xs_base * self.ui_scale)))
-        self.spacing_sm = max(8, int(round(self.layout_cfg.spacing_sm_base * self.ui_scale)))
-        self.spacing_md = max(12, int(round(self.layout_cfg.spacing_md_base * self.ui_scale)))
-        self.spacing_lg = max(16, int(round(self.layout_cfg.spacing_lg_base * self.ui_scale)))
-        self.panel_padding = max(18, int(round(self.layout_cfg.panel_padding_base * self.ui_scale)))
-        self.section_pad = max(10, int(round(self.layout_cfg.section_padding_base * self.ui_scale)))
-        self.option_height = max(28, int(round(self.layout_cfg.option_height_base * self.ui_scale)))
-        self.option_gap = max(4, int(round(self.layout_cfg.option_gap_base * self.ui_scale)))
-        self.textbox_height = max(36, int(round(self.layout_cfg.textbox_height_base * self.ui_scale)))
-        self.button_height = max(36, int(round(self.layout_cfg.button_height_base * self.ui_scale)))
-        self.timeline_height = max(10, int(round(self.layout_cfg.timeline_height_base * self.ui_scale)))
-        self.section_radius = max(14, int(round(self.layout_cfg.section_radius_base * self.ui_scale)))
-        self.card_radius = max(14, int(round(self.layout_cfg.card_radius_base * self.ui_scale)))
-        self.selector_title_gap = max(14, int(round(self.layout_cfg.section_title_gap_base * self.ui_scale)))
-        self.param_label_gap = max(12, int(round(self.layout_cfg.param_label_gap_base * self.ui_scale)))
-        self.frame_pad = max(16, int(round(self.layout_cfg.frame_padding_base * self.ui_scale)))
+        self.spacing_xs = max(
+            4, int(round(self.layout_cfg.spacing_xs_base * self.ui_scale))
+        )
+        self.spacing_sm = max(
+            8, int(round(self.layout_cfg.spacing_sm_base * self.ui_scale))
+        )
+        self.spacing_md = max(
+            12, int(round(self.layout_cfg.spacing_md_base * self.ui_scale))
+        )
+        self.spacing_lg = max(
+            16, int(round(self.layout_cfg.spacing_lg_base * self.ui_scale))
+        )
+        self.panel_padding = max(
+            18, int(round(self.layout_cfg.panel_padding_base * self.ui_scale))
+        )
+        self.section_pad = max(
+            10, int(round(self.layout_cfg.section_padding_base * self.ui_scale))
+        )
+        self.option_height = max(
+            28, int(round(self.layout_cfg.option_height_base * self.ui_scale))
+        )
+        self.option_gap = max(
+            4, int(round(self.layout_cfg.option_gap_base * self.ui_scale))
+        )
+        self.textbox_height = max(
+            36, int(round(self.layout_cfg.textbox_height_base * self.ui_scale))
+        )
+        self.button_height = max(
+            36, int(round(self.layout_cfg.button_height_base * self.ui_scale))
+        )
+        self.timeline_height = max(
+            10, int(round(self.layout_cfg.timeline_height_base * self.ui_scale))
+        )
+        self.section_radius = max(
+            14, int(round(self.layout_cfg.section_radius_base * self.ui_scale))
+        )
+        self.card_radius = max(
+            14, int(round(self.layout_cfg.card_radius_base * self.ui_scale))
+        )
+        self.selector_title_gap = max(
+            14, int(round(self.layout_cfg.section_title_gap_base * self.ui_scale))
+        )
+        self.param_label_gap = max(
+            12, int(round(self.layout_cfg.param_label_gap_base * self.ui_scale))
+        )
+        self.frame_pad = max(
+            16, int(round(self.layout_cfg.frame_padding_base * self.ui_scale))
+        )
         self.header_x = self.panel_padding
         self.header_y = self.panel_padding
-        self.header_gap = max(10, int(round(self.layout_cfg.header_gap_base * self.ui_scale)))
-        self.timeline_handle_radius = max(6, int(round(self.layout_cfg.timeline_handle_radius_base * self.ui_scale)))
-        self.button_radius = max(10, int(round(self.layout_cfg.button_radius_base * self.ui_scale)))
+        self.header_gap = max(
+            10, int(round(self.layout_cfg.header_gap_base * self.ui_scale))
+        )
+        self.timeline_handle_radius = max(
+            6, int(round(self.layout_cfg.timeline_handle_radius_base * self.ui_scale))
+        )
+        self.button_radius = max(
+            10, int(round(self.layout_cfg.button_radius_base * self.ui_scale))
+        )
 
         self.font = pygame.font.SysFont(
             None,
-            max(self.layout_cfg.font_body_min, int(round(self.layout_cfg.font_body_base * self.ui_scale))),
+            max(
+                self.layout_cfg.font_body_min,
+                int(round(self.layout_cfg.font_body_base * self.ui_scale)),
+            ),
         )
         self.font_small = pygame.font.SysFont(
             None,
-            max(self.layout_cfg.font_small_min, int(round(self.layout_cfg.font_small_base * self.ui_scale))),
+            max(
+                self.layout_cfg.font_small_min,
+                int(round(self.layout_cfg.font_small_base * self.ui_scale)),
+            ),
         )
         self.font_title = pygame.font.SysFont(
             None,
-            max(self.layout_cfg.font_title_min, int(round(self.layout_cfg.font_title_base * self.ui_scale))),
+            max(
+                self.layout_cfg.font_title_min,
+                int(round(self.layout_cfg.font_title_base * self.ui_scale)),
+            ),
         )
         self.font_section = pygame.font.SysFont(
             None,
-            max(self.layout_cfg.font_section_min, int(round(self.layout_cfg.font_section_base * self.ui_scale))),
+            max(
+                self.layout_cfg.font_section_min,
+                int(round(self.layout_cfg.font_section_base * self.ui_scale)),
+            ),
         )
         self.font_button = pygame.font.SysFont(
             None,
-            max(self.layout_cfg.font_body_min + 2, int(round((self.layout_cfg.font_body_base + 2) * self.ui_scale))),
+            max(
+                self.layout_cfg.font_body_min + 2,
+                int(round((self.layout_cfg.font_body_base + 2) * self.ui_scale)),
+            ),
         )
 
         for widget in (
@@ -445,7 +536,9 @@ class GUI:
             self.refresh_actor_detail_fonts()
 
     def handle_timeline_event(self, event):
-        if event.type == pygame.MOUSEBUTTONDOWN and self.timeline_rect.collidepoint(event.pos):
+        if event.type == pygame.MOUSEBUTTONDOWN and self.timeline_rect.collidepoint(
+            event.pos
+        ):
             self.update_frame_from_mouse(event.pos[0])
         elif event.type == pygame.MOUSEMOTION and event.buttons[0]:
             if self.timeline_rect.collidepoint(event.pos):
@@ -479,15 +572,27 @@ class GUI:
             return self._handle_window_size_event("videoresize")
 
         window_size_changed = getattr(pygame, "WINDOWSIZECHANGED", None)
-        if self._allow_window_resize and window_size_changed is not None and event.type == window_size_changed:
+        if (
+            self._allow_window_resize
+            and window_size_changed is not None
+            and event.type == window_size_changed
+        ):
             return self._handle_window_size_event("windowsizechanged")
 
         window_resized = getattr(pygame, "WINDOWRESIZED", None)
-        if self._allow_window_resize and window_resized is not None and event.type == window_resized:
+        if (
+            self._allow_window_resize
+            and window_resized is not None
+            and event.type == window_resized
+        ):
             return self._handle_window_size_event("windowresized")
 
         window_display_changed = getattr(pygame, "WINDOWDISPLAYCHANGED", None)
-        if self._allow_window_resize and window_display_changed is not None and event.type == window_display_changed:
+        if (
+            self._allow_window_resize
+            and window_display_changed is not None
+            and event.type == window_display_changed
+        ):
             self._user_resized_window = False
             self._refresh_window_metrics()
             return None
@@ -526,43 +631,58 @@ class GUI:
                         self.on_editor_tab_changed()
                     return None
 
-        if hasattr(self, "handle_actor_detail_event") and self.handle_actor_detail_event(event):
+        if hasattr(
+            self, "handle_actor_detail_event"
+        ) and self.handle_actor_detail_event(event):
             return None
 
         ignored_click = False
         if event.type == pygame.MOUSEBUTTONUP:
-            ignored_click = any(
-                rect.collidepoint(event.pos)
-                for rect in [
-                    self.scene_name.rect,
-                    self.scenario_selector.rect,
-                    self.level_selector.rect,
-                    self.listbox.rect,
-                    self.save_btn.rect,
-                    self.load_btn.rect,
-                    self.anchor_btn.rect,
-                    self.del_btn.rect,
-                    self.place_ego_btn.rect,
-                    self.place_vehicle_btn.rect,
-                    self.place_ped_btn.rect,
-                    self.place_light_btn.rect,
-                    self.finish_route_btn.rect,
-                    self.add_rdm_actor_btn.rect,
-                    self.play_btn.rect,
-                ]
-            ) or any(box.rect.collidepoint(event.pos) for box in self.field_boxes.values()) or any(
-                rect.collidepoint(event.pos) for rect in self.actor_row_rects
+            ignored_click = (
+                any(
+                    rect.collidepoint(event.pos)
+                    for rect in [
+                        self.scene_name.rect,
+                        self.scenario_selector.rect,
+                        self.level_selector.rect,
+                        self.listbox.rect,
+                        self.save_btn.rect,
+                        self.load_btn.rect,
+                        self.anchor_btn.rect,
+                        self.del_btn.rect,
+                        self.place_ego_btn.rect,
+                        self.place_vehicle_btn.rect,
+                        self.place_ped_btn.rect,
+                        self.place_light_btn.rect,
+                        self.finish_route_btn.rect,
+                        self.add_rdm_actor_btn.rect,
+                        self.play_btn.rect,
+                    ]
+                )
+                or any(
+                    box.rect.collidepoint(event.pos)
+                    for box in self.field_boxes.values()
+                )
+                or any(rect.collidepoint(event.pos) for rect in self.actor_row_rects)
             )
 
-        if event.type == pygame.MOUSEBUTTONUP and not ignored_click and self.map_rect.collidepoint(event.pos):
+        if (
+            event.type == pygame.MOUSEBUTTONUP
+            and not ignored_click
+            and self.map_rect.collidepoint(event.pos)
+        ):
             if self.map_click_mode == "anchor":
                 self.map_click_mode = None
                 return {"action": "anchor", "pos": event.pos}
             if self.map_click_mode == "actor_route":
                 map_pos = self.screen_to_map_pos(event.pos)
                 if map_pos is not None:
-                    self.pending_actor_waypoints.append([int(map_pos[0]), int(map_pos[1])])
-                    actor_name = (self.pending_actor_type or "actor").replace("agent", "ego")
+                    self.pending_actor_waypoints.append(
+                        [int(map_pos[0]), int(map_pos[1])]
+                    )
+                    actor_name = (self.pending_actor_type or "actor").replace(
+                        "agent", "ego"
+                    )
                     self.set_status(
                         f"{actor_name.title()} route has {len(self.pending_actor_waypoints)} waypoint(s).",
                         "Click to add more waypoints, then use Finish Route.",
@@ -573,7 +693,10 @@ class GUI:
             self.env.reset(
                 options=build_random_navigation_options(RandomNavigationReset())
             )
-            self.set_status("Loaded a random traffic scene.", "Choose a scenario and click the map to return to authored mode.")
+            self.set_status(
+                "Loaded a random traffic scene.",
+                "Choose a scenario and click the map to return to authored mode.",
+            )
             return "rdm"
 
         if self.play_btn.handle_event(event):
@@ -599,7 +722,10 @@ class GUI:
             self.pending_actor_start = None
             self.pending_actor_type = None
             self.pending_actor_waypoints = []
-            self.set_status("Click the map to place the scenario anchor.", "Anchor placement is active.")
+            self.set_status(
+                "Click the map to place the scenario anchor.",
+                "Anchor placement is active.",
+            )
             return None
 
         if self.place_ego_btn.handle_event(event):
@@ -607,7 +733,10 @@ class GUI:
             self.pending_actor_type = "agent"
             self.pending_actor_start = None
             self.pending_actor_waypoints = []
-            self.set_status("Click the ego route waypoints.", "Use Finish Route when the route is complete.")
+            self.set_status(
+                "Click the ego route waypoints.",
+                "Use Finish Route when the route is complete.",
+            )
             return None
 
         if self.place_vehicle_btn.handle_event(event):
@@ -615,7 +744,10 @@ class GUI:
             self.pending_actor_type = "vehicle"
             self.pending_actor_start = None
             self.pending_actor_waypoints = []
-            self.set_status("Click the vehicle route waypoints.", "Use Finish Route when the route is complete.")
+            self.set_status(
+                "Click the vehicle route waypoints.",
+                "Use Finish Route when the route is complete.",
+            )
             return None
 
         if self.place_ped_btn.handle_event(event):
@@ -623,7 +755,10 @@ class GUI:
             self.pending_actor_type = "pedestrian"
             self.pending_actor_start = None
             self.pending_actor_waypoints = []
-            self.set_status("Click the pedestrian route waypoints.", "Use Finish Route when the route is complete.")
+            self.set_status(
+                "Click the pedestrian route waypoints.",
+                "Use Finish Route when the route is complete.",
+            )
             return None
 
         if self.place_light_btn.handle_event(event):
@@ -631,11 +766,18 @@ class GUI:
             self.pending_actor_type = "traffic_light"
             self.pending_actor_start = None
             self.pending_actor_waypoints = []
-            self.set_status("Click the traffic-light strip waypoints.", "Use Finish Route when the strip is complete.")
+            self.set_status(
+                "Click the traffic-light strip waypoints.",
+                "Use Finish Route when the strip is complete.",
+            )
             return None
 
         if self.finish_route_btn.handle_event(event):
-            if self.map_click_mode == "actor_route" and self.pending_actor_type and len(self.pending_actor_waypoints) >= 2:
+            if (
+                self.map_click_mode == "actor_route"
+                and self.pending_actor_type
+                and len(self.pending_actor_waypoints) >= 2
+            ):
                 actor_type = self.pending_actor_type
                 waypoints = list(self.pending_actor_waypoints)
                 self.pending_actor_start = None
@@ -647,13 +789,18 @@ class GUI:
                     "actor_type": actor_type,
                     "waypoints": waypoints,
                 }
-            self.set_status("Route needs at least two waypoints.", "Add waypoints on the map before finishing the route.")
+            self.set_status(
+                "Route needs at least two waypoints.",
+                "Add waypoints on the map before finishing the route.",
+            )
             return None
 
         if self.del_btn.handle_event(event):
             if self.selected_actor_index is not None:
                 return {"action": "delete_actor", "index": self.selected_actor_index}
-            self.set_status("No actor selected.", "Select an actor row before deleting it.")
+            self.set_status(
+                "No actor selected.", "Select an actor row before deleting it."
+            )
             return None
 
         return None
@@ -693,7 +840,10 @@ class GUI:
         )
         right_w = min(
             int((self.layout_cfg.right_panel_width_max + 28) * panel_scale),
-            max(int((self.layout_cfg.right_panel_width_min + 18) * panel_scale), screen_w // 4),
+            max(
+                int((self.layout_cfg.right_panel_width_min + 18) * panel_scale),
+                screen_w // 4,
+            ),
         )
         center_min_w = self.layout_cfg.center_panel_min_width
         if left_w + right_w + center_min_w > screen_w:
@@ -711,16 +861,28 @@ class GUI:
         self.left_panel_rect = pygame.Rect(0, 0, left_w, screen_h)
         self.right_panel_rect = pygame.Rect(screen_w - right_w, 0, right_w, screen_h)
         header_title_y = self.header_y
-        header_subtitle_y = header_title_y + self.font_title.get_height() + self.spacing_xs
-        left_header_h = (
-            header_subtitle_y
-            + self.font_small.get_height()
-            + self.spacing_lg
+        header_subtitle_y = (
+            header_title_y + self.font_title.get_height() + self.spacing_xs
         )
-        self.left_header_title_pos = (self.left_panel_rect.x + self.header_x, header_title_y)
-        self.left_header_subtitle_pos = (self.left_panel_rect.x + self.header_x, header_subtitle_y)
-        self.right_header_title_pos = (self.right_panel_rect.x + self.header_x, header_title_y)
-        self.right_header_subtitle_pos = (self.right_panel_rect.x + self.header_x, header_subtitle_y)
+        left_header_h = (
+            header_subtitle_y + self.font_small.get_height() + self.spacing_lg
+        )
+        self.left_header_title_pos = (
+            self.left_panel_rect.x + self.header_x,
+            header_title_y,
+        )
+        self.left_header_subtitle_pos = (
+            self.left_panel_rect.x + self.header_x,
+            header_subtitle_y,
+        )
+        self.right_header_title_pos = (
+            self.right_panel_rect.x + self.header_x,
+            header_title_y,
+        )
+        self.right_header_subtitle_pos = (
+            self.right_panel_rect.x + self.header_x,
+            header_subtitle_y,
+        )
         self.left_body_rect = pygame.Rect(
             self.left_panel_rect.x,
             self.left_panel_rect.y + left_header_h,
@@ -765,14 +927,20 @@ class GUI:
         self._layout_dirty = False
 
     def _clamp_actor_list_scroll(self):
-        max_scroll = max(0, len(self.designed_actors) - max(1, len(self.actor_row_rects)))
-        self.actor_list_scroll_offset = max(0, min(self.actor_list_scroll_offset, max_scroll))
+        max_scroll = max(
+            0, len(self.designed_actors) - max(1, len(self.actor_row_rects))
+        )
+        self.actor_list_scroll_offset = max(
+            0, min(self.actor_list_scroll_offset, max_scroll)
+        )
 
     def _handle_actor_list_scroll(self, event):
         if self.actor_list_rect.width <= 0 or self.actor_list_rect.height <= 0:
             return False
         mouse_pos = pygame.mouse.get_pos()
-        if event.type == pygame.MOUSEBUTTONDOWN and self.actor_list_rect.collidepoint(mouse_pos):
+        if event.type == pygame.MOUSEBUTTONDOWN and self.actor_list_rect.collidepoint(
+            mouse_pos
+        ):
             if event.button == 4:
                 self.actor_list_scroll_offset -= 1
                 self._clamp_actor_list_scroll()
@@ -781,7 +949,9 @@ class GUI:
                 self.actor_list_scroll_offset += 1
                 self._clamp_actor_list_scroll()
                 return True
-        if event.type == pygame.MOUSEWHEEL and self.actor_list_rect.collidepoint(mouse_pos):
+        if event.type == pygame.MOUSEWHEEL and self.actor_list_rect.collidepoint(
+            mouse_pos
+        ):
             self.actor_list_scroll_offset -= int(event.y)
             self._clamp_actor_list_scroll()
             return True
@@ -802,14 +972,22 @@ class GUI:
         setup_option_gap = max(2, self.option_gap - 1)
         self.scenario_selector.set_metrics(setup_option_height, setup_option_gap)
         self.level_selector.set_metrics(setup_option_height, setup_option_gap)
-        scenario_h = len(self.scenario_selector.options) * setup_option_height + max(0, len(self.scenario_selector.options) - 1) * setup_option_gap
-        level_h = len(self.level_selector.options) * setup_option_height + max(0, len(self.level_selector.options) - 1) * setup_option_gap
+        scenario_h = (
+            len(self.scenario_selector.options) * setup_option_height
+            + max(0, len(self.scenario_selector.options) - 1) * setup_option_gap
+        )
+        level_h = (
+            len(self.level_selector.options) * setup_option_height
+            + max(0, len(self.level_selector.options) - 1) * setup_option_gap
+        )
         gap = self.spacing_md
         col_count = 2 if len(self.active_fields) > 3 else 1
         field_w = left_w if col_count == 1 else (left_w - gap) // 2
         row_h = label_h + field_label_gap + param_textbox_h + field_row_gap
         actor_row_h = self.font_small.get_height() + self.spacing_sm
-        actor_list_rows = min(max(1, len(self.designed_actors)), self.actor_list_max_visible_rows)
+        actor_list_rows = min(
+            max(1, len(self.designed_actors)), self.actor_list_max_visible_rows
+        )
         actor_list_h = actor_row_h * actor_list_rows + self.spacing_sm
         actor_button_gap = self.spacing_sm
         actor_button_w = (left_w - actor_button_gap) // 2
@@ -832,7 +1010,9 @@ class GUI:
             + max(28, self.textbox_height - 8)
         )
 
-        rows = math.ceil(len(self.active_fields) / col_count) if self.active_fields else 0
+        rows = (
+            math.ceil(len(self.active_fields) / col_count) if self.active_fields else 0
+        )
         params_content_h = 0
         if rows > 0:
             params_content_h = rows * (label_h + field_label_gap + param_textbox_h)
@@ -850,7 +1030,11 @@ class GUI:
             + card_bottom_pad
         )
         section_heights = {
-            "scene_name": card_top_pad + card_title_h + card_header_gap + self.textbox_height + card_bottom_pad,
+            "scene_name": card_top_pad
+            + card_title_h
+            + card_header_gap
+            + self.textbox_height
+            + card_bottom_pad,
             "setup": (
                 card_top_pad
                 + card_title_h
@@ -860,7 +1044,18 @@ class GUI:
                 + max(scenario_h, level_h)
                 + card_bottom_pad
             ),
-            "editor": card_top_pad + tab_h + card_header_gap + max(params_content_h, actors_section_h - card_top_pad - tab_h - card_header_gap - card_bottom_pad) + card_bottom_pad,
+            "editor": card_top_pad
+            + tab_h
+            + card_header_gap
+            + max(
+                params_content_h,
+                actors_section_h
+                - card_top_pad
+                - tab_h
+                - card_header_gap
+                - card_bottom_pad,
+            )
+            + card_bottom_pad,
         }
         section_order = ["scene_name", "setup", "editor"]
         natural_gap = self.spacing_lg
@@ -894,7 +1089,10 @@ class GUI:
         )
         self.scene_name.rect = pygame.Rect(
             left_x,
-            self.section_rects["scene_name"].y + card_top_pad + card_title_h + card_header_gap,
+            self.section_rects["scene_name"].y
+            + card_top_pad
+            + card_title_h
+            + card_header_gap,
             left_w,
             self.textbox_height,
         )
@@ -906,7 +1104,12 @@ class GUI:
             left_w + 2 * self.section_pad,
             section_heights["setup"],
         )
-        setup_content_y = self.section_rects["setup"].y + card_top_pad + card_title_h + card_header_gap
+        setup_content_y = (
+            self.section_rects["setup"].y
+            + card_top_pad
+            + card_title_h
+            + card_header_gap
+        )
         scenario_y = setup_content_y + label_h + field_label_gap
         self.scenario_selector.rect = pygame.Rect(
             left_x,
@@ -943,9 +1146,13 @@ class GUI:
             row = idx // col_count
             box_x = left_x + col * (field_w + gap)
             box_y = params_y + row * row_h + label_h + field_label_gap
-            self.field_boxes[field.key].rect = pygame.Rect(box_x, box_y, field_w, param_textbox_h)
+            self.field_boxes[field.key].rect = pygame.Rect(
+                box_x, box_y, field_w, param_textbox_h
+            )
         actor_buttons_y = editor_content_y
-        self.place_ego_btn.rect = pygame.Rect(left_x, actor_buttons_y, actor_button_w, self.button_height)
+        self.place_ego_btn.rect = pygame.Rect(
+            left_x, actor_buttons_y, actor_button_w, self.button_height
+        )
         self.place_vehicle_btn.rect = pygame.Rect(
             left_x + actor_button_w + actor_button_gap,
             actor_buttons_y,
@@ -980,10 +1187,17 @@ class GUI:
         self.actor_row_rects = []
         actor_card_x = self.section_rects["editor"].x + self.section_pad
         actor_card_w = self.section_rects["editor"].width - 2 * self.section_pad
-        self.actor_list_rect = pygame.Rect(actor_card_x, actor_list_y, actor_card_w, actor_list_h)
+        self.actor_list_rect = pygame.Rect(
+            actor_card_x, actor_list_y, actor_card_w, actor_list_h
+        )
         for idx in range(actor_list_rows):
             self.actor_row_rects.append(
-                pygame.Rect(actor_card_x, actor_list_y + idx * actor_row_h, actor_card_w, actor_row_h)
+                pygame.Rect(
+                    actor_card_x,
+                    actor_list_y + idx * actor_row_h,
+                    actor_card_w,
+                    actor_row_h,
+                )
             )
         self._clamp_actor_list_scroll()
         self.actor_detail_rect = pygame.Rect(
@@ -1009,35 +1223,59 @@ class GUI:
         right_card_top_pad = self.section_pad
         right_card_bottom_pad = self.section_pad
         preview_card_y = self.right_body_rect.y + self.spacing_sm
-        preview_card_h = right_card_top_pad + right_card_title_h + max(4, self.spacing_xs // 2) + fov_size + max(6, right_card_bottom_pad - self.spacing_xs)
+        preview_card_h = (
+            right_card_top_pad
+            + right_card_title_h
+            + max(4, self.spacing_xs // 2)
+            + fov_size
+            + max(6, right_card_bottom_pad - self.spacing_xs)
+        )
         preview_card_w = min(
             right_w + 2 * self.section_pad,
             fov_size + 2 * (self.section_pad + self.spacing_sm),
         )
         self.preview_card_rect = pygame.Rect(
-            self.right_panel_rect.x + (self.right_panel_rect.width - preview_card_w) // 2,
+            self.right_panel_rect.x
+            + (self.right_panel_rect.width - preview_card_w) // 2,
             preview_card_y,
             preview_card_w,
             preview_card_h,
         )
         self.fov_rect = pygame.Rect(
             self.right_panel_rect.x + (self.right_panel_rect.width - fov_size) // 2,
-            self.preview_card_rect.y + right_card_top_pad + right_card_title_h + self.spacing_xs,
+            self.preview_card_rect.y
+            + right_card_top_pad
+            + right_card_title_h
+            + self.spacing_xs,
             fov_size,
             fov_size,
         )
         anchor_y = self.right_body_rect.y + self.spacing_sm
-        self.anchor_btn.rect = pygame.Rect(right_x, anchor_y, right_w, self.button_height)
+        self.anchor_btn.rect = pygame.Rect(
+            right_x, anchor_y, right_w, self.button_height
+        )
         self.preview_card_rect.y = self.anchor_btn.rect.bottom + self.spacing_lg
-        self.fov_rect.y = self.preview_card_rect.y + right_card_top_pad + right_card_title_h + self.spacing_xs
+        self.fov_rect.y = (
+            self.preview_card_rect.y
+            + right_card_top_pad
+            + right_card_title_h
+            + self.spacing_xs
+        )
         action_y = self.preview_card_rect.bottom + self.spacing_lg
         self.play_btn.rect = pygame.Rect(right_x, action_y, right_w, self.button_height)
-        self.add_rdm_actor_btn.rect = pygame.Rect(right_x, self.play_btn.rect.bottom + self.spacing_md, right_w, self.button_height)
+        self.add_rdm_actor_btn.rect = pygame.Rect(
+            right_x,
+            self.play_btn.rect.bottom + self.spacing_md,
+            right_w,
+            self.button_height,
+        )
 
         visible_scene_rows = min(max(1, len(self.listbox.items)), 5)
         listbox_row_h = max(24, self.option_height - 4)
         listbox_gap = max(4, self.option_gap)
-        self.listbox.set_metrics(listbox_row_h, listbox_gap, padding=self.section_pad, max_visible_rows=5)
+        self.listbox.set_metrics(
+            listbox_row_h, listbox_gap, padding=self.section_pad, max_visible_rows=5
+        )
         listbox_h = (
             2 * self.section_pad
             + visible_scene_rows * listbox_row_h
@@ -1047,11 +1285,17 @@ class GUI:
             right_x - self.section_pad,
             self.add_rdm_actor_btn.rect.bottom + self.spacing_lg,
             right_w + 2 * self.section_pad,
-            listbox_h + self.font_section.get_height() + self.spacing_sm + self.section_pad,
+            listbox_h
+            + self.font_section.get_height()
+            + self.spacing_sm
+            + self.section_pad,
         )
         self.listbox.rect = pygame.Rect(
             self.saved_scenes_rect.x + self.section_pad,
-            self.saved_scenes_rect.y + self.section_pad + self.font_section.get_height() + self.spacing_sm,
+            self.saved_scenes_rect.y
+            + self.section_pad
+            + self.font_section.get_height()
+            + self.spacing_sm,
             self.saved_scenes_rect.width - 2 * self.section_pad,
             listbox_h,
         )
@@ -1109,23 +1353,40 @@ class GUI:
     def draw_fov(self):
         self._draw_card_rect(self.preview_card_rect)
         title = self.font_section.render("FOV Preview", True, self.colors["text"])
-        title_rect = title.get_rect(centerx=self.fov_rect.centerx, y=self.preview_card_rect.y + max(6, self.section_pad - self.spacing_xs))
+        title_rect = title.get_rect(
+            centerx=self.fov_rect.centerx,
+            y=self.preview_card_rect.y + max(6, self.section_pad - self.spacing_xs),
+        )
         self.screen.blit(title, title_rect)
 
         vehicle_surface = self.env.map.canvas
         if vehicle_surface is not None:
-            scaled = pygame.transform.scale(vehicle_surface, (self.fov_rect.width, self.fov_rect.height))
+            scaled = pygame.transform.scale(
+                vehicle_surface, (self.fov_rect.width, self.fov_rect.height)
+            )
             self.screen.blit(scaled, self.fov_rect.topleft)
         else:
-            pygame.draw.rect(self.screen, (18, 20, 24), self.fov_rect, border_radius=self.button_radius)
+            pygame.draw.rect(
+                self.screen,
+                (18, 20, 24),
+                self.fov_rect,
+                border_radius=self.button_radius,
+            )
             text = self.font.render("No FOV", True, (220, 223, 228))
             self.screen.blit(text, text.get_rect(center=self.fov_rect.center))
 
     def draw_timeline(self):
-        pygame.draw.rect(self.screen, (208, 214, 220), self.timeline_rect, border_radius=self.timeline_handle_radius)
+        pygame.draw.rect(
+            self.screen,
+            (208, 214, 220),
+            self.timeline_rect,
+            border_radius=self.timeline_handle_radius,
+        )
         if self.total_frames <= 0:
             return
-        handle_x = self.timeline_rect.x + int((self.current_frame / self.total_frames) * self.timeline_rect.width)
+        handle_x = self.timeline_rect.x + int(
+            (self.current_frame / self.total_frames) * self.timeline_rect.width
+        )
         handle_x = max(
             self.timeline_rect.x + self.timeline_handle_radius,
             min(self.timeline_rect.right - self.timeline_handle_radius, handle_x),
@@ -1143,7 +1404,11 @@ class GUI:
         self._refresh_window_metrics()
         map_surface = self.env.map.map_surface
         self._map_crop_rect = self._compute_map_crop_rect(map_surface)
-        if not self._layout_ready or self._layout_dirty or map_surface.get_size() != self._map_surface_size:
+        if (
+            not self._layout_ready
+            or self._layout_dirty
+            or map_surface.get_size() != self._map_surface_size
+        ):
             self.update_layout(map_surface.get_size())
         self.screen.fill(self.colors["app_bg"])
 
@@ -1156,8 +1421,20 @@ class GUI:
     def _draw_side_panels(self):
         pygame.draw.rect(self.screen, self.colors["panel_bg"], self.left_panel_rect)
         pygame.draw.rect(self.screen, self.colors["panel_bg"], self.right_panel_rect)
-        pygame.draw.line(self.screen, self.colors["border"], self.left_panel_rect.topright, self.left_panel_rect.bottomright, 1)
-        pygame.draw.line(self.screen, self.colors["border"], self.right_panel_rect.topleft, self.right_panel_rect.bottomleft, 1)
+        pygame.draw.line(
+            self.screen,
+            self.colors["border"],
+            self.left_panel_rect.topright,
+            self.left_panel_rect.bottomright,
+            1,
+        )
+        pygame.draw.line(
+            self.screen,
+            self.colors["border"],
+            self.right_panel_rect.topleft,
+            self.right_panel_rect.bottomleft,
+            1,
+        )
 
     def _draw_left_panel(self):
         self.screen.blit(
@@ -1165,7 +1442,11 @@ class GUI:
             self.left_header_title_pos,
         )
         self.screen.blit(
-            self.font_small.render("Configure a scenario, then place it on the map.", True, self.colors["muted"]),
+            self.font_small.render(
+                "Configure a scenario, then place it on the map.",
+                True,
+                self.colors["muted"],
+            ),
             self.left_header_subtitle_pos,
         )
         previous_clip = self.screen.get_clip()
@@ -1185,16 +1466,34 @@ class GUI:
             self.section_rects["setup"].x + self.section_pad,
             self.section_rects["setup"].y + self.section_pad,
         )
-        scenario_label_y = self.scenario_selector.rect.y - self.spacing_xs - self.font_small.get_height()
-        level_label_y = self.level_selector.rect.y - self.spacing_xs - self.font_small.get_height()
-        self._draw_label("Scenario", self.scenario_selector.rect.x, scenario_label_y, small=True)
+        scenario_label_y = (
+            self.scenario_selector.rect.y
+            - self.spacing_xs
+            - self.font_small.get_height()
+        )
+        level_label_y = (
+            self.level_selector.rect.y - self.spacing_xs - self.font_small.get_height()
+        )
+        self._draw_label(
+            "Scenario", self.scenario_selector.rect.x, scenario_label_y, small=True
+        )
         self.scenario_selector.draw(self.screen)
-        self._draw_label("Difficulty", self.level_selector.rect.x, level_label_y, small=True)
+        self._draw_label(
+            "Difficulty", self.level_selector.rect.x, level_label_y, small=True
+        )
         self.level_selector.draw(self.screen)
 
         self._draw_soft_section(self.section_rects["editor"])
-        self._draw_tab_button(self.editor_tab_rects["parameters"], "Parameters", active=self.editor_tab == "parameters")
-        self._draw_tab_button(self.editor_tab_rects["actors"], "Actors", active=self.editor_tab == "actors")
+        self._draw_tab_button(
+            self.editor_tab_rects["parameters"],
+            "Parameters",
+            active=self.editor_tab == "parameters",
+        )
+        self._draw_tab_button(
+            self.editor_tab_rects["actors"],
+            "Actors",
+            active=self.editor_tab == "actors",
+        )
 
         if self.editor_tab == "parameters":
             for field in self.active_fields:
@@ -1233,8 +1532,12 @@ class GUI:
             is_selected = actor_idx == self.selected_actor_index
             bg = (227, 238, 255) if is_selected else (246, 247, 249)
             border = self.colors["accent"] if is_selected else (204, 209, 216)
-            pygame.draw.rect(self.screen, bg, row_rect, border_radius=self.button_radius)
-            pygame.draw.rect(self.screen, border, row_rect, 1, border_radius=self.button_radius)
+            pygame.draw.rect(
+                self.screen, bg, row_rect, border_radius=self.button_radius
+            )
+            pygame.draw.rect(
+                self.screen, border, row_rect, 1, border_radius=self.button_radius
+            )
             if actor_idx >= len(self.designed_actors):
                 continue
             actor = self.designed_actors[actor_idx]
@@ -1243,12 +1546,24 @@ class GUI:
             waypoints = actor.get("waypoints") or [actor["start"], actor["end"]]
             start = waypoints[0]
             end = waypoints[-1]
-            prefix = f"{label}/{role}" if role and role not in {actor["type"], "ego"} else label
+            prefix = (
+                f"{label}/{role}"
+                if role and role not in {actor["type"], "ego"}
+                else label
+            )
             text = f"{prefix}: {len(waypoints)} pts ({start[0]}, {start[1]}) -> ({end[0]}, {end[1]})"
             dot_color = actor_colors.get(actor["type"], self.colors["accent"])
-            pygame.draw.circle(self.screen, dot_color, (row_rect.x + 10, row_rect.centery), 4)
+            pygame.draw.circle(
+                self.screen, dot_color, (row_rect.x + 10, row_rect.centery), 4
+            )
             surf = self.font_small.render(text, True, self.colors["text"])
-            self.screen.blit(surf, (row_rect.x + 20, row_rect.y + (row_rect.height - surf.get_height()) // 2))
+            self.screen.blit(
+                surf,
+                (
+                    row_rect.x + 20,
+                    row_rect.y + (row_rect.height - surf.get_height()) // 2,
+                ),
+            )
         self.screen.set_clip(previous_clip)
 
         visible_rows = max(1, len(self.actor_row_rects))
@@ -1261,13 +1576,24 @@ class GUI:
                 track_w,
                 self.actor_list_rect.height - 2 * self.spacing_xs,
             )
-            pygame.draw.rect(self.screen, (220, 225, 232), track_rect, border_radius=track_w // 2)
-            thumb_h = max(18, int(track_rect.height * (visible_rows / max(1, len(self.designed_actors)))))
+            pygame.draw.rect(
+                self.screen, (220, 225, 232), track_rect, border_radius=track_w // 2
+            )
+            thumb_h = max(
+                18,
+                int(
+                    track_rect.height
+                    * (visible_rows / max(1, len(self.designed_actors)))
+                ),
+            )
             thumb_y = track_rect.y + int(
-                (track_rect.height - thumb_h) * (self.actor_list_scroll_offset / max(1, max_scroll))
+                (track_rect.height - thumb_h)
+                * (self.actor_list_scroll_offset / max(1, max_scroll))
             )
             thumb_rect = pygame.Rect(track_rect.x, thumb_y, track_rect.width, thumb_h)
-            pygame.draw.rect(self.screen, (178, 186, 197), thumb_rect, border_radius=track_w // 2)
+            pygame.draw.rect(
+                self.screen, (178, 186, 197), thumb_rect, border_radius=track_w // 2
+            )
 
     def _draw_actor_overlay(self):
         actor_colors = {
@@ -1287,19 +1613,38 @@ class GUI:
             pygame.draw.lines(self.screen, color, False, screen_points, width)
             for point in screen_points[1:-1]:
                 pygame.draw.circle(self.screen, color, point, 4)
-            pygame.draw.circle(self.screen, (50, 180, 80), screen_points[0], 6 if idx == self.selected_actor_index else 5)
-            pygame.draw.circle(self.screen, (215, 80, 80), screen_points[-1], 6 if idx == self.selected_actor_index else 5)
+            pygame.draw.circle(
+                self.screen,
+                (50, 180, 80),
+                screen_points[0],
+                6 if idx == self.selected_actor_index else 5,
+            )
+            pygame.draw.circle(
+                self.screen,
+                (215, 80, 80),
+                screen_points[-1],
+                6 if idx == self.selected_actor_index else 5,
+            )
         if self.pending_actor_waypoints:
-            pending_points = [self.map_to_screen_pos(point) for point in self.pending_actor_waypoints]
+            pending_points = [
+                self.map_to_screen_pos(point) for point in self.pending_actor_waypoints
+            ]
             pending_points = [point for point in pending_points if point is not None]
             if len(pending_points) >= 2:
-                pygame.draw.lines(self.screen, self.colors["accent"], False, pending_points, 2)
+                pygame.draw.lines(
+                    self.screen, self.colors["accent"], False, pending_points, 2
+                )
             for point in pending_points:
                 pygame.draw.circle(self.screen, self.colors["accent"], point, 5)
 
     def _draw_center_canvas(self):
         frame_rect = self.map_rect.inflate(self.frame_pad, self.frame_pad)
-        pygame.draw.rect(self.screen, self.colors["canvas_frame"], frame_rect, border_radius=self.card_radius + 4)
+        pygame.draw.rect(
+            self.screen,
+            self.colors["canvas_frame"],
+            frame_rect,
+            border_radius=self.card_radius + 4,
+        )
         pygame.draw.rect(
             self.screen,
             self.colors["canvas_bg"],
@@ -1312,8 +1657,16 @@ class GUI:
         self.screen.blit(scaled_map, self.map_rect.topleft)
         self._draw_actor_overlay()
 
-        help_text = self.font_small.render(self.current_map_help_text(), True, self.colors["muted"])
-        self.screen.blit(help_text, (self.map_rect.x, self.timeline_rect.y - self.font_small.get_height() - self.spacing_sm))
+        help_text = self.font_small.render(
+            self.current_map_help_text(), True, self.colors["muted"]
+        )
+        self.screen.blit(
+            help_text,
+            (
+                self.map_rect.x,
+                self.timeline_rect.y - self.font_small.get_height() - self.spacing_sm,
+            ),
+        )
         self.draw_timeline()
 
     def _draw_right_panel(self):
@@ -1322,7 +1675,9 @@ class GUI:
             self.right_header_title_pos,
         )
         self.screen.blit(
-            self.font_small.render("Run, inspect, and save the current setup.", True, self.colors["muted"]),
+            self.font_small.render(
+                "Run, inspect, and save the current setup.", True, self.colors["muted"]
+            ),
             self.right_header_subtitle_pos,
         )
 
@@ -1342,39 +1697,76 @@ class GUI:
 
     def update_frame_from_mouse(self, mouse_x):
         rel_x = max(0, min(mouse_x - self.timeline_rect.x, self.timeline_rect.width))
-        self.current_frame = int((rel_x / max(1, self.timeline_rect.width)) * self.total_frames)
+        self.current_frame = int(
+            (rel_x / max(1, self.timeline_rect.width)) * self.total_frames
+        )
 
     def _draw_card(self, x, y, width, height):
         rect = pygame.Rect(x, y, width, height)
         self._draw_card_rect(rect)
 
     def _draw_card_rect(self, rect):
-        pygame.draw.rect(self.screen, self.colors["card_bg"], rect, border_radius=self.card_radius)
-        pygame.draw.rect(self.screen, self.colors["border"], rect, width=1, border_radius=self.card_radius)
+        pygame.draw.rect(
+            self.screen, self.colors["card_bg"], rect, border_radius=self.card_radius
+        )
+        pygame.draw.rect(
+            self.screen,
+            self.colors["border"],
+            rect,
+            width=1,
+            border_radius=self.card_radius,
+        )
 
     def _draw_soft_section(self, rect):
-        pygame.draw.rect(self.screen, (250, 251, 252), rect, border_radius=self.section_radius)
-        pygame.draw.rect(self.screen, (214, 219, 226), rect, width=1, border_radius=self.section_radius)
+        pygame.draw.rect(
+            self.screen, (250, 251, 252), rect, border_radius=self.section_radius
+        )
+        pygame.draw.rect(
+            self.screen,
+            (214, 219, 226),
+            rect,
+            width=1,
+            border_radius=self.section_radius,
+        )
 
     def _draw_label(self, text, x, y, small=False):
         font = self.font_small if small else self.font
         self.screen.blit(font.render(text, True, self.colors["muted"]), (x, y))
 
     def _draw_section_header(self, text, x, y):
-        self.screen.blit(self.font_section.render(text, True, self.colors["text"]), (x, y))
+        self.screen.blit(
+            self.font_section.render(text, True, self.colors["text"]), (x, y)
+        )
 
     def _draw_tab_button(self, rect, text, active=False):
         bg = self.colors["accent_soft"] if active else (246, 247, 249)
         border = self.colors["accent"] if active else (204, 209, 216)
         text_color = (18, 73, 170) if active else self.colors["text"]
         pygame.draw.rect(self.screen, bg, rect, border_radius=self.button_radius)
-        pygame.draw.rect(self.screen, border, rect, 1 if not active else 2, border_radius=self.button_radius)
+        pygame.draw.rect(
+            self.screen,
+            border,
+            rect,
+            1 if not active else 2,
+            border_radius=self.button_radius,
+        )
         label = self.font.render(text, True, text_color)
         self.screen.blit(label, label.get_rect(center=rect.center))
 
     def _draw_disabled_button(self, rect, text):
-        pygame.draw.rect(self.screen, self.colors["success_soft"], rect, border_radius=self.button_radius)
-        pygame.draw.rect(self.screen, self.colors["border"], rect, width=1, border_radius=self.button_radius)
+        pygame.draw.rect(
+            self.screen,
+            self.colors["success_soft"],
+            rect,
+            border_radius=self.button_radius,
+        )
+        pygame.draw.rect(
+            self.screen,
+            self.colors["border"],
+            rect,
+            width=1,
+            border_radius=self.button_radius,
+        )
         label = self.font.render(text, True, self.colors["success"])
         self.screen.blit(label, label.get_rect(center=rect.center))
 
@@ -1386,15 +1778,24 @@ class GUI:
             track_w,
             self.left_body_rect.height - 2 * self.spacing_sm,
         )
-        pygame.draw.rect(self.screen, (220, 225, 232), track_rect, border_radius=track_w // 2)
+        pygame.draw.rect(
+            self.screen, (220, 225, 232), track_rect, border_radius=track_w // 2
+        )
         max_scroll = max(1, self.left_content_height - self.left_body_rect.height)
         thumb_h = max(
-            int(track_rect.height * (self.left_body_rect.height / max(1, self.left_content_height))),
+            int(
+                track_rect.height
+                * (self.left_body_rect.height / max(1, self.left_content_height))
+            ),
             self.layout_cfg.scroll_thumb_min,
         )
-        thumb_y = track_rect.y + int((track_rect.height - thumb_h) * (self.left_scroll_offset / max_scroll))
+        thumb_y = track_rect.y + int(
+            (track_rect.height - thumb_h) * (self.left_scroll_offset / max_scroll)
+        )
         thumb_rect = pygame.Rect(track_rect.x, thumb_y, track_rect.width, thumb_h)
-        pygame.draw.rect(self.screen, (178, 186, 197), thumb_rect, border_radius=track_w // 2)
+        pygame.draw.rect(
+            self.screen, (178, 186, 197), thumb_rect, border_radius=track_w // 2
+        )
 
     def _draw_wrapped_text(self, text, rect, font, color):
         words = text.split()
@@ -1428,7 +1829,9 @@ class GUI:
         sustained_rows = np.where(row_activity_ratio > sustained_threshold)[0]
         if sustained_rows.size > 0:
             top_cut = int(sustained_rows[0])
-            max_trim = int(surface.get_height() * self.layout_cfg.crop_top_trim_ratio_max)
+            max_trim = int(
+                surface.get_height() * self.layout_cfg.crop_top_trim_ratio_max
+            )
             top_cut = min(top_cut, max_trim)
             if top_cut > 0:
                 mask[:, :top_cut] = False

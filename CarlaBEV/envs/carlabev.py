@@ -17,8 +17,15 @@ from CarlaBEV.src.control.route_metrics import (
 
 from CarlaBEV.src.managers.scene_generator import SceneGenerator
 from CarlaBEV.src.managers.traffic_lifecycle import TrafficLifecycle
-from CarlaBEV.src.managers.scene_library import SceneLibrary, SceneLibraryInvalidEntryError, SceneLibraryMissError
-from CarlaBEV.src.scenes.scene_identity import SceneGenerationConfig, SceneGenerationIdentity
+from CarlaBEV.src.managers.scene_library import (
+    SceneLibrary,
+    SceneLibraryInvalidEntryError,
+    SceneLibraryMissError,
+)
+from CarlaBEV.src.scenes.scene_identity import (
+    SceneGenerationConfig,
+    SceneGenerationIdentity,
+)
 from CarlaBEV.src.scenes.scene_spec import (
     DEFAULT_VARIATION_PROFILE,
     SceneSpec,
@@ -132,9 +139,15 @@ class CarlaBEV(gym.Env):
         return self.units.scene.speed_limit_mps
 
     def _setup(self):
-        self.obs_mode = getattr(self.cfg, "obs_mode", getattr(self.cfg, "obs_space", "bev"))
-        self.action_mode = getattr(self.cfg, "action_mode", getattr(self.cfg, "action_space", "discrete"))
-        self.reward_mode = getattr(self.cfg, "reward_mode", getattr(self.cfg, "reward_type", "shaping"))
+        self.obs_mode = getattr(
+            self.cfg, "obs_mode", getattr(self.cfg, "obs_space", "bev")
+        )
+        self.action_mode = getattr(
+            self.cfg, "action_mode", getattr(self.cfg, "action_space", "discrete")
+        )
+        self.reward_mode = getattr(
+            self.cfg, "reward_mode", getattr(self.cfg, "reward_type", "shaping")
+        )
         assert self.cfg.render_mode in self.metadata["render_modes"]
         self.render_mode = self.cfg.render_mode
         self.renderer = Renderer(
@@ -148,8 +161,16 @@ class CarlaBEV(gym.Env):
         if self.render_mode == "human" and display_fps is not None:
             from CarlaBEV.envs.presenter import Presenter
 
-            self.presenter = Presenter(display_fps=int(display_fps), control_dt_s=self.time_config.control_dt_s)
-        assert self.obs_mode in {"bev", "bev_rgb", "bev_semantic", "bev_class", "vector"}
+            self.presenter = Presenter(
+                display_fps=int(display_fps), control_dt_s=self.time_config.control_dt_s
+            )
+        assert self.obs_mode in {
+            "bev",
+            "bev_rgb",
+            "bev_semantic",
+            "bev_class",
+            "vector",
+        }
         self.observation_space = get_obs_space(self.cfg)
         assert self.action_mode in self.metadata["action_space"]
         self.action_space, self.action_to_direction = get_action_space(self.cfg)
@@ -158,7 +179,9 @@ class CarlaBEV(gym.Env):
 
         self.map = BaseMap(self.cfg, units=self.units)
         self.scene_generator = SceneGenerator(self.cfg, units=self.units)
-        self._generation_config = SceneGenerationConfig.from_environment(self.cfg, self.units, self.scene_generator)
+        self._generation_config = SceneGenerationConfig.from_environment(
+            self.cfg, self.units, self.scene_generator
+        )
         self.scene_library = self._build_scene_library()
         self.options = None
 
@@ -166,8 +189,14 @@ class CarlaBEV(gym.Env):
         if not getattr(self.cfg, "scene_library_enabled", False):
             return None
         return SceneLibrary(
-            getattr(self.cfg, "scene_library_path", "CarlaBEV/assets/scenes/scene_library.db"),
-            generator_version=getattr(self.cfg, "scene_library_generator_version", "role_traffic_v3"),
+            getattr(
+                self.cfg,
+                "scene_library_path",
+                "CarlaBEV/assets/scenes/scene_library.db",
+            ),
+            generator_version=getattr(
+                self.cfg, "scene_library_generator_version", "role_traffic_v3"
+            ),
             read_only=getattr(self.cfg, "scene_library_read_only", False),
         )
 
@@ -189,8 +218,12 @@ class CarlaBEV(gym.Env):
             info["variation"] = dict(self._variation_report)
         return info
 
-    def _resolve_rng_bundle(self, seed: int | None, options: dict) -> tuple[int, object]:
-        scene_seed = int(options.get("scene_seed", self.cfg.seed if seed is None else seed))
+    def _resolve_rng_bundle(
+        self, seed: int | None, options: dict
+    ) -> tuple[int, object]:
+        scene_seed = int(
+            options.get("scene_seed", self.cfg.seed if seed is None else seed)
+        )
         route_seed = options.get("route_seed")
         traffic_seed = options.get("traffic_seed")
         scenario_seed = options.get("scenario_seed")
@@ -252,7 +285,10 @@ class CarlaBEV(gym.Env):
                 "read_only": bool(getattr(self.scene_library, "read_only", False)),
                 "require_hit": self._require_hit,
             }
-            last_spawn_info = record.get("spawn_validation") or {"valid": True, "reason": "cached"}
+            last_spawn_info = record.get("spawn_validation") or {
+                "valid": True,
+                "reason": "cached",
+            }
         else:
             # Leaves the validated frozen realization loaded in the map.
             spec, last_spawn_info = self._generate_spec(options, rng_bundle, scene_key)
@@ -311,7 +347,9 @@ class CarlaBEV(gym.Env):
     def _generator_version(self) -> str:
         if self.scene_library is not None:
             return self.scene_library.generator_version
-        return str(getattr(self.cfg, "scene_library_generator_version", "role_traffic_v3"))
+        return str(
+            getattr(self.cfg, "scene_library_generator_version", "role_traffic_v3")
+        )
 
     def _scene_seeds(self, options) -> dict:
         return {
@@ -339,27 +377,39 @@ class CarlaBEV(gym.Env):
 
     @property
     def _require_hit(self) -> bool:
-        return bool(getattr(self.cfg, "scene_library_require_hit", False)) and self.scene_library is not None
+        return (
+            bool(getattr(self.cfg, "scene_library_require_hit", False))
+            and self.scene_library is not None
+        )
 
     def _load_cached_spec(self, scene_key, options):
         if self.scene_library is None:
             return None, None
         if not self._is_cacheable_scene(options):
-            self._scene_cache_info = {"enabled": True, "hit": False, "scene_key": None, "bypassed": "non_random_scene"}
+            self._scene_cache_info = {
+                "enabled": True,
+                "hit": False,
+                "scene_key": None,
+                "bypassed": "non_random_scene",
+            }
             return None, None
         try:
             record = self.scene_library.get_scene_by_key(scene_key)
             if record is None:
                 if self._require_hit:
                     raise SceneLibraryMissError(
-                        scene_key, reason="scene not in library for generation identity v2; rebuild older corpora",
-                        seeds=self._scene_seeds(options), options=options
+                        scene_key,
+                        reason="scene not in library for generation identity v2; rebuild older corpora",
+                        seeds=self._scene_seeds(options),
+                        options=options,
                     )
                 return None, None
             spec = SceneSpec.from_payload(record["actors_payload"])
             if spec.surface_size != int(self.units.metric.surface_size):
                 raise ValueError("surface size mismatch")
-            stored_identity = SceneGenerationIdentity.model_validate(spec.identity.get("generation"))
+            stored_identity = SceneGenerationIdentity.model_validate(
+                spec.identity.get("generation")
+            )
             requested_identity = self._scene_generation_identity(options)
             if (
                 stored_identity != requested_identity
@@ -367,23 +417,35 @@ class CarlaBEV(gym.Env):
                 or spec.scene_key != scene_key
                 or spec.generator_version != requested_identity.generator_version
             ):
-                raise ValueError("scene generation identity mismatch; rebuild the scene library")
+                raise ValueError(
+                    "scene generation identity mismatch; rebuild the scene library"
+                )
         except (SceneLibraryInvalidEntryError, ValueError, KeyError, TypeError) as exc:
             if self._require_hit:
                 raise SceneLibraryMissError(
-                    scene_key, reason=f"stored scene is not replayable ({exc})", seeds=self._scene_seeds(options), options=options
+                    scene_key,
+                    reason=f"stored scene is not replayable ({exc})",
+                    seeds=self._scene_seeds(options),
+                    options=options,
                 ) from exc
             # Stale or unreadable entry: evict and regenerate (never serve a non-replayable scene).
             if not getattr(self.scene_library, "read_only", False):
                 self.scene_library.delete_scene(scene_key)
-            self._scene_cache_info = {"enabled": True, "hit": False, "scene_key": scene_key, "evicted_invalid_cache": str(exc)}
+            self._scene_cache_info = {
+                "enabled": True,
+                "hit": False,
+                "scene_key": scene_key,
+                "evicted_invalid_cache": str(exc),
+            }
             return None, None
         self.scene_library.touch_scene(scene_key)
         return spec, record
 
     def _generate_spec(self, options, rng_bundle, scene_key):
         """Generate a scene, capture its spec and validate the frozen realization."""
-        max_reset_attempts = int(options.get("max_reset_attempts", self.DEFAULT_MAX_RESET_ATTEMPTS))
+        max_reset_attempts = int(
+            options.get("max_reset_attempts", self.DEFAULT_MAX_RESET_ATTEMPTS)
+        )
         self._scene_cache_info = {
             **self._scene_cache_info,
             "enabled": bool(self.scene_library is not None),
@@ -395,9 +457,13 @@ class CarlaBEV(gym.Env):
         last_spawn_info = None
         for _ in range(max_reset_attempts):
             with profiling.phase("reset.scene_generation"):
-                actors, _len_route = self.scene_generator.build_scene(options, rng_bundle=rng_bundle)
+                actors, _len_route = self.scene_generator.build_scene(
+                    options, rng_bundle=rng_bundle
+                )
             self._scenario_context = self._extract_scenario_context(options)
-            self._scenario_context.update(getattr(self.scene_generator, "last_scene_context", {}) or {})
+            self._scenario_context.update(
+                getattr(self.scene_generator, "last_scene_context", {}) or {}
+            )
             self._scene_descriptor = self._build_scene_descriptor()
             spec = capture_scene(
                 actors,
@@ -407,13 +473,17 @@ class CarlaBEV(gym.Env):
                 seeds=self._scene_seeds(options),
                 identity={
                     "map_name": str(getattr(self.cfg, "map_name", "Town01")),
-                    "geometry_profile": str(getattr(self.cfg, "geometry_profile", "realistic")),
+                    "geometry_profile": str(
+                        getattr(self.cfg, "geometry_profile", "realistic")
+                    ),
                     "scene": str(options.get("scene", "rdm")),
                     "generation": self._scene_generation_identity(options).to_payload(),
                 },
             )
             # Validate the frozen realization through the same path a hit takes.
-            last_spawn_info = self._reset_map_and_validate(instantiate_scene(spec, units=self.units), rng_bundle)
+            last_spawn_info = self._reset_map_and_validate(
+                instantiate_scene(spec, units=self.units), rng_bundle
+            )
             if last_spawn_info["valid"]:
                 return spec, last_spawn_info
         raise RuntimeError(
@@ -445,10 +515,14 @@ class CarlaBEV(gym.Env):
             else:
                 return None
         if profile is None:
-            profile = str(getattr(self.cfg, "variation_profile", DEFAULT_VARIATION_PROFILE))
+            profile = str(
+                getattr(self.cfg, "variation_profile", DEFAULT_VARIATION_PROFILE)
+            )
         return VariationRequest(seed=int(seed), profile=str(profile))
 
-    def _instantiate_and_load(self, spec, rng_bundle, variation, frozen_spawn_info, *, frozen_loaded=False):
+    def _instantiate_and_load(
+        self, spec, rng_bundle, variation, frozen_spawn_info, *, frozen_loaded=False
+    ):
         """Instantiate the (possibly varied) spec and load the map; fall back to the frozen scene.
 
         ``frozen_loaded`` means the map already holds the validated frozen
@@ -470,7 +544,10 @@ class CarlaBEV(gym.Env):
         request = variation
         while attempts < self.MAX_VARIATION_ATTEMPTS:
             varied_spec, report = apply_variation(
-                spec, request, metric=self.units.metric, drivable_mask=self.map._drivable_mask
+                spec,
+                request,
+                metric=self.units.metric,
+                drivable_mask=self.map._drivable_mask,
             )
             actors = instantiate_scene(varied_spec, units=self.units)
             spawn_info = self._reset_map_and_validate(actors, rng_bundle)
@@ -488,7 +565,9 @@ class CarlaBEV(gym.Env):
                     }
                 )
                 return actors, spawn_info
-            request = VariationRequest(seed=request.seed, profile=request.profile, attempt=request.attempt + 1)
+            request = VariationRequest(
+                seed=request.seed, profile=request.profile, attempt=request.attempt + 1
+            )
 
         # Every variant failed spawn validation: use the frozen realization (always valid).
         actors = instantiate_scene(spec, units=self.units)
@@ -512,11 +591,16 @@ class CarlaBEV(gym.Env):
     def _configure_traffic_lifecycle(self, options, rng_bundle):
         """Recycle finished background traffic onto new out-of-view routes (random navigation)."""
         enabled = bool(getattr(self.cfg, "traffic_lifecycle_enabled", True))
-        recyclable = any(getattr(v, "recyclable", False) for v in self.map.actor_manager.actors.get("vehicle", []))
+        recyclable = any(
+            getattr(v, "recyclable", False)
+            for v in self.map.actor_manager.actors.get("vehicle", [])
+        )
         if not enabled or not recyclable or self.map.hero is None:
             self.map.traffic_lifecycle = None
             return
-        fov_radius_m = self.units.metric.distance_surface_to_meters(self.map.fov_renderer.crop_size / 2.0)
+        fov_radius_m = self.units.metric.distance_surface_to_meters(
+            self.map.fov_renderer.crop_size / 2.0
+        )
         self.map.traffic_lifecycle = TrafficLifecycle(
             self.scene_generator.planners.all,
             self.units,
@@ -543,7 +627,9 @@ class CarlaBEV(gym.Env):
     def _route_length_from_spec(self, spec):
         if spec is None or spec.agent is None:
             return 0.0
-        return self.units.metric.route_length_meters(spec.agent.route_x, spec.agent.route_y)
+        return self.units.metric.route_length_meters(
+            spec.agent.route_x, spec.agent.route_y
+        )
 
     def _maybe_attach_route_direction_metrics(self):
         if not getattr(self.cfg, "route_direction_metrics_enabled", False):
@@ -590,9 +676,13 @@ class CarlaBEV(gym.Env):
             episode_summary["max_episode_duration_s"] = self.max_episode_duration_s
             episode_summary["max_episode_steps"] = self.max_episode_steps
             lifecycle = getattr(self.map, "traffic_lifecycle", None)
-            episode_summary["traffic_lifecycle"] = lifecycle.stats.to_dict() if lifecycle is not None else None
+            episode_summary["traffic_lifecycle"] = (
+                lifecycle.stats.to_dict() if lifecycle is not None else None
+            )
             episode_summary["num_vehicles"] = self.num_vehicles
-            episode_summary["red_light_violations"] = int(getattr(self.map, "red_light_violations", 0))
+            episode_summary["red_light_violations"] = int(
+                getattr(self.map, "red_light_violations", 0)
+            )
             episode_summary["len_ego_route"] = self.len_ego_route
             if getattr(self, "_scenario_context", None):
                 episode_summary.update(self._scenario_context)
@@ -684,7 +774,11 @@ class CarlaBEV(gym.Env):
             "scenario_param_guaranteed_candidate_role": "guaranteed_candidate_role",
         }
         for source_key, target_key in param_to_descriptor.items():
-            if target_key not in descriptor and source_key in context and context[source_key] is not None:
+            if (
+                target_key not in descriptor
+                and source_key in context
+                and context[source_key] is not None
+            ):
                 descriptor[target_key] = context[source_key]
         return descriptor
 
@@ -728,7 +822,9 @@ class CarlaBEV(gym.Env):
             info["reward"]["substep_rewards"] = sub_rewards
             terminated, truncated, info_out = self._check_termination(cause)
             self.current_info = info
-            info["episode_info"] = info_out["episode_info"] if (terminated or truncated) else {}
+            info["episode_info"] = (
+                info_out["episode_info"] if (terminated or truncated) else {}
+            )
             self._current_step += 1
             with profiling.phase("env.render"):
                 self.map.render_world()
@@ -764,7 +860,9 @@ class CarlaBEV(gym.Env):
         return self.map.observation_ids()
 
     def close(self):
-        presenter_open = self.presenter is not None and self.presenter.renderer.window is not None
+        presenter_open = (
+            self.presenter is not None and self.presenter.renderer.window is not None
+        )
         if self.renderer.window is not None or presenter_open:
             pygame.display.quit()
             pygame.quit()

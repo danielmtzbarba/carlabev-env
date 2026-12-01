@@ -50,6 +50,7 @@ class RandomNavigationReset(BaseModel):
     variation_seed: int | None = None
     variation_profile: str | None = None
 
+
 class ScenarioPresetReset(BaseModel):
     model_config = ConfigDict(extra="forbid", validate_assignment=True)
 
@@ -114,7 +115,9 @@ def build_random_navigation_options(
         spec = get_difficulty_spec(difficulty_preset_id)
         resolved = resolve_random_navigation_spec(
             route_extent=(
-                request.route_extent if request.route_extent is not None else spec.route_extent
+                request.route_extent
+                if request.route_extent is not None
+                else spec.route_extent
             ),
             traffic_density=(
                 request.traffic_density
@@ -122,7 +125,9 @@ def build_random_navigation_options(
                 else spec.traffic_density
             ),
             speed_profile=(
-                request.speed_profile if request.speed_profile is not None else spec.speed_profile
+                request.speed_profile
+                if request.speed_profile is not None
+                else spec.speed_profile
             ),
         )
     elif (
@@ -132,7 +137,9 @@ def build_random_navigation_options(
     ):
         resolved = resolve_random_navigation_spec(
             route_extent=(
-                RouteExtentId.MEDIUM if request.route_extent is None else request.route_extent
+                RouteExtentId.MEDIUM
+                if request.route_extent is None
+                else request.route_extent
             ),
             traffic_density=(
                 TrafficDensityId.MEDIUM
@@ -140,7 +147,9 @@ def build_random_navigation_options(
                 else request.traffic_density
             ),
             speed_profile=(
-                SpeedProfileId.MEDIUM if request.speed_profile is None else request.speed_profile
+                SpeedProfileId.MEDIUM
+                if request.speed_profile is None
+                else request.speed_profile
             ),
         )
 
@@ -160,7 +169,9 @@ def build_random_navigation_options(
         ).difficulty_preset_id
     if request.route_extent is not None or resolved is not None:
         options["route_extent"] = str(
-            request.route_extent if request.route_extent is not None else resolved.route_extent
+            request.route_extent
+            if request.route_extent is not None
+            else resolved.route_extent
         )
     if request.traffic_density is not None or resolved is not None:
         options["traffic_density"] = str(
@@ -170,7 +181,9 @@ def build_random_navigation_options(
         )
     if request.speed_profile is not None or resolved is not None:
         options["speed_profile"] = str(
-            request.speed_profile if request.speed_profile is not None else resolved.speed_profile
+            request.speed_profile
+            if request.speed_profile is not None
+            else resolved.speed_profile
         )
 
     route_dist_range = (
@@ -201,7 +214,9 @@ def build_random_navigation_options(
         bool(num_vehicles > 0)
         if request.traffic_density is None and resolved is None
         else bool(
-            resolved.traffic_enabled if request.traffic_density is None else request.traffic_density != TrafficDensityId.NONE
+            resolved.traffic_enabled
+            if request.traffic_density is None
+            else request.traffic_density != TrafficDensityId.NONE
         )
     )
     options["traffic_enabled"] = traffic_enabled

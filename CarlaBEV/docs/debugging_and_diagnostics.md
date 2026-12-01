@@ -12,24 +12,27 @@ and are not part of the supported CLI surface.
 
 ## CLI Overview
 
-Use:
+After installing with pip, run the CLI from your activated environment.
+In a development checkout, prefix `carlabev` commands with `uv run`.
 
 ```bash
-uv run carlabev --help
+carlabev --help
 ```
 
 Command groups:
 
 - `carlabev run sim` — run the simulator (render mode, fps, physics dt, `--action-repeat`, `--display-fps` interpolated real-time viewer, scene, control mode, episodes, video; traffic-rule switches `--car-following idm|legacy`, `--no-signals`, `--no-right-of-way` and `--geometry-profile legacy` for attribution)
-- `carlabev run interactive` — legacy manual viewer (= `run sim --control manual`)
+- `carlabev run interactive` — compatibility command for the older manual viewer
 - `carlabev scene design`
 - `carlabev scene build-library`
 - `carlabev scene analyze-library`
+- `carlabev scene verify-library`
 - `carlabev scene analyze-routes`
 - `carlabev graph build-town01-canonical`
 - `carlabev graph visualize-town01-canonical`
 - `carlabev graph validate-town01-joins`
 - `carlabev validate simulator-semantics`
+- `carlabev validate replay`
 - `carlabev benchmark run|compare|baseline`
 - `carlabev viz semantic-channels`
 - `carlabev viz vehicle-temporal-fusion`
@@ -39,11 +42,10 @@ Command groups:
 The main manual smoke-test entrypoint is:
 
 ```bash
-uv run carlabev run interactive
+carlabev run sim --control manual
 ```
 
-`run interactive` now resets through the random scene generator instead of a
-fixed scenario preset.
+The default reset uses the random scene generator.
 
 That means each reset exercises:
 
@@ -63,10 +65,16 @@ The default interactive mode currently uses:
 You can switch reset sources without changing tools:
 
 ```bash
-uv run carlabev run interactive --reset-mode random
-uv run carlabev run interactive --reset-mode authored --scene-file CarlaBEV/assets/scenes/leadbrake-01.01.json
-uv run carlabev run interactive --reset-mode scenario --scenario-id lead_brake
-uv run carlabev run interactive --reset-mode scenario-preset --preset-id lead_brake_v1
+carlabev run sim --reset-mode random
+carlabev run sim --reset-mode scenario --scenario-id lead_brake
+carlabev run sim --reset-mode scenario-preset --preset-id lead_brake_v1
+```
+
+To run a bundled authored scene from any working directory:
+
+```bash
+scene_file="$(python -c 'from CarlaBEV.scenarios import list_authored_scene_paths; print(list_authored_scene_paths("lead_brake")[0])')"
+carlabev run sim --reset-mode authored --scene-file "$scene_file"
 ```
 
 On reset it prints:
@@ -97,7 +105,7 @@ The legacy wrappers still map to this command shape:
 For core runtime checks, use:
 
 ```bash
-uv run carlabev validate simulator-semantics
+carlabev validate simulator-semantics
 ```
 
 This is the best broad validation script in the repository for:
@@ -111,13 +119,13 @@ This is the best broad validation script in the repository for:
   `render_fps_independence`, `unit_contract`, `dt_convergence`,
   `known_clock_unit_inconsistencies`)
 
-The pytest counterpart with per-test documentation is
-`uv run pytest tests/physics_time` (see `tests/physics_time/README.md`).
+From a development checkout, run `uv run pytest tests/physics_time` for the
+companion tests. See the [physics and timing test guide](https://github.com/danielmtzbarba/carlabev-env/blob/main/tests/physics_time/README.md).
 
 ## Benchmark Report
 
 ```bash
-uv run carlabev benchmark run --profile quick
+carlabev benchmark run --profile quick
 ```
 
 Writes `runs/bench/<timestamp>-<host>/report.{json,html}` with clock, physics,
@@ -128,22 +136,26 @@ committed baseline for the platform. See
 
 ## Town01 Canonical Graph Tooling
 
-### Rebuild the graph
+### Validate a graph rebuild
 
 ```bash
-uv run carlabev graph build-town01-canonical
+carlabev graph build-town01-canonical
 ```
+
+From a development checkout, run
+`uv run carlabev graph build-town01-canonical --save` to replace the bundled
+canonical graph with the rebuilt graph.
 
 ### Validate joins
 
 ```bash
-uv run carlabev graph validate-town01-joins
+carlabev graph validate-town01-joins
 ```
 
 ### Visualize the graph
 
 ```bash
-uv run carlabev graph visualize-town01-canonical
+carlabev graph visualize-town01-canonical
 ```
 
 The visualization is the fastest way to inspect:
@@ -158,13 +170,13 @@ The visualization is the fastest way to inspect:
 To summarize route composition over many random ego episodes, use:
 
 ```bash
-uv run carlabev scene analyze-routes --episodes 100
+carlabev scene analyze-routes --episodes 100
 ```
 
 Example with semantic turn filtering:
 
 ```bash
-uv run carlabev scene analyze-routes --episodes 100 --min-turns 1 --json
+carlabev scene analyze-routes --episodes 100 --min-turns 1 --json
 ```
 
 This reports:
@@ -184,7 +196,7 @@ actually producing the expected ego route mix.
 To populate the scene library without stepping episodes:
 
 ```bash
-uv run carlabev scene build-library --episodes 100
+carlabev scene build-library --episodes 100
 ```
 
 This command is intended for ahead-of-time corpus preparation. A common
@@ -198,7 +210,7 @@ For study-driven corpus preparation, prefer the structured seed mode instead of
 the older flat `--seed-offset` convention. Example:
 
 ```bash
-uv run carlabev scene build-library \
+carlabev scene build-library \
   --scene-library-path assets/scene_libraries/ppo_navigation.db \
   --scene-benchmark-id navigation_medium_v1 \
   --scene-profile-id medium \
@@ -242,12 +254,12 @@ corpora are:
 To summarize the cached scene corpus:
 
 ```bash
-uv run carlabev scene analyze-library
-uv run carlabev scene analyze-library summary
-uv run carlabev scene analyze-library breakdown --by scene-benchmark --by scene-profile --by scene-split
-uv run carlabev scene analyze-library quality
-uv run carlabev scene analyze-library query --limit 10
-uv run carlabev scene analyze-library quality --json
+carlabev scene analyze-library
+carlabev scene analyze-library summary
+carlabev scene analyze-library breakdown --by scene-benchmark --by scene-profile --by scene-split
+carlabev scene analyze-library quality
+carlabev scene analyze-library query --limit 10
+carlabev scene analyze-library quality --json
 ```
 
 `carlabev scene analyze-library` without a subcommand defaults to `summary`.
@@ -285,8 +297,8 @@ another OS/CPU. The library is the portability mechanism: a cached scene
 replays identically everywhere because a hit never re-runs generation.
 
 ```bash
-uv run carlabev scene verify-library --scene-library-path runs/lib.db            # all scenes
-uv run carlabev scene verify-library --scene-library-path runs/lib.db --sample 20 --seed 0 --json
+carlabev scene verify-library --scene-library-path runs/lib.db            # all scenes
+carlabev scene verify-library --scene-library-path runs/lib.db --sample 20 --seed 0 --json
 ```
 
 `verify-library` regenerates cached scenes from their stored seeds and options
@@ -298,13 +310,13 @@ must bump `scene_library_generator_version`; an unintended one shows up here).
 ## Replay Validation
 
 ```bash
-uv run carlabev validate replay                                       # 3 isolated interpreters, seed 0, medium traffic
-uv run carlabev validate replay --seed 11 --runs 4 --steps 300 --policy random --action-seed 7
-uv run carlabev validate replay --cache-mode miss-then-hit            # run 0 populates a temp library, runs 1.. replay hits
-uv run carlabev validate replay --cache-mode hit-only --scene-library runs/lib.db
-uv run carlabev validate replay --reset-mode scenario --scenario-id red_light_runner --scenario-level 2
-uv run carlabev validate replay --variation-seed 7 --variation-independence
-uv run carlabev validate replay --isolation in-process                # debugging only: cannot detect hash() seeding
+carlabev validate replay                                       # 3 isolated interpreters, seed 0, medium traffic
+carlabev validate replay --seed 11 --runs 4 --steps 300 --policy random --action-seed 7
+carlabev validate replay --cache-mode miss-then-hit            # run 0 populates a temp library, runs 1.. replay hits
+carlabev validate replay --cache-mode hit-only --scene-library runs/lib.db
+carlabev validate replay --reset-mode scenario --scenario-id red_light_runner --scenario-level 2
+carlabev validate replay --variation-seed 7 --variation-independence
+carlabev validate replay --isolation in-process                # debugging only: cannot detect hash() seeding
 ```
 
 Each run is a fresh interpreter with a distinct `PYTHONHASHSEED`; the tool
@@ -318,10 +330,12 @@ across machines. `--variation-seed N` replays a specific variant;
 scene identity while changing the spawn state. `--report FILE.json
 [--save-traces]` writes the artefact; exit codes 0 / 1 (divergence) / 2
 (worker error). See [numerical_determinism.md](numerical_determinism.md) for
-the contract and [replay_and_scene_cache_plan.md](history/replay_and_scene_cache_plan.md)
+the contract and [replay_and_scene_cache_plan.md](https://github.com/danielmtzbarba/carlabev-env/blob/main/CarlaBEV/docs/history/replay_and_scene_cache_plan.md)
 for the design.
 
 ## Recommended Local Checks
+
+Run these commands from a development checkout.
 
 For planning and random-scene work, a practical validation sequence is:
 

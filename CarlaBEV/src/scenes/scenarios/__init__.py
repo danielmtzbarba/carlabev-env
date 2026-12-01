@@ -25,7 +25,9 @@ def _build_route_from_waypoints(waypoints, step_px=8):
     route_x = []
     route_y = []
     for idx in range(len(waypoints) - 1):
-        seg_x, seg_y = _build_linear_route(waypoints[idx], waypoints[idx + 1], step_px=step_px)
+        seg_x, seg_y = _build_linear_route(
+            waypoints[idx], waypoints[idx + 1], step_px=step_px
+        )
         if idx > 0:
             seg_x = seg_x[1:]
             seg_y = seg_y[1:]
@@ -50,7 +52,9 @@ def authored_frame_size(data: dict, default_size: int) -> int:
     frame = data.get("frame") or {}
     kind = str(frame.get("kind", AUTHORED_SCENE_FRAME_KIND))
     if kind != AUTHORED_SCENE_FRAME_KIND:
-        raise ValueError(f"Unsupported authored scene frame kind {kind!r}; expected 'surface'.")
+        raise ValueError(
+            f"Unsupported authored scene frame kind {kind!r}; expected 'surface'."
+        )
     size = frame.get("size")
     return int(default_size if size is None else size)
 
@@ -64,17 +68,25 @@ def rescale_authored_actor(actor: dict, factor: float) -> dict:
         if scaled.get(key):
             scaled[key] = [float(v) * factor for v in scaled[key]]
     if scaled.get("waypoints"):
-        scaled["waypoints"] = [[float(p[0]) * factor, float(p[1]) * factor] for p in scaled["waypoints"]]
+        scaled["waypoints"] = [
+            [float(p[0]) * factor, float(p[1]) * factor] for p in scaled["waypoints"]
+        ]
     for key in ("start", "goal"):
         point = scaled.get(key)
         if isinstance(point, dict) and "x" in point and "y" in point:
-            scaled[key] = {**point, "x": float(point["x"]) * factor, "y": float(point["y"]) * factor}
+            scaled[key] = {
+                **point,
+                "x": float(point["x"]) * factor,
+                "y": float(point["y"]) * factor,
+            }
     for key in ("length", "width"):
         if scaled.get(key) is not None:
             scaled[key] = float(scaled[key]) * factor
     variation = scaled.get("variation")
     if isinstance(variation, dict) and variation.get("waypoint_jitter_px") is not None:
-        variation["waypoint_jitter_px"] = float(variation["waypoint_jitter_px"]) * factor
+        variation["waypoint_jitter_px"] = (
+            float(variation["waypoint_jitter_px"]) * factor
+        )
     return scaled
 
 
@@ -155,7 +167,9 @@ def _apply_actor_variation(actor_data, scene_variation, actor_index):
     if not scene_variation["enabled"] or not actor_variation.get("enabled", False):
         return actor, None
 
-    actor_seed = scene_variation["seed"] + int(actor_variation.get("seed_offset", actor_index))
+    actor_seed = scene_variation["seed"] + int(
+        actor_variation.get("seed_offset", actor_index)
+    )
     rng = random.Random(actor_seed)
     realized = {
         "type": actor.get("type"),
@@ -167,7 +181,9 @@ def _apply_actor_variation(actor_data, scene_variation, actor_index):
     waypoints = _normalize_waypoints(actor)
     constraints = actor_variation.get("constraints", {}) or {}
     lock_endpoints = constraints.get("lock_endpoints", True)
-    waypoint_jitter = actor_variation.get("waypoint_jitter_px", global_spec.get("waypoint_jitter_px"))
+    waypoint_jitter = actor_variation.get(
+        "waypoint_jitter_px", global_spec.get("waypoint_jitter_px")
+    )
     if waypoint_jitter and waypoints:
         jitter_radius = float(waypoint_jitter)
         varied_waypoints = []
@@ -175,10 +191,12 @@ def _apply_actor_variation(actor_data, scene_variation, actor_index):
             if lock_endpoints and idx in {0, len(waypoints) - 1}:
                 varied_waypoints.append(list(point))
                 continue
-            varied_waypoints.append([
-                int(round(point[0] + rng.uniform(-jitter_radius, jitter_radius))),
-                int(round(point[1] + rng.uniform(-jitter_radius, jitter_radius))),
-            ])
+            varied_waypoints.append(
+                [
+                    int(round(point[0] + rng.uniform(-jitter_radius, jitter_radius))),
+                    int(round(point[1] + rng.uniform(-jitter_radius, jitter_radius))),
+                ]
+            )
         actor["waypoints"] = varied_waypoints
         actor["start"] = {"x": varied_waypoints[0][0], "y": varied_waypoints[0][1]}
         actor["goal"] = {"x": varied_waypoints[-1][0], "y": varied_waypoints[-1][1]}
@@ -191,7 +209,9 @@ def _apply_actor_variation(actor_data, scene_variation, actor_index):
             actor.get("initial_speed", actor.get("speed", 0.0)),
         )
     )
-    speed_scale = _sample_variation_value(global_spec.get("speed_scale"), rng, fallback=1.0)
+    speed_scale = _sample_variation_value(
+        global_spec.get("speed_scale"), rng, fallback=1.0
+    )
     speed_spec = actor_variation.get("speed")
     if speed_spec is not None:
         speed = float(_sample_variation_value(speed_spec, rng, fallback=speed))
@@ -226,6 +246,7 @@ def _apply_actor_variation(actor_data, scene_variation, actor_index):
 
     return actor, realized
 
+
 class Scenario:
     def __init__(self, name, map_size=128, units=None):
         from CarlaBEV.src.units import DEFAULT_UNIT_CONTRACT
@@ -251,15 +272,22 @@ class Scenario:
         the legacy 128-px frame every authored asset is expressed in). When a
         coordinate is omitted the raw-frame default is used.
         """
-        frame_size = int(kwargs.get("anchor_frame_size", self.metric.LEGACY_SURFACE_SIZE))
+        frame_size = int(
+            kwargs.get("anchor_frame_size", self.metric.LEGACY_SURFACE_SIZE)
+        )
         default_surface = self.metric.raw_to_surface(default_raw_xy)
         anchor = []
-        for key, default_value in (("anchor_x", default_surface[0]), ("anchor_y", default_surface[1])):
+        for key, default_value in (
+            ("anchor_x", default_surface[0]),
+            ("anchor_y", default_surface[1]),
+        ):
             value = kwargs.get(key)
             if value is None:
                 anchor.append(float(default_value))
             else:
-                anchor.append(float(self.metric.rescale_surface_from(float(value), frame_size)))
+                anchor.append(
+                    float(self.metric.rescale_surface_from(float(value), frame_size))
+                )
         return anchor[0], anchor[1]
 
     def sample(self, **kwargs):
@@ -305,10 +333,14 @@ class Scenario:
         }
         if frame_factor != 1.0:
             data = deepcopy(data)
-            data["actors"] = [rescale_authored_actor(actor, frame_factor) for actor in data["actors"]]
+            data["actors"] = [
+                rescale_authored_actor(actor, frame_factor) for actor in data["actors"]
+            ]
             global_variation = (data.get("variation") or {}).get("global") or {}
             if global_variation.get("waypoint_jitter_px") is not None:
-                global_variation["waypoint_jitter_px"] = float(global_variation["waypoint_jitter_px"]) * frame_factor
+                global_variation["waypoint_jitter_px"] = (
+                    float(global_variation["waypoint_jitter_px"]) * frame_factor
+                )
 
         scene_variation = _resolve_variation_settings(data, overrides)
         realized_variations = []
@@ -327,7 +359,9 @@ class Scenario:
         from CarlaBEV.src.actors.traffic_light import TrafficLight, TrafficLightState
 
         for actor_idx, actor_data in enumerate(data["actors"]):
-            varied_actor, realized = _apply_actor_variation(actor_data, scene_variation, actor_idx)
+            varied_actor, realized = _apply_actor_variation(
+                actor_data, scene_variation, actor_idx
+            )
             if realized is not None:
                 realized_variations.append(realized)
             atype = actor_data["type"]
@@ -345,7 +379,9 @@ class Scenario:
             if atype == "agent":
                 scene_dict["agent"] = (rx, ry, speed, speed)
             elif atype == "vehicle":
-                behavior, _ = build_behavior("vehicle", varied_actor.get("behavior", "constant_speed"))
+                behavior, _ = build_behavior(
+                    "vehicle", varied_actor.get("behavior", "constant_speed")
+                )
 
                 v = Vehicle(
                     self.map_size,
@@ -357,11 +393,15 @@ class Scenario:
                 )
                 # Rule-compliance flags (adversaries): {"obeys_signals": false, ...}
                 v.obeys_signals = bool(varied_actor.get("obeys_signals", True))
-                v.yields_at_junctions = bool(varied_actor.get("yields_at_junctions", True))
+                v.yields_at_junctions = bool(
+                    varied_actor.get("yields_at_junctions", True)
+                )
                 scene_dict["vehicle"].append(v)
 
             elif atype == "pedestrian":
-                behavior, _ = build_behavior("pedestrian", varied_actor.get("behavior", "cross"))
+                behavior, _ = build_behavior(
+                    "pedestrian", varied_actor.get("behavior", "cross")
+                )
 
                 p = Pedestrian(
                     self.map_size,
@@ -400,7 +440,10 @@ class Scenario:
                         pos_y=center_y,
                         map_size=self.map_size,
                         orientation=orientation,
-                        signal_state=state_map.get(varied_actor.get("signal_state", "red"), TrafficLightState.RED),
+                        signal_state=state_map.get(
+                            varied_actor.get("signal_state", "red"),
+                            TrafficLightState.RED,
+                        ),
                         length=varied_actor.get("length"),
                         width=varied_actor.get("width"),
                         units=self.units,

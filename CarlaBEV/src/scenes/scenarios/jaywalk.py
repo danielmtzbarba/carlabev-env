@@ -48,12 +48,16 @@ class JaywalkScenario(Scenario):
         raw_lo, raw_hi = self.DEFAULT_ANCHOR_Y_RAW_RANGE
         default_y_raw = 8 * int(np_rng.integers(raw_lo // 8, raw_hi // 8))
         ego_speed = kwargs.get("ego_speed", float(np_rng.uniform(8.0, 14.0)))
-        ped_x_base, ego_start_y = self.resolve_anchor(kwargs, (self.DEFAULT_ANCHOR_X_RAW, default_y_raw))
+        ped_x_base, ego_start_y = self.resolve_anchor(
+            kwargs, (self.DEFAULT_ANCHOR_X_RAW, default_y_raw)
+        )
         ego_start_y = int(round(ego_start_y))
         lane_width = self.m_to_px(1.6)
         cross_offset_m = kwargs.get("cross_offset", float(np_rng.uniform(-3.0, 3.0)))
         cross_delay = kwargs.get("cross_delay", float(np_rng.uniform(1.0, 2.5)))
-        pedestrian_speed = kwargs.get("pedestrian_speed", float(np_rng.uniform(1.2, 2.2)))
+        pedestrian_speed = kwargs.get(
+            "pedestrian_speed", float(np_rng.uniform(1.2, 2.2))
+        )
         ego_step = self.m_to_px(6.25)
         yield_duration = kwargs.get("yield_duration", float(np_rng.uniform(0.8, 1.6)))
         # Optional gap acceptance: the pedestrian waits at the curb until no
@@ -78,11 +82,21 @@ class JaywalkScenario(Scenario):
         if level == 1:
             behavior = CrossBehavior(start_delay=cross_delay, gap_accept_s=gap_accept_s)
         elif level == 2:
-            behavior = StopMidBehavior(start_delay=cross_delay, gap_accept_s=gap_accept_s)
+            behavior = StopMidBehavior(
+                start_delay=cross_delay, gap_accept_s=gap_accept_s
+            )
         elif level == 3:
-            behavior = StopReturnBehavior(start_delay=cross_delay, yield_duration=yield_duration, gap_accept_s=gap_accept_s)
+            behavior = StopReturnBehavior(
+                start_delay=cross_delay,
+                yield_duration=yield_duration,
+                gap_accept_s=gap_accept_s,
+            )
         else:
-            behavior = StopReturnBehavior(start_delay=cross_delay, yield_duration=yield_duration, gap_accept_s=gap_accept_s)
+            behavior = StopReturnBehavior(
+                start_delay=cross_delay,
+                yield_duration=yield_duration,
+                gap_accept_s=gap_accept_s,
+            )
 
         # --- Build pedestrian actor ---
         pedestrian = Pedestrian(

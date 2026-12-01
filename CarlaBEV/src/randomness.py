@@ -40,9 +40,13 @@ def build_rng_bundle(
     scenario_seed: int | None = None,
 ) -> RNGBundle:
     scene_seed = int(scene_seed)
-    route_seed = derive_seed(scene_seed, "route") if route_seed is None else int(route_seed)
+    route_seed = (
+        derive_seed(scene_seed, "route") if route_seed is None else int(route_seed)
+    )
     traffic_seed = (
-        derive_seed(scene_seed, "traffic") if traffic_seed is None else int(traffic_seed)
+        derive_seed(scene_seed, "traffic")
+        if traffic_seed is None
+        else int(traffic_seed)
     )
     scenario_seed = (
         derive_seed(scene_seed, "scenario")

@@ -43,10 +43,19 @@ class VerifySceneLibraryTests(unittest.TestCase):
             self.assertEqual(report["checked"], 2)
 
             with sqlite3.connect(db) as conn:
-                key = conn.execute("SELECT scene_key FROM scenes ORDER BY scene_id LIMIT 1").fetchone()[0]
-                payload = json.loads(conn.execute("SELECT actors_json FROM scenes WHERE scene_key = ?", (key,)).fetchone()[0])
+                key = conn.execute(
+                    "SELECT scene_key FROM scenes ORDER BY scene_id LIMIT 1"
+                ).fetchone()[0]
+                payload = json.loads(
+                    conn.execute(
+                        "SELECT actors_json FROM scenes WHERE scene_key = ?", (key,)
+                    ).fetchone()[0]
+                )
                 payload["agent"]["target_speed_mps"] = 99.0
-                conn.execute("UPDATE scenes SET actors_json = ? WHERE scene_key = ?", (json.dumps(payload), key))
+                conn.execute(
+                    "UPDATE scenes SET actors_json = ? WHERE scene_key = ?",
+                    (json.dumps(payload), key),
+                )
             report = verify_scene_library(db)
             self.assertFalse(report["passed"])
             self.assertEqual(report["counts"], {"identical": 1, "mismatch": 1})
@@ -55,7 +64,10 @@ class VerifySceneLibraryTests(unittest.TestCase):
             self.assertIn("spec.agent.target_speed_mps", mismatch["detail"])
 
             with sqlite3.connect(db) as conn:
-                conn.execute("UPDATE scenes SET actors_json = '{\"schema_version\": 1}' WHERE scene_key = ?", (key,))
+                conn.execute(
+                    "UPDATE scenes SET actors_json = '{\"schema_version\": 1}' WHERE scene_key = ?",
+                    (key,),
+                )
             report = verify_scene_library(db)
             self.assertEqual(report["counts"], {"identical": 1, "unreadable": 1})
 
@@ -65,16 +77,42 @@ class VerifySceneLibraryTests(unittest.TestCase):
             _build(db)
             report_path = f"{tmpdir}/verify.json"
             self.assertEqual(
-                cli_main(["scene", "verify-library", "--scene-library-path", db, "--sample", "1", "--quiet", "--report", report_path]),
+                cli_main(
+                    [
+                        "scene",
+                        "verify-library",
+                        "--scene-library-path",
+                        db,
+                        "--sample",
+                        "1",
+                        "--quiet",
+                        "--report",
+                        report_path,
+                    ]
+                ),
                 0,
             )
             report = json.loads(open(report_path, encoding="utf-8").read())
             self.assertEqual(report["checked"], 1)
             with sqlite3.connect(db) as conn:
-                conn.execute("UPDATE scenes SET actors_json = '{\"schema_version\": 1}'")
-            self.assertEqual(cli_main(["scene", "verify-library", "--scene-library-path", db, "--quiet"]), 1)
+                conn.execute(
+                    "UPDATE scenes SET actors_json = '{\"schema_version\": 1}'"
+                )
+            self.assertEqual(
+                cli_main(
+                    ["scene", "verify-library", "--scene-library-path", db, "--quiet"]
+                ),
+                1,
+            )
         with self.assertRaises(SystemExit):
-            cli_main(["scene", "verify-library", "--scene-library-path", "/nonexistent/lib.db"])
+            cli_main(
+                [
+                    "scene",
+                    "verify-library",
+                    "--scene-library-path",
+                    "/nonexistent/lib.db",
+                ]
+            )
 
 
 class GenerationBookkeepingTests(unittest.TestCase):
@@ -94,7 +132,9 @@ class GenerationBookkeepingTests(unittest.TestCase):
         self.assertEqual(vehicle._path_waypoints, [("z", 1, 2)])
 
     def test_shortest_paths_are_memoised_and_returned_as_copies(self):
-        planner = PlannerManager("Town01", metric=DEFAULT_UNIT_CONTRACT.metric).get("vehicle-canonical")
+        planner = PlannerManager("Town01", metric=DEFAULT_UNIT_CONTRACT.metric).get(
+            "vehicle-canonical"
+        )
         nodes = list(planner.nodes["vehicle"])
         start, end = nodes[0], nodes[len(nodes) // 2]
         first = planner.shortest_path_nodes(start, end)
@@ -108,7 +148,14 @@ class GenerationBookkeepingTests(unittest.TestCase):
         pos = planner.get_node_pos_surface(start)
         self.assertIs(pos, planner.get_node_pos_surface(start))
         self.assertFalse(pos.flags.writeable)
-        self.assertTrue(np.array_equal(pos, DEFAULT_UNIT_CONTRACT.metric.raw_to_surface(planner.get_node_pos(start))))
+        self.assertTrue(
+            np.array_equal(
+                pos,
+                DEFAULT_UNIT_CONTRACT.metric.raw_to_surface(
+                    planner.get_node_pos(start)
+                ),
+            )
+        )
 
 
 if __name__ == "__main__":

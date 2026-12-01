@@ -1,4 +1,5 @@
 import unittest
+from importlib.metadata import version
 from importlib.resources import files
 
 import numpy as np
@@ -29,16 +30,24 @@ from CarlaBEV.config import (
 )
 from CarlaBEV.envs import make_env
 from CarlaBEV import __version__
-from CarlaBEV.tools.debug.cfg import ArgsCarlaBEV, EnvConfig as LegacyEnvConfig, LoggerConfig
+from CarlaBEV.tools.debug.cfg import (
+    ArgsCarlaBEV,
+    EnvConfig as LegacyEnvConfig,
+    LoggerConfig,
+)
 
 
 class PublicConfigContractTests(unittest.TestCase):
     def test_package_exposes_version_and_runtime_assets(self):
         package_root = files("CarlaBEV")
 
-        self.assertEqual(__version__, "0.1.0")
-        self.assertTrue((package_root / "assets" / "Town01" / "Town01-128-rgb.png").is_file())
-        self.assertTrue((package_root / "assets" / "scenes" / "jaywalk-01.01.json").is_file())
+        self.assertEqual(__version__, version("CarlaBEV"))
+        self.assertTrue(
+            (package_root / "assets" / "Town01" / "Town01-128-rgb.png").is_file()
+        )
+        self.assertTrue(
+            (package_root / "assets" / "scenes" / "jaywalk-01.01.json").is_file()
+        )
 
     def test_validate_env_config_normalizes_legacy_fields(self):
         cfg = validate_env_config(
@@ -122,7 +131,9 @@ class ResetBuilderTests(unittest.TestCase):
         self.assertEqual(options["num_vehicles"], 7)
         self.assertEqual(options["route_dist_range"], [40, 80])
         self.assertTrue(options["traffic_enabled"])
-        self.assertTrue(np.array_equal(options["reset_mask"], np.array([True, False, True])))
+        self.assertTrue(
+            np.array_equal(options["reset_mask"], np.array([True, False, True]))
+        )
 
     def test_random_navigation_difficulty_preset_expands_runtime_options(self):
         options = build_random_navigation_options(
@@ -191,7 +202,9 @@ class ResetBuilderTests(unittest.TestCase):
         self.assertEqual(options["traffic_seed"], 33)
         self.assertEqual(options["scenario_seed"], 44)
 
-    def test_random_navigation_defaults_use_medium_like_vehicle_count_without_legacy_override(self):
+    def test_random_navigation_defaults_use_medium_like_vehicle_count_without_legacy_override(
+        self,
+    ):
         options = build_random_navigation_options(RandomNavigationReset())
 
         self.assertEqual(options["num_vehicles"], 16)
@@ -276,10 +289,14 @@ class ProfileRegistryTests(unittest.TestCase):
     def test_get_profile_specs(self):
         self.assertEqual(get_difficulty_spec("medium").traffic_density, "medium")
         self.assertEqual(get_difficulty_spec("medium").route_extent, "medium")
-        self.assertEqual(get_action_profile_spec("discrete9_v1").action_mode, "discrete")
+        self.assertEqual(
+            get_action_profile_spec("discrete9_v1").action_mode, "discrete"
+        )
         self.assertEqual(get_route_extent_spec("large").route_dist_range, (50, 130))
         self.assertEqual(get_traffic_density_spec("dense").num_vehicles, 25)
-        self.assertAlmostEqual(get_speed_profile_spec("slow").ego_target_speed, 20.0 / 3.6)
+        self.assertAlmostEqual(
+            get_speed_profile_spec("slow").ego_target_speed, 20.0 / 3.6
+        )
         self.assertEqual(get_reward_profile_spec("carl_base_v1").family, "carl")
 
 

@@ -49,4 +49,3 @@ class SurfaceFrame:
         rect = pygame.Rect(0, 0, width, height)
         rect.center = (round(center.x), round(center.y))
         return rect
-

@@ -219,8 +219,9 @@ class Body:
             extent = self.footprint.radius_m
         else:
             angle = self.effective_yaw - axis_yaw
-            extent = (self.footprint.half_length_m * abs(math.cos(angle))
-                      + self.footprint.half_width_m * abs(math.sin(angle)))
+            extent = self.footprint.half_length_m * abs(
+                math.cos(angle)
+            ) + self.footprint.half_width_m * abs(math.sin(angle))
         return centre - extent, centre + extent
 
     def heading_vector(self) -> tuple[float, float]:

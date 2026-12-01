@@ -18,8 +18,8 @@ class SimLogger(BaseLogger):
 
         # Console output
         self.console.print(
-            f"Ep {info["episode"]} | Return: [green]{info["return"]:.2f}[/green] | "
-            f"Len: {info["length"]} | Cause: {info["termination"]}"
+            f"Ep {info['episode']} | Return: [green]{info['return']:.2f}[/green] | "
+            f"Len: {info['length']} | Cause: {info['termination']}"
         )
 
         # Append JSON

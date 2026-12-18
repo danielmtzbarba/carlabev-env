@@ -18,7 +18,7 @@ include = [
 
 [project]
 name = "CarlaBEV"
-version = "0.9.0"
+version = "0.9.1"
 description = "Bird's-eye-view Gymnasium simulator for autonomous-driving RL research"
 readme = "README.md"
 license-files = ["LICENSE.md", "LICENSES/PythonRobotics-MIT.txt", "CarlaBEV/assets/Town01/NOTICE"]

@@ -228,10 +228,22 @@ generator drift; `carlabev validate replay --cache-mode hit-only --atol 1e-7`
 proves the replay.
 
 Collision telemetry identifies dynamic actors by `npc_id`
-(`info["collision"]["npc_id"]`, `actors_state[*]["npc_id"]`); the legacy
-`actor_id` keeps its type-id semantics.
+(`info["collision"]["npc_id"]`, `actors_state[*]["npc_id"]`). The legacy
+`actor_id` is a string: a checkpoint index (`"3"`), `"goal"`, or `"0"` for
+vehicles and pedestrians, so it does not identify an NPC.
 
 ## Reset and step information
+
+The `info` of `reset()` and `step()`, and `current_info`, follow one contract
+(`CarlaBEV.contracts`): every key has one type, and a key without a value is
+**absent**, never `None`. Read optional keys with `.get()`, and in vector
+environments check the `_key` mask before using a value: unmarked slots hold a
+filler such as `0` or `NaN`. `CollisionInfo` and `SignalsInfo` are the typed
+`collision` and `signals` sections.
+
+Changed in 0.9.1: before, optional keys were `None` and `collision.actor_id` was
+an `int`, a `str` or `None`, which made vector environments raise. Code that
+indexes an optional key directly now raises `KeyError`.
 
 Reset information can include `scenario`, `scene_descriptor`, `scene_cache`,
 `spawn_validation` and `episode_horizon` (`max_episode_duration_s`,
@@ -262,11 +274,10 @@ over that many physics sub-steps, returns the summed reward and the boundary
 observation, and ends early at a terminal sub-step; episode summaries report
 `action_repeat`, `control_dt_s`, `physics_steps` and `decisions` (`length` =
 decisions).
-Optional fields with no value are omitted from reset and step information.
-Use `info["collision"].get("actor_id")` for a single environment. In a vector
-environment, Gymnasium adds a boolean mask such as
-`info["collision"]["_actor_id"]` when at least one environment reports the
-field. If none report it, both the field and its mask are absent.
+Vector environments collate these dictionaries using Gymnasium's vector-info
+convention, adding a boolean `_key` mask (e.g., `info["collision"]["_actor_id"]`)
+when at least one environment reports an optional field; if none report it, both
+the field and its mask are absent.
 
 The unwrapped environment also retains this step information in `current_info`.
 For training, use the returned `info` dictionary. `reward.control_reward` and

@@ -1208,7 +1208,7 @@ def check_traffic_realism() -> CheckResult:
             ):
                 first_corner = k
             if term or trunc:
-                end = (k, env.current_info["reward"]["cause"])
+                end = (k, env.current_info["reward"].get("cause"))
                 break
     finally:
         env.close()

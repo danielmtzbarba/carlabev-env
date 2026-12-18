@@ -2,7 +2,7 @@ from gymnasium.envs.registration import register
 
 from CarlaBEV.config import EnvConfig, RunConfig
 
-__version__ = "0.9.0"
+__version__ = "0.9.1"
 
 register(
     id="CarlaBEV/CarlaBEV-v0",

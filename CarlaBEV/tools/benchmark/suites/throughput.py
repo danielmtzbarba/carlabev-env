@@ -5,6 +5,10 @@ from __future__ import annotations
 import os
 import time
 
+import numpy as np
+
+from CarlaBEV.config import EnvConfig, RunConfig
+from CarlaBEV.envs import make_env as make_vector_env
 from CarlaBEV.src.diagnostics import profiling
 from CarlaBEV.tools.benchmark.schema import Metric, Section
 from CarlaBEV.tools.benchmark.suites.common import HALF_GAS, make_env
@@ -50,6 +54,37 @@ def _measure(size, render_mode, steps, options, *, physics_dt, action_repeat=1):
         }
     finally:
         env.close()
+
+
+def _measure_vector(num_envs, steps, *, physics_dt):
+    """Total steps/s of ``make_env``; resets are not timed."""
+    cfg = RunConfig(
+        num_envs=num_envs,
+        env=EnvConfig(
+            render_mode="rgb_array",
+            scene_library_enabled=False,
+            physics_dt=physics_dt,
+        ),
+    )
+    options = {"num_vehicles": 25, "route_dist_range": [50, 150]}
+    rng = np.random.default_rng(0)
+    envs = make_vector_env(cfg)
+    try:
+        envs.reset(seed=list(range(num_envs)), options=dict(options))
+        wall, episode = 0.0, num_envs
+        for _ in range(steps):
+            actions = rng.choice([1, 1, 1, 3, 4], size=num_envs)
+            t0 = time.perf_counter()
+            _, _, term, trunc, _ = envs.step(actions)
+            wall += time.perf_counter() - t0
+            done = term | trunc
+            if done.any():
+                seeds = list(range(episode, episode + num_envs))
+                episode += num_envs
+                envs.reset(seed=seeds, options={**options, "reset_mask": done})
+        return {"num_envs": num_envs, "steps_per_s": num_envs * steps / wall}
+    finally:
+        envs.close()
 
 
 def run(profile: dict) -> Section:
@@ -232,6 +267,21 @@ def run(profile: dict) -> Section:
         sec.add(
             Metric.info(
                 f"physics_steps_per_s_{tag}", row["physics_steps_per_s"], "steps/s"
+            )
+        )
+
+    vector_rows = [
+        _measure_vector(n, max(50, steps), physics_dt=dt)
+        for n in profile.get("vector_envs", (1, 2, 4, 8))
+    ]
+    sec.tables["vector"] = vector_rows
+    for row in vector_rows:
+        sec.add(
+            Metric.info(
+                f"vector_steps_per_s_{row['num_envs']}envs",
+                row["steps_per_s"],
+                "steps/s",
+                detail="SyncVectorEnv total, random navigation with 25 vehicles",
             )
         )
 

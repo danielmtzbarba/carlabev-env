@@ -306,14 +306,14 @@ class Scene:
                         actors_state.append(entry)
                     if contact.overlapping and result is None:
                         result = id_type
-                        coll_id = actor.id
+                        coll_id = str(actor.id)
                         coll_npc_id = getattr(actor, "npc_id", None)
                         collision_class = contact.classification
                 else:
                     actor_id, collision = actor.trigger(hero_rect)
                     if collision and result is None:
                         result = id_type
-                        coll_id = actor_id
+                        coll_id = str(actor_id)
 
         self._last_contacts = contacts
         info["collision"]["collided"] = result
@@ -437,7 +437,7 @@ class Scene:
                         "valid": False,
                         "reason": "hero_overlaps_actor",
                         "actor_type": id_type,
-                        "actor_id": getattr(actor, "id", None),
+                        "actor_id": str(actor.id),
                         "npc_id": getattr(actor, "npc_id", None),
                     }
 

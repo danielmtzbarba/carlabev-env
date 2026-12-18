@@ -8,6 +8,7 @@ from CarlaBEV.envs.spaces import decode_action, get_obs_space, get_action_space
 from CarlaBEV.envs.renderer import Renderer
 
 from CarlaBEV.src.deeprl.reward import RewardFn
+from CarlaBEV.contracts import public_info
 from CarlaBEV.src.deeprl.carl_reward_fn import CaRLRewardFn
 from CarlaBEV.src.deeprl.stats import Stats
 from CarlaBEV.src.control.route_metrics import (
@@ -38,15 +39,6 @@ from CarlaBEV.src.randomness import build_rng_bundle, derive_seed
 from CarlaBEV.src.diagnostics import profiling
 from CarlaBEV.src.sim_time import TimeConfig
 from CarlaBEV.src.units import UnitContract
-
-
-def _public_info(info: dict) -> dict:
-    """Omit missing values so Gymnasium can mask them when batching infos."""
-    return {
-        key: _public_info(value) if isinstance(value, dict) else value
-        for key, value in info.items()
-        if value is not None
-    }
 
 
 def build_reward_fn(cfg, units: UnitContract | TimeConfig | None = None):
@@ -330,7 +322,7 @@ class CarlaBEV(gym.Env):
         info = self._get_info()
         if last_spawn_info is not None:
             info["spawn_validation"] = last_spawn_info
-        return self._get_obs(), _public_info(info)
+        return self._get_obs(), public_info(info)
 
     # --- scene identity / cache ------------------------------------------------
     @property
@@ -833,7 +825,7 @@ class CarlaBEV(gym.Env):
             info["episode_info"] = (
                 info_out["episode_info"] if (terminated or truncated) else {}
             )
-            self.current_info = _public_info(info)
+            self.current_info = public_info(info)
             self._current_step += 1
             with profiling.phase("env.render"):
                 self.map.render_world()

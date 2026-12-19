@@ -40,6 +40,15 @@ from CarlaBEV.src.sim_time import TimeConfig
 from CarlaBEV.src.units import UnitContract
 
 
+def _public_info(info: dict) -> dict:
+    """Omit missing values so Gymnasium can mask them when batching infos."""
+    return {
+        key: _public_info(value) if isinstance(value, dict) else value
+        for key, value in info.items()
+        if value is not None
+    }
+
+
 def build_reward_fn(cfg, units: UnitContract | TimeConfig | None = None):
     """Instantiate the reward function.
 
@@ -321,7 +330,7 @@ class CarlaBEV(gym.Env):
         info = self._get_info()
         if last_spawn_info is not None:
             info["spawn_validation"] = last_spawn_info
-        return self._get_obs(), info
+        return self._get_obs(), _public_info(info)
 
     # --- scene identity / cache ------------------------------------------------
     @property
@@ -821,10 +830,10 @@ class CarlaBEV(gym.Env):
             info["reward"]["control_reward"] = total_reward
             info["reward"]["substep_rewards"] = sub_rewards
             terminated, truncated, info_out = self._check_termination(cause)
-            self.current_info = info
             info["episode_info"] = (
                 info_out["episode_info"] if (terminated or truncated) else {}
             )
+            self.current_info = _public_info(info)
             self._current_step += 1
             with profiling.phase("env.render"):
                 self.map.render_world()
@@ -832,7 +841,7 @@ class CarlaBEV(gym.Env):
             if self.presenter is not None:
                 with profiling.phase("renderer.human"):
                     self.presenter.present(self.map, snapshots)
-        return obs, total_reward, terminated, truncated, info
+        return obs, total_reward, terminated, truncated, self.current_info
 
     def render(self):
         if self.obs_mode == "bev_class":

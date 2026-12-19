@@ -67,7 +67,7 @@ def test_rear_vehicle_follows_a_braking_ego_without_collision():
             braking_steps += int(rear.last_traffic_policy["traffic_braking_active"])
             if terminated or truncated:
                 break
-        assert env.current_info["collision"]["collided"] != "vehicle"
+        assert env.current_info["collision"].get("collided") != "vehicle"
         assert min_gap > 3.0, f"rear vehicle closed to {min_gap:.2f} m"
         assert braking_steps > 20
         assert rear._controller.v_mps < 6.0  # slowed down behind the stopping ego

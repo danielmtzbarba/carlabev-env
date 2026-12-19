@@ -505,7 +505,7 @@ def test_ego_red_light_crossings_are_counted_but_never_enforced():
             previous_gap = gap
             speeds.append(scene.hero.speed_mps)
             violations.append(signals["red_light_violations"])
-            states.add(signals["state"])
+            states.add(signals.get("state"))
             if terminated or truncated:
                 break
         assert "red" in states

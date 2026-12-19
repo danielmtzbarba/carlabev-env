@@ -262,8 +262,11 @@ over that many physics sub-steps, returns the summed reward and the boundary
 observation, and ends early at a terminal sub-step; episode summaries report
 `action_repeat`, `control_dt_s`, `physics_steps` and `decisions` (`length` =
 decisions).
-Vector environments collate these dictionaries using Gymnasium's vector-info
-convention.
+Optional fields with no value are omitted from reset and step information.
+Use `info["collision"].get("actor_id")` for a single environment. In a vector
+environment, Gymnasium adds a boolean mask such as
+`info["collision"]["_actor_id"]` when at least one environment reports the
+field. If none report it, both the field and its mask are absent.
 
 The unwrapped environment also retains this step information in `current_info`.
 For training, use the returned `info` dictionary. `reward.control_reward` and

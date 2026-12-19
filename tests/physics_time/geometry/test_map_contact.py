@@ -105,7 +105,7 @@ def test_footprint_mode_collides_at_first_body_contact_and_center_mode_is_legacy
     )
     assert (
         collision_c["map_collision_mode"] == "center"
-        and collision_c["map_contact"] is None
+        and "map_contact" not in collision_c
     )
     # The front bumper is 3.7 m ahead of the sampled state point with the realistic footprint.
     assert end_c - end_f >= 3

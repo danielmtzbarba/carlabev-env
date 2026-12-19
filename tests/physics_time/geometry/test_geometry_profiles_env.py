@@ -25,7 +25,7 @@ def _first_collision(profile, action, options=SCENE, max_steps=80):
         for k in range(max_steps):
             _, _, terminated, truncated, _ = env.step(action(k))
             c = env.current_info["collision"]
-            if c["collided"] in ("vehicle", "pedestrian"):
+            if c.get("collided") in ("vehicle", "pedestrian"):
                 return k, env.sim_time_s, c
             if terminated or truncated:
                 return None, env.sim_time_s, c
@@ -149,7 +149,8 @@ def test_spawn_validation_uses_bodies():
         _, info = env.reset(seed=3, options={**SCENE, "lead_gap": 6.0})
         assert info["spawn_validation"]["valid"]
         assert (
-            env.current_info == {} or env.current_info["collision"]["collided"] is None
+            env.current_info == {}
+            or env.current_info["collision"].get("collided") is None
         )
     finally:
         env.close()

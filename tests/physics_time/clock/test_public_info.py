@@ -1,11 +1,17 @@
 """Clock and episode information must survive the public Gymnasium API."""
 
+import gymnasium as gym
 import numpy as np
 import pytest
 
 from CarlaBEV.config import EnvConfig, RunConfig
 from CarlaBEV.envs import make_env as make_vector_env
-from physics_time_helpers import LEAD_BRAKE_OPTIONS, brake_only_action, make_env
+from physics_time_helpers import (
+    LEAD_BRAKE_OPTIONS,
+    brake_only_action,
+    gas_only_action,
+    make_env,
+)
 
 
 def test_reset_and_nonterminal_step_expose_clock_information():
@@ -92,5 +98,28 @@ def test_wrapped_vector_environment_preserves_clock_and_episode_info():
         np.testing.assert_allclose(info["scene"]["sim_time_s"], [0.2, 0.2])
         np.testing.assert_array_equal(info["episode_info"]["length"], [2, 2])
         assert info["_episode"].all()  # RecordEpisodeStatistics still works.
+    finally:
+        envs.close()
+
+
+def test_vector_collision_info():
+    envs = gym.vector.SyncVectorEnv([make_env, make_env])
+    options = {
+        **LEAD_BRAKE_OPTIONS,
+        "lead_gap": 8.0,
+        "brake_delay": 0.5,
+        "brake_strength": 6.0,
+    }
+    try:
+        envs.reset(seed=[3, 3], options=options)
+        for step in range(80):
+            actions = np.stack([gas_only_action(step), brake_only_action(step)])
+            _, _, terminated, _, info = envs.step(actions)
+            if terminated[0]:
+                collision = info["collision"]
+                np.testing.assert_array_equal(collision["_actor_id"], [True, False])
+                assert collision["classification"][0] == "rear_end"
+                return
+        raise AssertionError("Expected only the accelerating car to collide")
     finally:
         envs.close()

@@ -357,7 +357,7 @@ class VariationEnvIntegrationTests(unittest.TestCase):
         self.assertEqual(
             frozen["scene_descriptor"]["scene_key"], v7["scene_descriptor"]["scene_key"]
         )
-        self.assertIsNone(frozen["scene_descriptor"]["variation_seed"])
+        self.assertNotIn("variation_seed", frozen["scene_descriptor"])
         self.assertEqual(v7["scene_descriptor"]["variation_seed"], 7)
         self.assertEqual(v7["scene_descriptor"]["variation_profile"], "spawn_phase_v1")
         self.assertTrue(v7["scene_descriptor"]["variation_applied"])

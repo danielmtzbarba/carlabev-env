@@ -28,7 +28,7 @@ repos:
         stages: [pre-push]
       - id: pytest-check
         name: Run CarlaBEV Pytest
-        entry: uv run --locked python -m pytest
+        entry: bash scripts/pre-push-pytest.sh
         language: system
         pass_filenames: false
         always_run: true

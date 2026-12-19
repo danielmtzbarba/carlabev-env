@@ -238,7 +238,6 @@ class GeneratedSceneIdentityTests(unittest.TestCase):
                     {
                         "enabled": True,
                         "hit": False,
-                        "scene_key": None,
                         "bypassed": "non_random_scene",
                     },
                 )

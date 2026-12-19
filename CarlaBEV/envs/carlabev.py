@@ -8,6 +8,7 @@ from CarlaBEV.envs.spaces import decode_action, get_obs_space, get_action_space
 from CarlaBEV.envs.renderer import Renderer
 
 from CarlaBEV.src.deeprl.reward import RewardFn
+from CarlaBEV.contracts import public_info
 from CarlaBEV.src.deeprl.carl_reward_fn import CaRLRewardFn
 from CarlaBEV.src.deeprl.stats import Stats
 from CarlaBEV.src.control.route_metrics import (
@@ -321,7 +322,7 @@ class CarlaBEV(gym.Env):
         info = self._get_info()
         if last_spawn_info is not None:
             info["spawn_validation"] = last_spawn_info
-        return self._get_obs(), info
+        return self._get_obs(), public_info(info)
 
     # --- scene identity / cache ------------------------------------------------
     @property
@@ -821,10 +822,10 @@ class CarlaBEV(gym.Env):
             info["reward"]["control_reward"] = total_reward
             info["reward"]["substep_rewards"] = sub_rewards
             terminated, truncated, info_out = self._check_termination(cause)
-            self.current_info = info
             info["episode_info"] = (
                 info_out["episode_info"] if (terminated or truncated) else {}
             )
+            self.current_info = public_info(info)
             self._current_step += 1
             with profiling.phase("env.render"):
                 self.map.render_world()
@@ -832,7 +833,7 @@ class CarlaBEV(gym.Env):
             if self.presenter is not None:
                 with profiling.phase("renderer.human"):
                     self.presenter.present(self.map, snapshots)
-        return obs, total_reward, terminated, truncated, info
+        return obs, total_reward, terminated, truncated, self.current_info
 
     def render(self):
         if self.obs_mode == "bev_class":

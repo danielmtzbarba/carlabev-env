@@ -4,7 +4,15 @@ on:
   push:
     branches:
       - main
+    paths-ignore:
+      - "**/*.md"
+      - "CarlaBEV/docs/**"
+      - "CarlaBEV/assets/images/**"
   pull_request:
+    paths-ignore:
+      - "**/*.md"
+      - "CarlaBEV/docs/**"
+      - "CarlaBEV/assets/images/**"
 
 permissions:
   contents: read

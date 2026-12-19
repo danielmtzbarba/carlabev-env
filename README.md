@@ -8,31 +8,19 @@ A lightweight bird’s-eye-view driving simulator for reinforcement-learning res
 
 ## Install and run
 
-Requires Python 3.12 or newer. Once the first PyPI release is available, install it in your Python environment:
+Requires Python 3.12 or newer. To install with [uv](https://docs.astral.sh/uv/), run the following commands.
+
+```bash
+uv tool install carlabev
+carlabev run sim --size 512
+```
+
+For pip, run these commands in an activated Python virtual environment.
 
 ```bash
 python -m pip install carlabev
 carlabev run sim --size 512
 ```
-
-In the meantime, you can install the current GitHub version with pip:
-
-```bash
-python -m pip install "carlabev @ git+https://github.com/danielmtzbarba/carlabev-env.git"
-```
-
-For development, use a checkout and [uv](https://docs.astral.sh/uv/):
-
-```bash
-git clone https://github.com/danielmtzbarba/carlabev-env.git
-cd carlabev-env
-uv sync
-bash scripts/setup-hooks.sh
-```
-
-The pre-push hook checks Ruff lint, Ruff formatting, and pytest using the
-locked development dependencies. GitHub Actions repeats those checks on pull
-requests and pushes to `main`.
 
 Drive with the arrow keys and press **Q** to quit. For a smoother display:
 
@@ -59,7 +47,7 @@ carlabev run sim --size 512 --difficulty-preset-id hard --seed 1
 | `--seed 5` | Set the base scene seed. |
 | `--record-video runs/videos` | Record episode videos. |
 
-`--display-fps` changes presentation, and `--physics-dt` changes simulation time. Use `carlabev run sim --help` for all options. See the [configuration reference](https://github.com/danielmtzbarba/carlabev-env/blob/main/CarlaBEV/docs/config_reference.md) for Python configuration. In a development checkout, prefix CLI commands with `uv run`.
+`--display-fps` changes presentation, and `--physics-dt` changes simulation time. Use `carlabev run sim --help` for all options. See the [configuration reference](https://github.com/danielmtzbarba/carlabev-env/blob/main/CarlaBEV/docs/config_reference.md) for Python configuration.
 
 ## Features
 
@@ -107,3 +95,18 @@ The simulation advances on an explicit clock. Rendering observes its state and d
 [Documentation](https://github.com/danielmtzbarba/carlabev-env/tree/main/CarlaBEV/docs) · [Python integration](https://github.com/danielmtzbarba/carlabev-env/blob/main/CarlaBEV/docs/downstream_integration_api.md) · [Scenarios](https://github.com/danielmtzbarba/carlabev-env/blob/main/CarlaBEV/docs/scenario_specifications.md) · [Diagnostics and validation](https://github.com/danielmtzbarba/carlabev-env/blob/main/CarlaBEV/docs/debugging_and_diagnostics.md)
 
 Original software and documentation are licensed under [Apache-2.0](https://github.com/danielmtzbarba/carlabev-env/blob/main/LICENSE.md). Planning and control code adapted from [PythonRobotics](https://github.com/AtsushiSakai/PythonRobotics) retains its [MIT notice](https://github.com/danielmtzbarba/carlabev-env/blob/main/LICENSES/PythonRobotics-MIT.txt). CARLA-derived Town01 maps retain their [asset attribution and upstream terms](https://github.com/danielmtzbarba/carlabev-env/blob/main/CarlaBEV/assets/Town01/NOTICE).
+
+## Development
+
+```bash
+git clone https://github.com/danielmtzbarba/carlabev-env.git
+cd carlabev-env
+uv sync --locked
+bash scripts/setup-hooks.sh
+uv run carlabev run sim --size 512
+```
+
+The pre-push hook runs Ruff lint and format checks. It also runs pytest when a
+push changes code or other non-documentation files. GitHub Actions skips CI for
+documentation-only pull requests and pushes to `main`. A stable GitHub Release
+triggers PyPI publishing. [Release instructions](https://github.com/danielmtzbarba/carlabev-env/blob/main/.github/RELEASING.md)

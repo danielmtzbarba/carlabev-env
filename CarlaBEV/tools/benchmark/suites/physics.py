@@ -308,9 +308,12 @@ def run(profile: dict) -> Section:
                 )
                 c = env.current_info["collision"]
                 if k == 0:
-                    gap0 = c["min_gap_m"]
-                if c["collided"] in ("vehicle", "pedestrian"):
-                    collision_t, classification = env.sim_time_s, c["classification"]
+                    gap0 = c.get("min_gap_m")
+                if c.get("collided") in ("vehicle", "pedestrian"):
+                    collision_t, classification = (
+                        env.sim_time_s,
+                        c.get("classification"),
+                    )
                     break
                 if term or trunc:
                     break

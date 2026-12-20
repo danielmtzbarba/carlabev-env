@@ -59,6 +59,7 @@ class BaseAgent(Controller):
 
         xs, ys = route[0], route[1]
         self.acc = 0.0
+        self.delta = 0.0
         self.meters_per_pixel = units.metric.meters_per_pixel
         # --- Longitudinal authority (SI, raster independent) ---
         self.max_accel_mps2 = ego.accel_mps2
@@ -67,8 +68,13 @@ class BaseAgent(Controller):
         self.brake_low_speed_floor = ego.brake_low_speed_floor
         self.accel_response_tau_s = ego.accel_response_tau_s
         self.accel_response_alpha = ego.accel_response_alpha(dt)
+        self.steer_response_tau_s = ego.steer_response_tau_s
+        self.steer_response_alpha = ego.steer_response_alpha(dt)
         self.rolling_resistance_mps2 = ego.rolling_resistance_mps2
         self.aero_drag_coeff = ego.aero_drag_coeff
+        self.max_speed_mps = ego.max_speed_mps
+        self._min_speed_mps = 0.0
+        self._max_speed_mps = ego.max_speed_mps
         self.stop_speed_eps_mps = ego.stop_speed_eps_mps
         # --- Steering authority ---
         self.min_action_steer_deg = ego.steer_min_deg
@@ -118,23 +124,37 @@ class BaseAgent(Controller):
 
         # === Compute acceleration, steering, braking ===
         acc_val = self.accelerate(gas)
-        delta = self.steering(steer)
+        target_delta = self.steering(steer)
         brake_val = self.brake(brake)
 
         # Total longitudinal acceleration with the same explicit resistance
-        # model used by controller-driven traffic actors.
-        target_acc = acc_val - brake_val - self.longitudinal_resistance_accel()
+        # model used by controller-driven traffic actors. Braking and resistance
+        # are strictly dissipative and never accelerate a stopped ego backwards.
+        if self.v_mps <= 0.0:
+            target_acc = max(0.0, acc_val - brake_val)
+            if self.acc < 0.0:
+                self.acc = 0.0
+        else:
+            target_acc = acc_val - brake_val - self.longitudinal_resistance_accel()
 
-        # === Smooth acceleration (low-pass filter) ===
+        # === Smooth acceleration and steering (dt-invariant first-order lags) ===
         alpha = self.accel_response_alpha
-        self.acc = (1 - alpha) * self.acc + alpha * target_acc
+        self.acc = (1.0 - alpha) * self.acc + alpha * target_acc
+        if self.v_mps <= 0.0 and self.acc < 0.0:
+            self.acc = 0.0
+
+        alpha_s = self.steer_response_alpha
+        self.delta = (1.0 - alpha_s) * self.delta + alpha_s * target_delta
+        delta = self.delta
 
         # === Update physics (bicycle model) ===
         # Controller (state.py) uses bicycle model:
         # yaw += v / L * tan(delta) * dt
         self.update(self.acc, delta)
-        if abs(self.v_mps) < self.stop_speed_eps_mps:
+        if self.v_mps <= self.stop_speed_eps_mps and (self.acc <= 0.0 or brake > 0.0):
             self.v_mps = 0.0
+            if self.acc < 0.0:
+                self.acc = 0.0
 
         self.last_control = {
             "cmd_gas": float(gas),

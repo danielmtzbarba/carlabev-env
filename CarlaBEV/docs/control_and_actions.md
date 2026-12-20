@@ -57,9 +57,10 @@ Current longitudinal tuning (all from `UnitContract.ego`, see
 [Simulation Clock And Unit Contract](simulation_clock_and_units.md)):
 
 - full-throttle acceleration: `4.5 m/s^2`
-- full-brake deceleration: `1.5 m/s^2`, tapered below `5 m/s`
-- acceleration filter: first-order lag, `tau = 0.1 s`
+- full-brake deceleration: `6.0 m/s^2` (dissipative, full authority down to rest; never reverses)
+- acceleration & steering filters: first-order lag, `tau = 0.1 s`
   (`alpha = dt / (tau + dt)`, i.e. `0.5` at the default `dt = 0.1 s`)
+- physical speed ceiling: `20.0 m/s` (decoupled from the `9.72 m/s` road speed limit)
 - shared passive resistance: `0.05 + 0.002 v^2` in SI units
 
 Each `env.step()` applies the command for exactly one physics step
@@ -71,13 +72,13 @@ The normalized steering action does not directly become yaw.
 
 Instead:
 
-`delta_rad = radians(steer_action * steer_deg(v))`
+`delta_target_rad = radians(steer_action * steer_deg(v))`
 
-where `steer_deg(v) = clamp(18 / (1 + 0.10 |v|), 8, 18)` is a speed-dependent
+where `steer_deg(v) = clamp(32 / (1 + 0.18 |v|), 10, 32)` is a speed-dependent
 steering authority bounded by:
 
-- minimum: `8 deg`
-- maximum: `18 deg`
+- minimum: `10 deg`
+- maximum: `32 deg` (`max_steer_deg = 35 deg`), smoothed with first-order lag `steer_response_tau_s = 0.1 s`
 
 This is intentionally stronger than the older mapping because the previous turning authority was too weak for:
 

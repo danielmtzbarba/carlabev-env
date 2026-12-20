@@ -190,7 +190,11 @@ def test_return_per_simulated_second_is_physics_step_invariant(reward_mode):
                     options=options,
                 )
             else:
-                traj = _rollout(env, _gentle_scripted_action, 30)
+                # Start from 3 m/s so the 3 s acceleration manoeuvre stays near
+                # the 35 km/h road speed limit now that ego speed is not clamped
+                # to the speed limit.
+                options = {**CLEAR_LEAD_BRAKE, "ego_speed": 3.0}
+                traj = _rollout(env, _gentle_scripted_action, 30, options=options)
             assert traj[-1]["t"] == pytest.approx(3.0)
             returns[(dt, k)] = sum(s["r"] for s in traj)
         finally:

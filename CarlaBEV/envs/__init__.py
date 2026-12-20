@@ -59,14 +59,17 @@ def wrap_env(cfg, env, capture=False, eval=False):
             disable_logger=True,
         )
 
-    env = ResizeObservation(env, env_cfg.obs_size)
-
     if env_cfg.masked:
         env = SemanticMaskWrapper(
             env,
             mode=_get_cfg_attr(env_cfg, "semantic_mask_ch", "6-class"),
+            obs_size=tuple(env_cfg.obs_size),
+            pedestrian_min_obs_px=_get_cfg_attr(env_cfg, "pedestrian_min_obs_px", 0),
+            use_semantic_ids=True,
         )
     else:
+        if tuple(env_cfg.obs_size) != (int(env_cfg.size), int(env_cfg.size)):
+            env = ResizeObservation(env, env_cfg.obs_size)
         env = GrayscaleObservation(env)
 
     env = FrameStackObservation(env, stack_size=env_cfg.frame_stack)

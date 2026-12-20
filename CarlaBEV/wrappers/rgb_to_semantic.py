@@ -1,7 +1,12 @@
+import cv2
 import gymnasium as gym
 import numpy as np
 
-from CarlaBEV.semantics import ids_to_rgb, SemanticClass, semantic_color_array
+from CarlaBEV.semantics import SemanticClass, semantic_color_array
+
+PRIORITY_SEMANTIC_CHANNELS = frozenset(
+    {"vehicle", "pedestrian", "route", "traffic_light_red"}
+)
 
 SEMANTIC_MASK_CHANNELS = {
     "binary": ("drivable",),
@@ -64,15 +69,154 @@ def vehicle_channel_index(mode: str) -> int:
 
 def ids_to_semantic_mask(ids, mode="6-class"):
     """Build the semantic channel layout directly from an (H, W) class-id raster."""
-    return rgb_to_semantic_mask(ids_to_rgb(ids), mode=mode)
+    semantic_mask_channels(mode)
+    arr = np.asarray(ids, dtype=np.uint8)
+    h, w = arr.shape
+
+    is_white = arr == int(SemanticClass.DRIVABLE)
+    is_green = arr == int(SemanticClass.ROUTE)
+
+    if mode == "binary":
+        mask = np.zeros((1, h, w), dtype=np.float32)
+        mask[0, np.logical_or(is_white, is_green)] = 1.0
+        return mask
+
+    if mode == "2-class":
+        mask = np.zeros((2, h, w), dtype=np.float32)
+        mask[0, np.logical_or(is_white, is_green)] = 1.0
+        mask[1, is_green] = 1.0
+        return mask
+
+    is_blue = arr == int(SemanticClass.VEHICLE)
+    is_red = arr == int(SemanticClass.PEDESTRIAN)
+
+    if mode == "4-class":
+        mask = np.zeros((4, h, w), dtype=np.float32)
+        mask[0, np.logical_or(is_white, is_green)] = 1.0
+        mask[1, is_blue] = 1.0
+        mask[2, is_red] = 1.0
+        mask[3, is_green] = 1.0
+        return mask
+
+    is_grays = arr == int(SemanticClass.SIDEWALK)
+
+    if mode == "5-class":
+        mask = np.zeros((5, h, w), dtype=np.float32)
+        mask[0, np.logical_or(is_white, is_green)] = 1.0
+        mask[1, is_grays] = 1.0
+        mask[2, is_blue] = 1.0
+        mask[3, is_red] = 1.0
+        mask[4, is_green] = 1.0
+        return mask
+
+    is_gray = arr == int(SemanticClass.NON_DRIVABLE)
+    if mode == "7-class":
+        is_red_light = arr == int(SemanticClass.TRAFFIC_LIGHT_RED)
+        mask = np.zeros((7, h, w), dtype=np.float32)
+        mask[0, is_gray] = 1.0
+        mask[1, np.logical_or(is_white, is_green)] = 1.0
+        mask[2, is_grays] = 1.0
+        mask[3, is_blue] = 1.0
+        mask[4, is_red] = 1.0
+        mask[5, is_green] = 1.0
+        mask[6, is_red_light] = 1.0
+        return mask
+
+    mask = np.zeros((6, h, w), dtype=np.float32)
+    mask[0, is_gray] = 1.0
+    mask[1, np.logical_or(is_white, is_green)] = 1.0
+    mask[2, is_grays] = 1.0
+    mask[3, is_blue] = 1.0
+    mask[4, is_red] = 1.0
+    mask[5, is_green] = 1.0
+    return mask
+
+
+def resize_semantic_mask(
+    mask: np.ndarray,
+    target_size: tuple[int, int],
+    *,
+    mode: str = "6-class",
+) -> np.ndarray:
+    """Resize a ``(C, H, W)`` binary semantic mask with class-priority downsampling.
+
+    Priority channels (vehicles, pedestrians, route, red lights) preserve any
+    positive source pixel inside the target cell footprint so small actors
+    never vanish on downsampling; background channels use majority (>= 0.5).
+    """
+    target_h, target_w = int(target_size[0]), int(target_size[1])
+    if mask.shape[1] == target_h and mask.shape[2] == target_w:
+        return mask
+    channels = semantic_mask_channels(mode)
+    out = np.empty((mask.shape[0], target_h, target_w), dtype=np.float32)
+    interp = (
+        cv2.INTER_AREA
+        if target_h <= mask.shape[1] and target_w <= mask.shape[2]
+        else cv2.INTER_NEAREST
+    )
+    for idx, name in enumerate(channels):
+        resized = cv2.resize(mask[idx], (target_w, target_h), interpolation=interp)
+        if name in PRIORITY_SEMANTIC_CHANNELS:
+            out[idx] = (resized > 0.0).astype(np.float32)
+        else:
+            out[idx] = (resized >= 0.5).astype(np.float32)
+    return out
+
+
+def enforce_pedestrian_min_size(
+    mask: np.ndarray,
+    *,
+    mode: str = "6-class",
+    min_px: int = 0,
+) -> np.ndarray:
+    """Ensure every pedestrian component in a ``(C, H, W)`` semantic BEV is at least ``min_px`` wide/tall.
+
+    Operates purely on the semantic BEV tensor (so it also applies to perceived
+    or predicted grids) and leaves collision geometry untouched.
+    """
+    min_px = int(min_px)
+    if min_px <= 1:
+        return mask
+    channels = semantic_mask_channels(mode)
+    if "pedestrian" not in channels:
+        return mask
+    ped_idx = channels.index("pedestrian")
+    ped = mask[ped_idx]
+    if not np.any(ped > 0.0):
+        return mask
+    binary = (ped > 0.0).astype(np.uint8)
+    num_labels, _labels, stats, centroids = cv2.connectedComponentsWithStats(
+        binary, connectivity=8
+    )
+    if num_labels <= 1:
+        return mask
+    h, w = ped.shape
+    updated = ped.copy()
+    changed = False
+    for label_id in range(1, num_labels):
+        comp_w = int(stats[label_id, cv2.CC_STAT_WIDTH])
+        comp_h = int(stats[label_id, cv2.CC_STAT_HEIGHT])
+        if comp_w >= min_px and comp_h >= min_px:
+            continue
+        cx, cy = centroids[label_id]
+        target_w = max(comp_w, min_px)
+        target_h = max(comp_h, min_px)
+        x0 = max(0, min(w - target_w, int(round(cx - (target_w - 1) / 2.0))))
+        y0 = max(0, min(h - target_h, int(round(cy - (target_h - 1) / 2.0))))
+        updated[y0 : min(h, y0 + target_h), x0 : min(w, x0 + target_w)] = 1.0
+        changed = True
+    if not changed:
+        return mask
+    out = mask.copy()
+    out[ped_idx] = updated
+    return out
 
 
 def rgb_to_semantic_mask(rgb_image, mode="6-class"):
     """
     Convert an RGB frame into one of the supported semantic channel layouts.
 
-    Accepts an (H, W, 3) RGB image or an (H, W) class-id raster (converted
-    through the palette).
+    Accepts an (H, W, 3) RGB image or an (H, W) class-id raster.
 
     Args:
         rgb_image (np.ndarray): (H, W, 3) RGB image or (H, W) class ids.
@@ -85,7 +229,7 @@ def rgb_to_semantic_mask(rgb_image, mode="6-class"):
 
     rgb = np.asarray(rgb_image)
     if rgb.ndim == 2:
-        rgb = ids_to_rgb(rgb)
+        return ids_to_semantic_mask(rgb, mode=mode)
     rgb = rgb.astype(np.uint8)
     h, w, _ = rgb.shape
 
@@ -247,18 +391,33 @@ def weighted_vehicle_history_channel_labels(mode: str) -> tuple[str, ...]:
 
 class SemanticMaskWrapper(gym.ObservationWrapper):
     """
-    A Gym wrapper to convert RGB observations into semantic masks.
+    Convert BEV observations into binary semantic channel masks.
 
-    This wrapper assumes the environment's observation is an RGB image
-    and converts it into the configured semantic mask layout.
+    Builds the mask at native resolution first (reading ``env.unwrapped.semantic_ids``
+    directly when ``use_semantic_ids=True``), then applies class-priority
+    downsampling if ``obs_size`` differs from the input shape, and optionally
+    enforces a minimum pedestrian rendered size in pixels (observation only).
     """
 
-    def __init__(self, env, mode="6-class"):
+    def __init__(
+        self,
+        env,
+        mode="6-class",
+        *,
+        obs_size: tuple[int, int] | None = None,
+        pedestrian_min_obs_px: int = 0,
+        use_semantic_ids: bool = False,
+    ):
         super(SemanticMaskWrapper, self).__init__(env)
         self.mode = mode
         self.channel_names = semantic_mask_channels(mode)
+        self.pedestrian_min_obs_px = int(pedestrian_min_obs_px)
+        self.use_semantic_ids = bool(use_semantic_ids)
         obs_shape = self.observation_space.shape
-        h, w = obs_shape[:2]
+        h, w = (
+            obs_shape[:2] if obs_size is None else (int(obs_size[0]), int(obs_size[1]))
+        )
+        self.obs_size = (h, w)
         self.observation_space = gym.spaces.Box(
             low=0.0,
             high=1.0,
@@ -267,16 +426,17 @@ class SemanticMaskWrapper(gym.ObservationWrapper):
         )
 
     def observation(self, observation):
-        """
-        Convert the RGB observation into a semantic mask.
-
-        Args:
-            observation (np.ndarray): (H, W, 3) RGB image.
-
-        Returns:
-            np.ndarray: (C, H, W) semantic mask.
-        """
-        return rgb_to_semantic_mask(observation, mode=self.mode)
+        """Convert the BEV observation into a ``(C, H, W)`` semantic mask."""
+        if self.use_semantic_ids and hasattr(self.env.unwrapped, "semantic_ids"):
+            mask = ids_to_semantic_mask(self.env.unwrapped.semantic_ids, mode=self.mode)
+        else:
+            mask = rgb_to_semantic_mask(observation, mode=self.mode)
+        mask = resize_semantic_mask(mask, self.obs_size, mode=self.mode)
+        if self.pedestrian_min_obs_px > 1:
+            mask = enforce_pedestrian_min_size(
+                mask, mode=self.mode, min_px=self.pedestrian_min_obs_px
+            )
+        return mask
 
 
 class FlattenStackedFrames(gym.ObservationWrapper):

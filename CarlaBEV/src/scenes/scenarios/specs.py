@@ -6,6 +6,8 @@ from copy import deepcopy
 
 import numpy as np
 
+from CarlaBEV.envs.geometry import DEFAULT_METRIC_FRAME
+
 
 @dataclass(frozen=True)
 class ScenarioField:
@@ -202,16 +204,22 @@ def build_scenario_config(
     anchor: dict | None,
     parameters: dict | None,
     frame_size: int = LEGACY_ANCHOR_FRAME_SIZE,
+    visible_meters: float | None = None,
 ) -> dict:
     anchor = anchor or {}
+    vm = float(
+        DEFAULT_METRIC_FRAME.visible_meters
+        if visible_meters is None
+        else visible_meters
+    )
     return {
         "version": 1,
         "type": "scenario_config",
         "scene_id": scene_id,
         "scenario_id": scenario_id,
         "level": int(level),
-        # Surface raster the anchor coordinates are expressed in.
-        "frame": {"kind": "surface", "size": int(frame_size)},
+        # Surface raster and metric extent the anchor coordinates are expressed in.
+        "frame": {"kind": "surface", "size": int(frame_size), "visible_meters": vm},
         "anchor": {
             "x": None if anchor.get("x") is None else int(anchor.get("x")),
             "y": None if anchor.get("y") is None else int(anchor.get("y")),
@@ -221,7 +229,9 @@ def build_scenario_config(
 
 
 def normalize_scenario_config(data: dict) -> dict:
-    frame_size = int((data.get("frame") or {}).get("size", LEGACY_ANCHOR_FRAME_SIZE))
+    frame = data.get("frame") or {}
+    frame_size = int(frame.get("size", LEGACY_ANCHOR_FRAME_SIZE))
+    visible_meters = frame.get("visible_meters")
     if data.get("type") == "scenario_config" or "scenario_id" in data:
         scenario_id = data.get("scenario_id")
         level = int(data.get("level", 1))
@@ -247,6 +257,7 @@ def normalize_scenario_config(data: dict) -> dict:
         anchor=anchor,
         parameters=parameters,
         frame_size=frame_size,
+        visible_meters=visible_meters,
     )
 
 

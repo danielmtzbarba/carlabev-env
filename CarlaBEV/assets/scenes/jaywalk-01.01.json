@@ -1,6 +1,11 @@
 {
     "version": 2,
     "type": "authored_scene",
+    "frame": {
+        "kind": "surface",
+        "size": 128,
+        "visible_meters": 64.0
+    },
     "scene_id": "jaywalk-01.01",
     "scenario_id": "jaywalk",
     "level": 1,

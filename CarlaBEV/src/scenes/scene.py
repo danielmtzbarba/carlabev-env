@@ -78,7 +78,7 @@ class Scene:
         # Static-map contact semantics (set by BaseMap from EnvConfig; see docs/actor_geometry.md).
         self.map_collision_mode = "footprint"
         self.map_offroad_footprint_fraction = 0.5
-        self.map_contact_inset_m = 0.3
+        self.map_contact_inset_m = 0.25
         self.npc_map_contact_metrics_enabled = True
 
     @property
@@ -347,7 +347,7 @@ class Scene:
         tile_class = collision.get("tile_class")
         mode = str(getattr(self, "map_collision_mode", "footprint"))
         provider = self.tile_provider
-        inset_m = float(getattr(self, "map_contact_inset_m", 0.3))
+        inset_m = float(getattr(self, "map_contact_inset_m", 0.25))
         if (
             mode == "footprint"
             and provider is not None
@@ -415,7 +415,7 @@ class Scene:
         ):
             contact = provider.body_map_contact(
                 self.hero.body(),
-                inset_m=float(getattr(self, "map_contact_inset_m", 0.3)),
+                inset_m=float(getattr(self, "map_contact_inset_m", 0.25)),
             )
             if contact["blocking"]:
                 return {

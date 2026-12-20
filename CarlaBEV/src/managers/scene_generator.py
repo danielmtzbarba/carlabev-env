@@ -838,7 +838,7 @@ class SceneGenerator:
             )
             if body is None:
                 return False
-            # The spawn jitter (+/- 0.3125 m per axis) is resolved later; the gap includes that margin.
+            # The spawn jitter (+/- 0.5 m per axis) is resolved later; the gap includes that margin.
             for placed in self._placed_spawn_bodies:
                 if gap_between(body, placed) < float(self.policy.min_spawn_gap_m):
                     return False

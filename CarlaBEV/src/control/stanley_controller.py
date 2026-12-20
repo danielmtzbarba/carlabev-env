@@ -46,8 +46,8 @@ class Controller(State):
     stop_speed_eps_mps = 0.01
     # Route-start jitter applied by set_route(jitter_start=True): +/- one step of
     # this size in x and y (metric, so it does not depend on the raster scale;
-    # equals the legacy +/-1 px at 128 px).
-    route_start_jitter_m = 0.3125
+    # equals +/-1 px at 128 px on the 0.5 m/px Town01 frame).
+    route_start_jitter_m = 0.5
 
     def __init__(
         self,

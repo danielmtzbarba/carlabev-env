@@ -27,6 +27,7 @@ from typing import Any
 
 import numpy as np
 
+from CarlaBEV.envs.geometry import DEFAULT_METRIC_FRAME
 from CarlaBEV.src.randomness import derive_seed
 from CarlaBEV.src.scenes.scene_identity import (
     NON_IDENTITY_OPTION_KEYS,
@@ -289,7 +290,11 @@ class EgoSpec:
 class SceneSpec:
     schema_version: int = ACTOR_PAYLOAD_SCHEMA_VERSION
     frame: dict[str, Any] = field(
-        default_factory=lambda: {"kind": "surface", "size": 128}
+        default_factory=lambda: {
+            "kind": "surface",
+            "size": 128,
+            "visible_meters": float(DEFAULT_METRIC_FRAME.visible_meters),
+        }
     )
     scene_key: str | None = None
     generator_version: str | None = None
@@ -304,6 +309,11 @@ class SceneSpec:
     @property
     def surface_size(self) -> int:
         return int(self.frame.get("size", 128))
+
+    @property
+    def visible_meters(self) -> float | None:
+        val = self.frame.get("visible_meters")
+        return None if val is None else float(val)
 
     @property
     def npc_ids(self) -> list[str]:
@@ -370,6 +380,7 @@ def capture_scene(
     actors: dict[str, Any],
     *,
     surface_size: int,
+    visible_meters: float | None = None,
     scene_key: str | None = None,
     generator_version: str | None = None,
     seeds: dict[str, Any] | None = None,
@@ -386,8 +397,13 @@ def capture_scene(
     for light in actors.get("traffic_light", []):
         signals.append(light.to_spec() if hasattr(light, "to_spec") else dict(light))
     agent = actors.get("agent")
+    vm = float(
+        DEFAULT_METRIC_FRAME.visible_meters
+        if visible_meters is None
+        else visible_meters
+    )
     return SceneSpec(
-        frame={"kind": "surface", "size": int(surface_size)},
+        frame={"kind": "surface", "size": int(surface_size), "visible_meters": vm},
         scene_key=scene_key,
         generator_version=generator_version,
         seeds=dict(seeds or {}),
@@ -657,6 +673,14 @@ def instantiate_scene(
     if spec.surface_size != map_size:
         raise ValueError(
             f"Scene spec recorded at surface size {spec.surface_size} cannot be loaded at size {map_size}."
+        )
+    expected_vm = float(units.metric.visible_meters)
+    if spec.visible_meters is None or not math.isclose(
+        spec.visible_meters, expected_vm, rel_tol=1e-6, abs_tol=1e-6
+    ):
+        raise ValueError(
+            f"Scene spec metric scale mismatch: payload visible_meters={spec.visible_meters!r}, "
+            f"expected {expected_vm} m. Rebuild the scene library at the calibrated map scale."
         )
     actors: dict[str, Any] = {
         "agent": None if spec.agent is None else spec.agent.to_agent(),

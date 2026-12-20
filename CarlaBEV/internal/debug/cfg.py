@@ -25,7 +25,7 @@ class EnvConfig:
     env_id: str = "CarlaBEV-v0"
     map_name: str = "Town01"
     obs_space: str = "bev"  # "bev" or "vector"
-    obs_size: tuple = (96, 96)
+    obs_size: tuple = (128, 128)
     masked: bool = True
     semantic_mask_ch: str = "6-class"
     temporal_fusion_mode: str = "stack"

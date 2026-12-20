@@ -46,8 +46,7 @@ AUTHORED_SCENE_FRAME_KIND = "surface"
 def authored_frame_size(data: dict, default_size: int) -> int:
     """Surface raster size the coordinates of an authored/scenario file refer to.
 
-    v3 files declare ``"frame": {"kind": "surface", "size": N}``; earlier files
-    (v1/v2) carry no tag and are expressed in the legacy 128-px frame.
+    Files declare ``"frame": {"kind": "surface", "size": N, "visible_meters": M}``.
     """
     frame = data.get("frame") or {}
     kind = str(frame.get("kind", AUTHORED_SCENE_FRAME_KIND))
@@ -57,6 +56,21 @@ def authored_frame_size(data: dict, default_size: int) -> int:
         )
     size = frame.get("size")
     return int(default_size if size is None else size)
+
+
+def validate_authored_metric_scale(data: dict, expected_visible_meters: float) -> None:
+    """Reject authored scenes missing or disagreeing on ``frame.visible_meters``."""
+    import math
+
+    frame = data.get("frame") or {}
+    vm = frame.get("visible_meters")
+    if vm is None or not math.isclose(
+        float(vm), float(expected_visible_meters), rel_tol=1e-6, abs_tol=1e-6
+    ):
+        raise ValueError(
+            f"Authored scene metric scale mismatch: frame.visible_meters={vm!r}, "
+            f"expected {float(expected_visible_meters)} m. Update the scene file for the calibrated map scale."
+        )
 
 
 def rescale_authored_actor(actor: dict, factor: float) -> dict:
@@ -324,7 +338,8 @@ class Scenario:
             )
 
         # Authored coordinates are surface px of the raster declared by the file's
-        # frame tag (legacy files: 128 px). Convert them into the active frame.
+        # frame tag; reject files authored for a different metric scale.
+        validate_authored_metric_scale(data, self.metric.visible_meters)
         file_frame_size = authored_frame_size(data, self.metric.LEGACY_SURFACE_SIZE)
         frame_factor = self.metric.surface_scale_from(file_frame_size)
         self.last_loaded_context = {

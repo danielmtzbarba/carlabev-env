@@ -64,11 +64,16 @@ def _normalize_jsonable(value: Any) -> Any:
 
 
 def serialize_scene_payload(
-    actors: dict[str, Any], *, surface_size: int | None = None
+    actors: dict[str, Any],
+    *,
+    surface_size: int | None = None,
+    visible_meters: float | None = None,
 ) -> dict[str, Any]:
     """Serialize scene actors (spec layer, inline NPCs). Coordinates are surface px of ``surface_size``."""
     return capture_scene(
-        actors, surface_size=int(surface_size) if surface_size is not None else 128
+        actors,
+        surface_size=int(surface_size) if surface_size is not None else 128,
+        visible_meters=visible_meters,
     ).to_payload()
 
 
@@ -77,20 +82,33 @@ def deserialize_scene_payload(
 ) -> dict[str, Any]:
     """Rebuild scene actors from a payload expressed at ``map_size`` surface px.
 
-    A payload recorded at a different surface scale or schema is a contract
-    violation (the cache key includes both), so it is rejected explicitly.
+    A payload recorded at a different surface scale, metric scale
+    (``visible_meters``), or schema is a contract violation and is rejected
+    explicitly.
     """
+    import math
     from CarlaBEV.src.units import DEFAULT_UNIT_CONTRACT
 
-    payload_size = int((payload.get("frame") or {}).get("size", 128))
+    resolved_units = units if units is not None else DEFAULT_UNIT_CONTRACT
+    frame = payload.get("frame") or {}
+    payload_size = int(frame.get("size", 128))
     if payload_size != int(map_size):
         raise ValueError(
             f"Scene payload recorded at surface size {payload_size} cannot be loaded at size {map_size}."
         )
+    payload_vm = frame.get("visible_meters")
+    expected_vm = float(resolved_units.metric.visible_meters)
+    if payload_vm is None or not math.isclose(
+        float(payload_vm), expected_vm, rel_tol=1e-6, abs_tol=1e-6
+    ):
+        raise ValueError(
+            f"Scene payload metric scale mismatch: frame visible_meters={payload_vm!r}, "
+            f"expected {expected_vm} m. Rebuild the scene library at the calibrated map scale."
+        )
     spec = SceneSpec.from_payload(payload)
     return instantiate_scene(
         spec,
-        units=units if units is not None else DEFAULT_UNIT_CONTRACT,
+        units=resolved_units,
         map_size=int(map_size),
     )
 

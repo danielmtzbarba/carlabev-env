@@ -61,6 +61,9 @@ class RedLightRunningScenario(Scenario):
             return "east" if dx > 0 else "west"
         return "south" if dy > 0 else "north"
 
+    def _m_to_raw(self, meters: float) -> float:
+        return float(meters) / self.metric.raw_meters_per_pixel
+
     def _directional_counts(self, center_raw, search_radius=1200.0):
         counts = {"north": 0, "south": 0, "east": 0, "west": 0}
         graph = self._load_graph()
@@ -126,7 +129,7 @@ class RedLightRunningScenario(Scenario):
 
     def _candidate_nodes(self, center_raw, direction, min_dist=150.0, max_dist=1500.0):
         graph = self._load_graph()
-        target_dist = 950.0
+        target_dist = self._m_to_raw(37.5)
         corridor_bonus = 0.2
         candidates = []
         for node, data in graph.nodes(data=True):

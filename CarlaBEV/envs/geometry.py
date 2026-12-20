@@ -7,13 +7,11 @@ Three frames exist (see docs/geometry_and_metric_frame.md):
 * **metric** coordinates in meters (SI; used by dynamics and reward).
 
 :class:`MetricFrame` is the single place where the relation between them is
-defined. The surface frame is defined for exactly one native raster size
-(``surface_size = 128``): every map asset, route, scenario anchor and authored
-scene is expressed at that scale, and the field of view of ``surface_size``
-pixels spans ``visible_meters`` (40 m), giving ``0.3125 m/px``. Other raster
-sizes are *not* a different world scale; the runtime refuses them until render
-resolution is decoupled from the surface frame (see
-docs/simulation_clock_and_units.md, U-02).
+defined. The physical extent ``visible_meters`` spanned by ``surface_size``
+pixels is declared per map in :data:`MAP_VISIBLE_METERS` (for ``Town01``,
+``64.0 m`` per ``128 px``, giving ``0.5 m/px`` and ``16 raw px/m``). Other
+supported raster sizes (``SUPPORTED_SURFACE_SIZES``) span the same physical
+field of view, so ``meters_per_pixel = visible_meters / surface_size``.
 
 Module-level constants and functions are thin delegates to
 :data:`DEFAULT_METRIC_FRAME` kept for backward compatibility.
@@ -26,6 +24,25 @@ from dataclasses import dataclass
 import numpy as np
 
 
+DEFAULT_MAP_NAME = "Town01"
+
+MAP_VISIBLE_METERS: dict[str, float] = {
+    "Town01": 64.0,
+}
+"""Per-map physical extent (m) spanned by ``surface_size`` pixels (the BEV FOV)."""
+
+
+def visible_meters_for_map(map_name: str) -> float:
+    """Return the calibrated BEV field of view (m) for ``map_name``."""
+    try:
+        return float(MAP_VISIBLE_METERS[str(map_name)])
+    except KeyError as exc:
+        known = ", ".join(sorted(MAP_VISIBLE_METERS))
+        raise ValueError(
+            f"Unknown metric scale for map_name={map_name!r}; calibrated maps: {known}"
+        ) from exc
+
+
 @dataclass(frozen=True)
 class MetricFrame:
     """Declares the surface raster scale and its metric interpretation."""
@@ -36,7 +53,7 @@ class MetricFrame:
     raw_size: int = 1024
     """Raster size (px) of the raw asset frame (graph assets, anchors)."""
 
-    visible_meters: float = 40.0
+    visible_meters: float = MAP_VISIBLE_METERS[DEFAULT_MAP_NAME]
     """Physical extent (m) spanned by ``surface_size`` pixels (the BEV field of view)."""
 
     def __post_init__(self):
@@ -61,13 +78,39 @@ class MetricFrame:
         return self.meters_per_pixel / self.raw_to_surface_scale
 
     # --- validation -------------------------------------------------------
+    DEFAULT_MAP_NAME = DEFAULT_MAP_NAME
+
+    @staticmethod
+    def visible_meters_for_map(map_name: str) -> float:
+        return visible_meters_for_map(map_name)
+
+    @classmethod
+    def for_map(
+        cls, map_name: str, size: int = 128, *, raw_size: int = 1024
+    ) -> "MetricFrame":
+        """Metric frame for ``map_name`` at a surface raster of ``size`` px."""
+        return cls(
+            surface_size=int(size),
+            raw_size=raw_size,
+            visible_meters=cls.visible_meters_for_map(map_name),
+        )
+
     @classmethod
     def for_size(
-        cls, size: int, *, raw_size: int = 1024, visible_meters: float = 40.0
+        cls,
+        size: int,
+        *,
+        raw_size: int = 1024,
+        visible_meters: float | None = None,
+        map_name: str | None = None,
     ) -> "MetricFrame":
-        """Metric frame for a surface raster of ``size`` px (FOV always spans ``visible_meters``)."""
+        """Metric frame for a surface raster of ``size`` px (FOV spans ``visible_meters``)."""
+        if visible_meters is None:
+            visible_meters = visible_meters_for_map(map_name or DEFAULT_MAP_NAME)
         return cls(
-            surface_size=int(size), raw_size=raw_size, visible_meters=visible_meters
+            surface_size=int(size),
+            raw_size=raw_size,
+            visible_meters=float(visible_meters),
         )
 
     @staticmethod

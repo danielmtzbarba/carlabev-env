@@ -408,6 +408,16 @@ class CarlaBEV(gym.Env):
             spec = SceneSpec.from_payload(record["actors_payload"])
             if spec.surface_size != int(self.units.metric.surface_size):
                 raise ValueError("surface size mismatch")
+            if spec.visible_meters is None or not np.isclose(
+                spec.visible_meters,
+                float(self.units.metric.visible_meters),
+                rtol=1e-6,
+                atol=1e-6,
+            ):
+                raise ValueError(
+                    f"metric scale mismatch: payload visible_meters={spec.visible_meters!r}, "
+                    f"expected {self.units.metric.visible_meters}"
+                )
             stored_identity = SceneGenerationIdentity.model_validate(
                 spec.identity.get("generation")
             )
@@ -469,6 +479,7 @@ class CarlaBEV(gym.Env):
             spec = capture_scene(
                 actors,
                 surface_size=self.units.metric.surface_size,
+                visible_meters=self.units.metric.visible_meters,
                 scene_key=scene_key,
                 generator_version=self._generator_version(),
                 seeds=self._scene_seeds(options),

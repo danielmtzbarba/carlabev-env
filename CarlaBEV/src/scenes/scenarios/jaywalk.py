@@ -16,7 +16,7 @@ import numpy as np
 
 
 class JaywalkScenario(Scenario):
-    DEFAULT_ANCHOR_X_RAW = 6800.0
+    DEFAULT_ANCHOR_X_RAW = 6820.0
     DEFAULT_ANCHOR_Y_RAW_RANGE = (7200, 8000)
 
     """
@@ -52,30 +52,31 @@ class JaywalkScenario(Scenario):
             kwargs, (self.DEFAULT_ANCHOR_X_RAW, default_y_raw)
         )
         ego_start_y = int(round(ego_start_y))
-        lane_width = self.m_to_px(1.6)
+        curb_right_px = self.m_to_px(3.5)
+        curb_left_px = self.m_to_px(6.5)
         cross_offset_m = kwargs.get("cross_offset", float(np_rng.uniform(-3.0, 3.0)))
         cross_delay = kwargs.get("cross_delay", float(np_rng.uniform(1.0, 2.5)))
         pedestrian_speed = kwargs.get(
             "pedestrian_speed", float(np_rng.uniform(1.2, 2.2))
         )
-        ego_step = self.m_to_px(6.25)
+        ego_step = self.m_to_px(5.0)
         yield_duration = kwargs.get("yield_duration", float(np_rng.uniform(0.8, 1.6)))
         # Optional gap acceptance: the pedestrian waits at the curb until no
         # vehicle (incl. the ego) would reach it within this TTC. None/0 = jaywalk regardless.
         gap_accept_s = kwargs.get("gap_accept_s", None) or None
 
-        # === Ego vehicle path ===
-        ego_rx = [ped_x_base] * 6
-        ego_ry = [ego_start_y - i * ego_step for i in range(6)]
+        # === Ego vehicle path (75 m straight northbound) ===
+        ego_rx = [ped_x_base] * 16
+        ego_ry = [ego_start_y - i * ego_step for i in range(16)]
 
         len_route = compute_total_dist_m(np.array([ego_rx, ego_ry]), metric=self.metric)
-        # === Pedestrian path (cross from right to left) ===
+        # === Pedestrian path (cross from right sidewalk to left sidewalk) ===
         cross_offset = self.m_to_px(cross_offset_m)
-        ped_start_x = ped_x_base + lane_width + cross_offset
-        ped_end_x = ped_x_base - lane_width + cross_offset
-        ped_y = ego_ry[2] + self.m_to_px(float(np_rng.uniform(-1.0, 1.6)))
+        ped_start_x = ped_x_base + curb_right_px + cross_offset
+        ped_end_x = ped_x_base - curb_left_px + cross_offset
+        ped_y = ego_ry[5] + self.m_to_px(float(np_rng.uniform(-2.0, 2.0)))
 
-        ped_rx = np.linspace(ped_start_x, ped_end_x, 8)
+        ped_rx = np.linspace(ped_start_x, ped_end_x, 20)
         ped_ry = np.ones_like(ped_rx) * ped_y
 
         # --- Choose pedestrian behavior ---
@@ -117,7 +118,7 @@ class JaywalkScenario(Scenario):
         # --- Level 4: Add rear vehicle to increase challenge
         # ==========================================================
         if level >= 4:
-            rear_gap_m = kwargs.get("rear_gap", float(np_rng.uniform(3.0, 6.0)))
+            rear_gap_m = kwargs.get("rear_gap", float(np_rng.uniform(6.0, 10.0)))
             rear_ry_start = ego_ry[0] + self.m_to_px(rear_gap_m)
             rear_speed = kwargs.get(
                 "rear_speed", max(ego_speed - float(np_rng.uniform(1.0, 3.0)), 4.0)
@@ -126,7 +127,7 @@ class JaywalkScenario(Scenario):
                 ped_x_base,
                 rear_ry_start,
                 length_m=scripted_route_length_m(rear_speed),
-                step_m=3.12,
+                step_m=5.0,
                 direction=-1,
                 metric=self.metric,
             )

@@ -68,14 +68,16 @@ class EnvConfig(BaseModel):
     ego_accel_mps2: float = 4.5
     ego_brake_decel_mps2: float = 1.5
     speed_limit_mps: float = 35.0 / 3.6
-    proximity_radius_m: float = 35.0 * (40.0 / 128.0)
+    proximity_radius_m: float = 32.0
     geometry_profile: Literal["legacy", "realistic"] = "realistic"
     """Actor footprints: realistic oriented boxes (car 4.5 x 1.8 m, rear-axle referenced) and 0.3 m pedestrian circles (default since Phase 6), or the legacy 1.25 m axis-aligned squares."""
     env_id: str = "CarlaBEV-v0"
     map_name: str = "Town01"
-    obs_size: tuple[int, int] = (96, 96)
+    obs_size: tuple[int, int] = (128, 128)
     obs_mode: ObsMode = "bev_semantic"
     semantic_mask_ch: SemanticMaskCh = "6-class"
+    pedestrian_min_obs_px: int = 0
+    """Optional minimum rendered width/height (px) for pedestrians in semantic BEV observations (0 = off; collision geometry unchanged)."""
     temporal_fusion_mode: TemporalFusionMode = "stack"
     fov_masked: bool = False
     ego_anchor_x_frac: float = 0.5
@@ -106,7 +108,7 @@ class EnvConfig(BaseModel):
     """Vehicles stop at red/yellow stop lines controlling their heading (adversaries may opt out)."""
     junction_right_of_way_enabled: bool = True
     """Vehicles yield at junction zones to traffic inside or arriving earlier from another approach."""
-    junction_radius_m: float = 7.0
+    junction_radius_m: float = 9.0
     """Radius of the circular right-of-way zone around each canonical junction centre."""
     route_direction_metrics_enabled: bool = False
     # --- Static-map contact (Stage 7). ``footprint``: the ego's oriented body is sampled against the
@@ -116,9 +118,8 @@ class EnvConfig(BaseModel):
     map_collision_mode: Literal["footprint", "center"] = "footprint"
     map_offroad_footprint_fraction: float = 0.5
     """Fraction of the ego footprint off the drivable area from which the ego counts as off-road (footprint mode)."""
-    map_contact_inset_m: float = 0.3
-    """Raster tolerance: the footprint sampled against the map is shrunk by this much on every side (~1 px at
-    128 px). The graph's lane centrelines run ~0.94 m from 1-px curb lines, less than half a car width."""
+    map_contact_inset_m: float = 0.25
+    """Raster tolerance: the footprint sampled against the map is shrunk by this much on every side (half a 0.5 m pixel at 128 px)."""
     npc_map_contact_metrics_enabled: bool = True
     """Tally NPC-body contact with sidewalk / non-drivable pixels (episode_info npc_*_contact_fraction)."""
     # --- NPC route geometry. ``fillet_v2``: sharp route vertices become feasible arcs, the path is
@@ -212,6 +213,8 @@ class EnvConfig(BaseModel):
                 )
         if self.obs_size[0] < 1 or self.obs_size[1] < 1:
             raise ValueError("obs_size dimensions must be >= 1")
+        if self.pedestrian_min_obs_px < 0:
+            raise ValueError("pedestrian_min_obs_px must be >= 0")
         if not (0.0 < self.physics_dt <= 1.0):
             raise ValueError("physics_dt must be a positive number of seconds <= 1.0")
         for name in (
@@ -239,8 +242,9 @@ class EnvConfig(BaseModel):
             )
         if self.max_actions < 1:
             raise ValueError("max_actions must be >= 1")
-        # The metric frame (map assets, routes, anchors) is defined for one surface scale.
+        # The metric frame (map assets, routes, anchors) is defined per map and supported surface scale.
         MetricFrame.require_size(self.size)
+        MetricFrame.visible_meters_for_map(self.map_name)
         if self.fps is not None and self.fps < 1:
             raise ValueError("fps must be >= 1 or None for real-time pacing")
         if self.action_repeat < 1:
@@ -372,6 +376,7 @@ def _to_env_mapping(value: Any):
             "map_name",
             "obs_size",
             "semantic_mask_ch",
+            "pedestrian_min_obs_px",
             "temporal_fusion_mode",
             "fov_masked",
             "ego_anchor_x_frac",

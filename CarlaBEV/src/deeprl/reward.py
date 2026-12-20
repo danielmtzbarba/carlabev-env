@@ -62,7 +62,7 @@ class RewardFn(object):
         route_dev_start_m: float = 2.5,
         lat_clip_m: float = 1.25,
         lat_small_m: float = 0.25,
-        out_of_bounds_m: float = 18.75,
+        out_of_bounds_m: float = 20.0,
         # ---- legacy pixel-unit aliases (converted through the metric frame) ----
         route_dev_start: float | None = None,
         lat_clip: float | None = None,

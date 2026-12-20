@@ -27,7 +27,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 import math
 
-from CarlaBEV.envs.geometry import DEFAULT_METRIC_FRAME, MetricFrame
+from CarlaBEV.envs.geometry import MetricFrame
 from CarlaBEV.src.geometry.body import Footprint
 from CarlaBEV.src.sim_time import EpisodeHorizon, TimeConfig
 
@@ -129,8 +129,8 @@ class ActorFootprints:
         )
     )
     vehicle_classes: dict = field(default_factory=dict)
-    checkpoint_size_m: float = 0.625
-    goal_size_m: float = 1.25
+    checkpoint_size_m: float = 1.0
+    goal_size_m: float = 2.0
 
     def __post_init__(self):
         for name in ("checkpoint_size_m", "goal_size_m"):
@@ -216,8 +216,8 @@ class SceneUnits:
 
     speed_limit_mps: float = 35.0 / 3.6
     """Speed limit used by the reward (legacy value 35 was interpreted as km/h)."""
-    proximity_radius_m: float = 35.0 * DEFAULT_METRIC_FRAME.meters_per_pixel
-    """Radius within which dynamic actors are reported in ``actors_state`` (legacy 35 px)."""
+    proximity_radius_m: float = 32.0
+    """Radius within which dynamic actors are reported in ``actors_state`` (half the 64 m BEV FOV)."""
 
     def __post_init__(self):
         _require_positive("speed_limit_mps", self.speed_limit_mps)
@@ -284,7 +284,7 @@ class TrafficRules:
     """Vehicles stop at red/yellow stop lines that control their heading (unless ``obeys_signals`` is False)."""
     right_of_way_enabled: bool = True
     """Vehicles yield at junction zones to traffic inside or arriving earlier from another approach."""
-    junction_radius_m: float = 7.0
+    junction_radius_m: float = 9.0
     """Radius of the circular junction zone around each canonical junction centre."""
     yield_lookahead_m: float = 20.0
     """Distance to the zone edge from which arrival times are compared."""
@@ -367,12 +367,13 @@ class UnitContract:
             if isinstance(cfg, dict)
             else (lambda k, d: getattr(cfg, k, d))
         )
+        map_name = str(get("map_name", MetricFrame.DEFAULT_MAP_NAME))
         size = get("size", None)
         if size is None:
-            metric = MetricFrame()
+            metric = MetricFrame.for_map(map_name)
         else:
             MetricFrame.require_size(int(size))
-            metric = MetricFrame.for_size(int(size))
+            metric = MetricFrame.for_map(map_name, int(size))
         ego_defaults = EgoPhysics()
         ego = EgoPhysics(
             accel_mps2=get("ego_accel_mps2", ego_defaults.accel_mps2),

@@ -13,7 +13,7 @@ from CarlaBEV.semantics import (
 )
 
 
-lane_half_width_m = 3.0
+lane_half_width_m = 2.0
 
 
 def cumulative_lengths(route):
@@ -84,7 +84,7 @@ class CaRLRewardFn:
         ttc_penalty_floor=0.1,
         reward_scale=1.0,
         comfort_penalty_floor=0.2,
-        out_of_bounds_m=15.625,
+        out_of_bounds_m=15.0,
         metric: MetricFrame | None = None,
     ):
         self.metric = metric if metric is not None else DEFAULT_METRIC_FRAME
@@ -244,9 +244,14 @@ class CaRLRewardFn:
         # -------------------------
         p_factors = {}
 
-        # 3.1 distance to route center
-        xs, ys, _ = info["hero"]["next_wps_m"]
-        wps = np.array([xs, ys]).T
+        # 3.1 distance to route center (use full route polyline so segment behind
+        # target_idx is never dropped between sparse waypoints).
+        route_wps = getattr(self, "_route", None)
+        if route_wps is not None and len(route_wps) >= 2:
+            wps = np.asarray(route_wps, dtype=float)
+        else:
+            xs, ys, _ = info["hero"]["next_wps_m"]
+            wps = np.array([xs, ys]).T
         dist2route = lateral_error(x, y, wps, signed=True)
         dist_m = abs(dist2route)
 

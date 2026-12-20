@@ -1,6 +1,11 @@
 {
     "version": 2,
     "type": "authored_scene",
+    "frame": {
+        "kind": "surface",
+        "size": 128,
+        "visible_meters": 64.0
+    },
     "scene_id": "leadbrake-01.03",
     "scenario_id": "lead_brake",
     "level": 1,

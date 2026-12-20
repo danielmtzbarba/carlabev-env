@@ -283,8 +283,8 @@ class VariationLayerTests(unittest.TestCase):
                 npc.startup_ramp_duration_s, original.startup_ramp_duration_s
             )
             for value in npc.spawn_jitter_m:
-                self.assertAlmostEqual(abs(value) / 0.3125, round(abs(value) / 0.3125))
-                self.assertLessEqual(abs(value), 0.3125 + 1e-12)
+                self.assertAlmostEqual(abs(value) / 0.5, round(abs(value) / 0.5))
+                self.assertLessEqual(abs(value), 0.5 + 1e-12)
 
     def test_spawn_phase_v1_shifts_phases_speeds_and_mixes_runtime_seeds(self):
         varied, report = apply_variation(

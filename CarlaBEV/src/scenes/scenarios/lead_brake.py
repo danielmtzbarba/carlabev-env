@@ -15,10 +15,9 @@ class LeadBrakeScenario(Scenario):
     Extended with optional left-lane and rear vehicles for progressive difficulty.
     """
 
-    # Default ego start anchor in the raw (1024 px) asset frame: a straight
-    # northbound lane of Town01. The start y is sampled uniformly within a raw
-    # span (multiples of 8 so that the 128-px result stays integer).
-    DEFAULT_ANCHOR_X_RAW = 6800.0
+    # Default ego start anchor in the raw (1024 px) asset frame: centre of the
+    # northbound right lane of Town01 (x_128 = 852.5; left lane = 844.5).
+    DEFAULT_ANCHOR_X_RAW = 6820.0
     DEFAULT_ANCHOR_Y_RAW_RANGE = (7200, 8000)
 
     def __init__(self, map_size=None, units=None):
@@ -39,7 +38,7 @@ class LeadBrakeScenario(Scenario):
         # --- Customization Parameters (Fallback to Random) ---
         raw_lo, raw_hi = self.DEFAULT_ANCHOR_Y_RAW_RANGE
         default_y_raw = 8 * int(np_rng.integers(raw_lo // 8, raw_hi // 8))
-        lead_gap_m = kwargs.get("lead_gap", float(np_rng.uniform(4.5, 12.5)))
+        lead_gap_m = kwargs.get("lead_gap", float(np_rng.uniform(8.0, 16.0)))
         ego_speed = kwargs.get("ego_speed", float(np_rng.uniform(8.0, 16.0)))
         lead_speed = kwargs.get(
             "lead_speed", ego_speed + float(np_rng.uniform(-2.0, 2.0))
@@ -52,20 +51,20 @@ class LeadBrakeScenario(Scenario):
             kwargs, (self.DEFAULT_ANCHOR_X_RAW, default_y_raw)
         )
         ego_start_y = int(round(ego_start_y))
-        lane_width = self.m_to_px(2.2)
-        ego_step = self.m_to_px(6.25)
+        lane_width = self.m_to_px(4.0)
+        ego_step = self.m_to_px(10.0)
         # Scripted NPC routes are sized from speed x horizon so the timed
         # behaviours below play out kinematically (see scripted_route_length_m).
-        npc_step_m = 1.56
+        npc_step_m = 2.0
 
-        # Ego path (straight northbound)
-        ego_rx = [x_center] * 6
-        ego_ry = [ego_start_y - i * ego_step for i in range(6)]
+        # Ego path (90 m straight northbound so timed braking always fires before the goal)
+        ego_rx = [x_center] * 10
+        ego_ry = [ego_start_y - i * ego_step for i in range(10)]
         len_route = compute_total_dist_m(np.array([ego_rx, ego_ry]), metric=self.metric)
         # Lead vehicle (same lane)
         lead_ry_start = ego_ry[0] - self.m_to_px(lead_gap_m)
         lead_rx, lead_ry = straight_route_surface(
-            x_center - 1,
+            x_center,
             lead_ry_start,
             length_m=scripted_route_length_m(
                 lead_speed, brake_delay_s=brake_delay, brake_decel_mps2=brake_strength
@@ -105,7 +104,7 @@ class LeadBrakeScenario(Scenario):
                 left_lane_x,
                 ego_start_y - self.m_to_px(left_length_m),
                 length_m=left_length_m,
-                step_m=6.25,
+                step_m=5.0,
                 direction=+1,
                 metric=self.metric,
             )
@@ -125,7 +124,7 @@ class LeadBrakeScenario(Scenario):
         # --- Level 3: Add Rear Vehicle (Follower)
         # =====================================================
         if level >= 3:
-            rear_gap_m = kwargs.get("rear_gap", float(np_rng.uniform(3.0, 6.0)))
+            rear_gap_m = kwargs.get("rear_gap", float(np_rng.uniform(6.0, 10.0)))
             rear_ry_start = ego_ry[0] + self.m_to_px(rear_gap_m)
             rear_speed = kwargs.get(
                 "rear_speed", max(ego_speed - float(np_rng.uniform(1.0, 3.0)), 4.0)

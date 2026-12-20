@@ -65,7 +65,7 @@ penetrated walls for 0.5–0.8 s before a collision registered.
 
 | Mode | Collision | Off-road | Notes |
 | --- | --- | --- | --- |
-| `footprint` (default) | any sample of the oriented body on a blocking class | `>= map_offroad_footprint_fraction` (0.5) of the footprint off the drivable classes | `BaseMap.body_map_contact(body, inset_m)` samples the box on a 0.3 m metric grid (corners and edges included), shrunk by `map_contact_inset_m` (0.3 m ≈ 1 px: the graph's lane centrelines run ~0.94 m from 1-px curb lines, less than half a car width). Spawn validation applies the same test (`hero_footprint_on_obstacle`). |
+| `footprint` (default) | any sample of the oriented body on a blocking class | `>= map_offroad_footprint_fraction` (0.5) of the footprint off the drivable classes | `BaseMap.body_map_contact(body, inset_m)` samples the box on a 0.3 m metric grid (corners and edges included), shrunk by `map_contact_inset_m` (0.25 m = half a 0.5 m pixel at 128 px). Spawn validation applies the same test (`hero_footprint_on_obstacle`). |
 | `center` | centre pixel in `BLOCKING_CLASSES` | centre pixel in `OFFROAD_CLASSES` | legacy; bit-identical to the pre-Stage-7 behaviour |
 
 `info["collision"]` carries `map_blocking`, `map_offroad`, `map_collision_mode`

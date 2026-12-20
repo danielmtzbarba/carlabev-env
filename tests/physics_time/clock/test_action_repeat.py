@@ -71,8 +71,15 @@ def test_env_config_validates_multi_rate_fields():
     del horizon
 
 
+CLEAR_LEAD_BRAKE = {
+    **LEAD_BRAKE_OPTIONS,
+    "lead_gap": 40.0,
+    "brake_delay": 50.0,
+}
+
+
 # --------------------------------------------------------------------------- equivalence
-def _rollout(env, policy, n, options=LEAD_BRAKE_OPTIONS):
+def _rollout(env, policy, n, options=CLEAR_LEAD_BRAKE):
     env.reset(seed=0, options=options)
     out = []
     for i in range(n):
@@ -100,6 +107,20 @@ def _rollout(env, policy, n, options=LEAD_BRAKE_OPTIONS):
     return out
 
 
+def _gentle_scripted_action(step_index: int) -> np.ndarray:
+    """Bounded steering manoeuvre that exercises every channel while staying inside the 4 m lane."""
+    phase = (step_index // 10) % 5
+    if phase == 0:
+        return np.array([1.0, 0.0, 0.0], dtype=np.float32)
+    if phase == 1:
+        return np.array([0.7, 0.08, 0.0], dtype=np.float32)
+    if phase == 2:
+        return np.array([0.7, -0.08, 0.0], dtype=np.float32)
+    if phase == 3:
+        return np.array([0.0, 0.0, 0.0], dtype=np.float32)
+    return np.array([0.0, 0.0, 1.0], dtype=np.float32)
+
+
 @pytest.mark.parametrize("k", [2, 3])
 def test_sub_stepping_equals_k_physics_steps_at_the_same_dt(k):
     """env(dt, k) step n == env(dt, 1) step k*n: states, observations bit-identical, rewards summed."""
@@ -108,8 +129,8 @@ def test_sub_stepping_equals_k_physics_steps_at_the_same_dt(k):
     multi = make_env(physics_dt=dt, action_repeat=k)
     try:
         n = 20
-        fine_traj = _rollout(fine, lambda i: scripted_action(i // k), n * k)
-        multi_traj = _rollout(multi, scripted_action, n)
+        fine_traj = _rollout(fine, lambda i: _gentle_scripted_action(i // k), n * k)
+        multi_traj = _rollout(multi, _gentle_scripted_action, n)
         assert len(multi_traj) == n and len(fine_traj) == n * k
         for i, step in enumerate(multi_traj):
             ref = fine_traj[(i + 1) * k - 1]
@@ -169,7 +190,7 @@ def test_return_per_simulated_second_is_physics_step_invariant(reward_mode):
                     options=options,
                 )
             else:
-                traj = _rollout(env, scripted_action, 30)
+                traj = _rollout(env, _gentle_scripted_action, 30)
             assert traj[-1]["t"] == pytest.approx(3.0)
             returns[(dt, k)] = sum(s["r"] for s in traj)
         finally:

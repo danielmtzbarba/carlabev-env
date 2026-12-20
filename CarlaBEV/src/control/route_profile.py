@@ -56,7 +56,7 @@ def compute_route_profile_metrics(
     ax,
     ay,
     *,
-    turn_rate_thresh_rad_per_m: float = 0.12,
+    turn_rate_thresh_rad_per_m: float = 0.08,
     min_turn_segment_m: float = 4.0,
     metric=None,
 ) -> dict[str, Any]:

@@ -96,6 +96,8 @@ def test_strict_realistic_replay_rejects_a_legacy_geometry_corpus(tmp_path):
         {"npc_route_geometry": "legacy"},
         {"npc_fillet_target_radius_m": 7.0},
         {"physics_dt": 0.05},
+        {"ego_brake_decel_mps2": 4.0},
+        {"ego_steer_response_tau_s": 0.0},
     ],
 )
 def test_generation_and_spawn_settings_change_identity(changed):

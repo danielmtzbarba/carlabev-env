@@ -23,6 +23,7 @@ from physics_time_helpers import (
     DOCUMENTED_DT_S,
     LEAD_BRAKE_OPTIONS,
     brake_only_action,
+    gas_only_action,
     make_env,
 )
 
@@ -122,7 +123,7 @@ def test_episode_summary_reports_simulated_duration():
     try:
         env.reset(seed=3, options=dict(LEAD_BRAKE_OPTIONS))
         for k in range(300):
-            _, _, terminated, truncated, info = env.step(brake_only_action(k))
+            _, _, terminated, truncated, info = env.step(gas_only_action(k))
             if terminated or truncated:
                 break
         summary = info["episode_info"]

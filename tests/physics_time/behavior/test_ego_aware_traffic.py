@@ -6,6 +6,8 @@ behind a braking ego slows down and keeps a positive gap instead of ramming it.
 
 from __future__ import annotations
 
+import numpy as np
+
 from CarlaBEV.src.actors.traffic_policy import find_lead_actor, kinematics_of
 
 from physics_time_helpers import brake_only_action, make_env
@@ -61,8 +63,11 @@ def test_rear_vehicle_follows_a_braking_ego_without_collision():
         rear = env.map.actor_manager.actors["vehicle"][2]
         min_gap = float("inf")
         braking_steps = 0
-        for k in range(60):
-            _, _, terminated, truncated, _ = env.step(brake_only_action(k))
+        # Apply realistic service braking (~2.4 m/s^2) within the rear NPC's
+        # 3.5 m/s^2 max deceleration envelope at a 6 m centre (1.5 m bumper) gap.
+        service_brake = np.array([0.0, 0.0, 0.4], dtype=np.float32)
+        for _ in range(60):
+            _, _, terminated, truncated, _ = env.step(service_brake)
             min_gap = min(min_gap, rear._controller.y_m - hero.y_m)
             braking_steps += int(rear.last_traffic_policy["traffic_braking_active"])
             if terminated or truncated:

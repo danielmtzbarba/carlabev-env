@@ -114,3 +114,26 @@ def test_event_and_terminal_rewards_are_not_time_scaled(dt, kind, actor_id, expe
     result, terminated, _, _ = reward.step(info)
     assert result == expected
     assert terminated == (actor_id != "checkpoint")
+
+
+@pytest.mark.parametrize(
+    "contact,distance,cause,expected",
+    [
+        ({"collided": "target", "actor_id": "goal"}, 0, "success", 18.0),
+        ({"collided": "vehicle"}, 0, "collision", -12.0),
+        ({"map_blocking": True}, 0, "collision", -1.0),
+        ({}, 1000, "out_of_bounds", -1.0),
+        ({"map_offroad": True}, 0, "off_road", -0.828),
+        ({"collided": "target", "actor_id": "checkpoint"}, 0, "max_actions", 0.0),
+        ({}, 0, "max_actions", 0.0),
+    ],
+)
+def test_last_step_preserves_physical_outcomes(contact, distance, cause, expected):
+    reward = RewardFn(max_actions=1, offroad_terminate_after=1)
+    info = motion_info(0.1, 0.1)
+    info["hero"]["dist2wp_m"] = distance
+    info["collision"].update(contact)
+    result, done, reason, info = reward.step(info)
+    assert done and reason == cause
+    assert result == pytest.approx(expected)
+    assert info["reward"]["cause"] == cause

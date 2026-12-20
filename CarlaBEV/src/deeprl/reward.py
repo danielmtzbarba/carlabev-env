@@ -128,12 +128,10 @@ class RewardFn(object):
             "base_reward": reward,
         }
 
-        # --- time limit ---
-        if self._k >= self.max_actions:
-            reward, terminated, cause = 0.0, True, "max_actions"
+        at_limit = self._k >= self.max_actions
 
         # --- out of bounds (hard fail) ---
-        elif info["hero"]["dist2wp_m"] > self.out_of_bounds_threshold_m:
+        if info["hero"]["dist2wp_m"] > self.out_of_bounds_threshold_m:
             # slightly harsher and at a bit larger distance
             reward, terminated, cause = -1.0, True, "out_of_bounds"
 
@@ -179,13 +177,17 @@ class RewardFn(object):
                 reward = reward * self.step_scale - 0.7  # slightly harsher terminal hit
                 terminated = True
                 cause = "off_road"
-            else:
+            elif not at_limit:
                 # CONTINUOUS SHAPING
                 shaping, shaping_details = self.non_terminal(info, offroad_mask)
                 reward += shaping
                 reward_details.update(shaping_details)
                 # final clip, then scale the per-step reward to the physics step
                 reward = float(np.clip(reward, -1.0, 1.0)) * self.step_scale
+
+        # Physical outcomes on the last step terminate instead of truncating.
+        if at_limit and not terminated:
+            reward, terminated, cause = 0.0, True, "max_actions"
 
         # finalize dict
         reward_details.update(

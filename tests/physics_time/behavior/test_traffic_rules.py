@@ -152,7 +152,7 @@ def test_idm_follower_settles_behind_a_slower_lead_without_overlap(geometry_prof
 def test_idm_follower_stops_at_standstill_gap_behind_a_stopped_lead():
     units = _units()
     manager, lead, follower = _straight_pair(
-        units, lead_speed=0.0, follower_speed=10.0, gap_px=160
+        units, lead_speed=0.0, follower_speed=10.0, gap_px=100
     )
     lead.set_target_speed_mps(0.0)
     gaps, speeds = _run_pair(manager, lead, follower, seconds=20.0)
@@ -434,7 +434,9 @@ def test_later_arrival_yields_to_crossing_traffic_and_proceeds_afterwards():
 
 
 def test_disabling_right_of_way_lets_the_vehicles_cross_unsafely():
-    scene, a, b = _crossing_scene(_units(junction_right_of_way_enabled=False))
+    scene, a, b = _crossing_scene(
+        _units(junction_right_of_way_enabled=False), a_speed=11.5, b_speed=12.0
+    )
     assert scene.junctions is None
     min_d, a_yielded, _, _ = _min_distance(scene, a, b, steps=60)
     assert not a_yielded and min_d < 11.0

@@ -91,10 +91,10 @@ def test_geometry_profiles():
 def test_unit_contract_selects_profile_and_pixel_footprints():
     legacy = UnitContract.from_env_config({"geometry_profile": "legacy"})
     realistic = UnitContract.from_env_config({"geometry_profile": "realistic"})
-    assert legacy.geometry_profile == "legacy" and legacy.ego_footprint_px == (4, 4)
+    assert legacy.geometry_profile == "legacy" and legacy.ego_footprint_px == (2, 2)
     assert realistic.geometry_profile == "realistic" and realistic.ego_footprint_px == (
-        6,
-        14,
-    )  # 1.8 m x 4.5 m at 0.3125 m/px
-    assert realistic.vehicle_footprint_px == (6, 14)
+        4,
+        9,
+    )  # 1.8 m x 4.5 m at 0.5 m/px
+    assert realistic.vehicle_footprint_px == (4, 9)
     assert math.isclose(realistic.footprints.ego.center_offset_m, 1.45)

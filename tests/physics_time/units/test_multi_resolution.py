@@ -129,7 +129,7 @@ def test_supported_sizes_have_frames_and_assets():
         EnvConfig(
             render_mode="rgb_array", size=size
         )  # asset presence is validated here
-        assert math.isclose(MetricFrame.for_size(size).meters_per_pixel * size, 40.0)
+        assert math.isclose(MetricFrame.for_size(size).meters_per_pixel * size, 64.0)
     with pytest.raises(ValueError, match="not supported"):
         EnvConfig(render_mode="rgb_array", size=96)
 
@@ -169,9 +169,9 @@ def test_pixel_footprints_scale_with_size_but_meters_do_not():
     records = {
         size: _metric_rollout(size, OFFGRID_LEAD_BRAKE, num_steps=1) for size in SIZES
     }
-    # Realistic default: ego/car 1.8 x 4.5 m -> (width, length) px = (6, 14) at 128 px (0.3125 m/px).
-    assert [records[s]["hero_px"] for s in SIZES] == [(3, 7), (6, 14), (12, 29)]
-    assert [records[s]["npc_px"][0] for s in SIZES] == [7, 14, 29]  # car length 4.5 m
+    # Realistic default: ego/car 1.8 x 4.5 m -> (width, length) px = (4, 9) at 128 px (0.5 m/px).
+    assert [records[s]["hero_px"] for s in SIZES] == [(2, 4), (4, 9), (7, 18)]
+    assert [records[s]["npc_px"][0] for s in SIZES] == [4, 9, 18]  # car length 4.5 m
 
 
 def test_procedural_anchor_defaults_are_raw_frame_and_frame_consistent():
@@ -212,14 +212,14 @@ def test_scenario_config_reset_carries_anchor_frame():
     config = normalize_scenario_config(
         {"scenario_id": "lead_brake", "level": 1, "anchor": {"x": 850, "y": 950}}
     )
-    assert config["frame"] == {"kind": "surface", "size": 128}
+    assert config["frame"] == {"kind": "surface", "size": 128, "visible_meters": 64.0}
     assert build_scenario_options_from_config(config)["anchor_frame_size"] == 128
 
 
 def test_authored_scene_is_rescaled_to_the_active_frame():
     path = next(p for p in list_authored_scene_paths() if "leadbrake-01.01" in str(p))
     data = json.loads(Path(path).read_text(encoding="utf-8"))
-    assert "frame" not in data  # legacy v2 file -> 128 px
+    assert data["frame"] == {"kind": "surface", "size": 128, "visible_meters": 64.0}
     routes = {}
     for size in (128, 256):
         env = _env(size)
@@ -275,10 +275,23 @@ def test_scene_library_payloads_and_keys_are_frame_tagged():
             "traffic_light": [],
         }
         payload = serialize_scene_payload(actors, surface_size=128)
-        assert payload["frame"] == {"kind": "surface", "size": 128}
+        assert payload["frame"] == {
+            "kind": "surface",
+            "size": 128,
+            "visible_meters": 64.0,
+        }
         deserialize_scene_payload(payload, map_size=128, units=env.units)
         with pytest.raises(ValueError, match="surface size"):
             deserialize_scene_payload(payload, map_size=256)
+        old_scale = {
+            **payload,
+            "frame": {"kind": "surface", "size": 128, "visible_meters": 40.0},
+        }
+        with pytest.raises(ValueError, match="metric scale mismatch"):
+            deserialize_scene_payload(old_scale, map_size=128, units=env.units)
+        untagged = {**payload, "frame": {"kind": "surface", "size": 128}}
+        with pytest.raises(ValueError, match="metric scale mismatch"):
+            deserialize_scene_payload(untagged, map_size=128, units=env.units)
     finally:
         env.close()
     with tempfile.TemporaryDirectory() as tmp:

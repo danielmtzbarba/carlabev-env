@@ -925,7 +925,7 @@ def check_unit_contract() -> CheckResult:
     problems = []
     units = UnitContract.from_env_config(EnvConfig(render_mode="rgb_array"))
     if units.metric != DEFAULT_METRIC_FRAME or not math.isclose(
-        units.metric.meters_per_pixel, 0.3125
+        units.metric.meters_per_pixel, 0.5
     ):
         problems.append(
             f"metric frame differs from the declared default: {units.metric}"
@@ -934,7 +934,7 @@ def check_unit_contract() -> CheckResult:
         frame = UnitContract.from_env_config(
             EnvConfig(render_mode="rgb_array", size=size)
         ).metric
-        if not math.isclose(frame.meters_per_pixel * size, 40.0):
+        if not math.isclose(frame.meters_per_pixel * size, 64.0):
             problems.append(f"size={size}: metric frame not parametric ({frame})")
     try:
         EnvConfig(render_mode="rgb_array", size=96)
@@ -966,8 +966,8 @@ def check_unit_contract() -> CheckResult:
             )
         if not math.isclose(env.proximity_radius_m, units.scene.proximity_radius_m):
             problems.append("proximity radius not sourced from the contract (U-05)")
-        if not np.allclose(env.map.map_extent_meters(), (320.0, 400.0)):
-            problems.append(f"map extent {env.map.map_extent_meters()} != (320, 400) m")
+        if not np.allclose(env.map.map_extent_meters(), (512.0, 640.0)):
+            problems.append(f"map extent {env.map.map_extent_meters()} != (512, 640) m")
     finally:
         env.close()
 
@@ -1029,7 +1029,7 @@ def check_multi_resolution_consistency() -> CheckResult:
             problems.append(f"size={size}: observation shape {rec['obs']}")
         if not rec["valid"]:
             problems.append(f"size={size}: invalid spawn")
-        if not np.allclose(rec["extent"], (320.0, 400.0)):
+        if not np.allclose(rec["extent"], (512.0, 640.0)):
             problems.append(f"size={size}: map extent {rec['extent']} m")
         if not math.isclose(rec["route_m"], ref["route_m"], abs_tol=0.5):
             problems.append(
@@ -1050,7 +1050,7 @@ def check_multi_resolution_consistency() -> CheckResult:
         px = {size: rec["hero_px"][0] for size, rec in records.items()}
         return pass_result(
             "multi_resolution_consistency",
-            f"Same physical world at 64/128/256 px (320x400 m, route {ref['route_m']:.1f} m, metric trajectories within 1 m); ego footprint px by size: {px}.",
+            f"Same physical world at 64/128/256 px (512x640 m, route {ref['route_m']:.1f} m, metric trajectories within 1 m); ego footprint px by size: {px}.",
         )
     return fail_result("multi_resolution_consistency", "; ".join(problems))
 

@@ -40,16 +40,16 @@ def test_profile_selects_footprints_and_sprite_sizes():
         env.reset(seed=3, options=SCENE)
         hero, lead = env.map.hero, env.map.actor_manager.actors["vehicle"][0]
         assert (hero.length_m, hero.width_m) == (4.5, 1.8) and (hero.w, hero.l) == (
-            6,
-            14,
+            4,
+            9,
         )
         assert lead.footprint.name == "car" and lead.footprint.oriented
         assert hero.footprint.ref_point == "rear_axle"
-        # ego overlay: reference point on the anchor, footprint centre 1.45 m (4.6 px) ahead (up)
+        # ego overlay: reference point on the anchor, footprint centre 1.45 m (2.9 px) ahead (up)
         anchor = env.map.fov_renderer.anchor_px
         overlay = env.map.fov_renderer.ego_overlay_rect
         assert overlay.centerx == anchor[0]
-        assert overlay.centery == anchor[1] - round(1.45 / 0.3125)
+        assert overlay.centery == anchor[1] - round(1.45 / 0.5)
         # surface rect encloses the oriented body (northbound car: taller than wide)
         rect = hero.surface_rect()
         assert rect.height > rect.width
@@ -59,7 +59,7 @@ def test_profile_selects_footprints_and_sprite_sizes():
     try:
         env.reset(seed=3, options=SCENE)
         hero = env.map.hero
-        assert (hero.w, hero.l) == (4, 4)
+        assert (hero.w, hero.l) == (2, 2)
         assert (
             env.map.fov_renderer.ego_overlay_rect.center
             == env.map.fov_renderer.anchor_px

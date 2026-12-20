@@ -226,8 +226,8 @@ def test_lead_brake_speed_error_is_first_order_in_dt():
 def test_jaywalk_crossing_converges_with_dt():
     """Continuous motion after a timer trigger: tight agreement at equal sim time."""
     options = {**JAYWALK_OPTIONS, "level": 1, "ego_speed": 1.0, "cross_delay": 1.0}
-    coarse = _scenario_rollout(0.1, options, 6.0)
-    fine = _scenario_rollout(0.05, options, 6.0)
+    coarse = _scenario_rollout(0.1, options, 10.0)
+    fine = _scenario_rollout(0.05, options, 10.0)
     v_err, pos_err = _npc_errors(coarse, fine)
     assert v_err < 0.15, f"pedestrian speed differs by {v_err:.3f} m/s"
     assert pos_err < 0.3, f"pedestrian position differs by {pos_err:.3f} m"
@@ -243,8 +243,8 @@ def test_jaywalk_fsm_transitions_happen_at_the_same_sim_time():
         "cross_delay": 1.0,
         "yield_duration": 1.0,
     }
-    coarse = _scenario_rollout(0.1, options, 6.0)
-    fine = _scenario_rollout(0.05, options, 6.0)
+    coarse = _scenario_rollout(0.1, options, 10.0)
+    fine = _scenario_rollout(0.05, options, 10.0)
 
     def transitions(rec):
         out, last = {}, None

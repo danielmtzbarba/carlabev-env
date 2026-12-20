@@ -93,6 +93,8 @@ class PublicConfigContractTests(unittest.TestCase):
         self.assertIn("Town01", capabilities["maps"])
         self.assertIn("discrete", capabilities["action_modes"])
         self.assertIn("discrete9_v1", capabilities["action_profile_ids"])
+        self.assertIn("discrete13_v1", capabilities["action_profile_ids"])
+        self.assertIn("discrete30_v1", capabilities["action_profile_ids"])
         self.assertIn("no_traffic", capabilities["difficulty_preset_ids"])
         self.assertIn("short", capabilities["route_extent_ids"])
         self.assertIn("dense", capabilities["traffic_density_ids"])
@@ -331,6 +333,68 @@ class MakeEnvCompatibilityTests(unittest.TestCase):
         )
         try:
             self.assertEqual(envs.single_action_space.shape, (3,))
+        finally:
+            envs.close()
+
+    def test_discrete30_v1_profile_values_symmetry_and_action_space(self):
+        spec = get_action_profile_spec("discrete30_v1")
+        self.assertEqual(spec.action_mode, "discrete")
+        actions = spec.discrete_actions
+        self.assertEqual(len(actions), 30)
+        self.assertEqual(len(set(actions)), 30)
+
+        expected = {
+            (0.0, 0.0, 1.0),
+            *[(0.7, s, 0.0) for s in (-0.5, -0.3, -0.2, -0.1, 0.0, 0.1, 0.2, 0.3, 0.5)],
+            *[
+                (0.3, s, 0.0)
+                for s in (-0.7, -0.5, -0.3, -0.2, -0.1, 0.0, 0.1, 0.2, 0.3, 0.5, 0.7)
+            ],
+            *[(0.0, s, 0.0) for s in (-1.0, -0.6, -0.3, -0.1, 0.0, 0.1, 0.3, 0.6, 1.0)],
+        }
+        self.assertEqual(set(actions), expected)
+
+        # Left/right symmetry in steer.
+        action_set = set(actions)
+        for gas, steer, brake in actions:
+            self.assertIn((gas, -steer if steer != 0.0 else 0.0, brake), action_set)
+            self.assertGreaterEqual(gas, 0.0)
+            self.assertLessEqual(gas, 1.0)
+            self.assertGreaterEqual(steer, -1.0)
+            self.assertLessEqual(steer, 1.0)
+            self.assertGreaterEqual(brake, 0.0)
+            self.assertLessEqual(brake, 1.0)
+
+        # Existing profiles remain unchanged.
+        self.assertEqual(
+            len(get_action_profile_spec("discrete9_v1").discrete_actions), 9
+        )
+        self.assertEqual(
+            len(get_action_profile_spec("discrete13_v1").discrete_actions), 13
+        )
+        self.assertEqual(
+            get_action_profile_spec("continuous_gsb_v1").action_mode, "continuous"
+        )
+
+    def test_make_env_supports_discrete30_v1(self):
+        envs = make_env(
+            RunConfig(
+                env=EnvConfig(
+                    render_mode="rgb_array",
+                    map_name="Town01",
+                    action_mode="discrete",
+                    action_profile_id="discrete30_v1",
+                    scene_library_enabled=False,
+                ),
+                num_envs=1,
+                capture_video=False,
+            )
+        )
+        try:
+            self.assertEqual(envs.single_action_space.n, 30)
+            envs.reset(seed=0, options={"scene": "lead_brake", "level": 1})
+            _, _, _, _, _ = envs.step(np.array([0], dtype=np.int64))
+            _, _, _, _, _ = envs.step(np.array([15], dtype=np.int64))
         finally:
             envs.close()
 

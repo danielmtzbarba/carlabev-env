@@ -346,6 +346,7 @@ Action profiles live in [CarlaBEV/config/action_profiles.py](../config/action_pr
 | --- | --- | --- |
 | `discrete9_v1` | `discrete` | 9 discrete `[gas, steer, brake]` combinations. |
 | `discrete13_v1` | `discrete` | 13 discrete actions with extra half-steer variants. |
+| `discrete30_v1` | `discrete` | 30 discrete actions (Think2Drive Table 6: full brake, 0.7 gas, 0.3 gas, and coast tiers with symmetric fine steering). |
 | `continuous_gsb_v1` | `continuous` | Continuous `gas`, `steer`, `brake` box action space. |
 
 ### Reward Profiles

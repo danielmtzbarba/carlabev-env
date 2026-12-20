@@ -64,9 +64,13 @@ class EnvConfig(BaseModel):
     display_fps: int | None = None
     """Human viewer only: present interpolated frames at this wall-clock rate in real time (e.g. 30/60) instead of one frame per control step. Mutually exclusive with ``fps``."""
     size: int = 128
-    # --- Unit contract (SI). Defaults preserve the legacy runtime behaviour at size=128.
+    # --- Unit contract (SI).
     ego_accel_mps2: float = 4.5
-    ego_brake_decel_mps2: float = 1.5
+    ego_brake_decel_mps2: float = 6.0
+    ego_steer_response_tau_s: float = 0.1
+    """First-order steering lag time constant (s); 0.0 disables steering lag."""
+    ego_max_speed_mps: float = 20.0
+    """Physical top-speed ceiling for the ego vehicle (m/s), decoupled from road speed_limit_mps."""
     speed_limit_mps: float = 35.0 / 3.6
     proximity_radius_m: float = 32.0
     geometry_profile: Literal["legacy", "realistic"] = "realistic"
@@ -220,11 +224,14 @@ class EnvConfig(BaseModel):
         for name in (
             "ego_accel_mps2",
             "ego_brake_decel_mps2",
+            "ego_max_speed_mps",
             "speed_limit_mps",
             "proximity_radius_m",
         ):
             if not getattr(self, name) > 0.0:
                 raise ValueError(f"{name} must be > 0")
+        if self.ego_steer_response_tau_s < 0.0:
+            raise ValueError("ego_steer_response_tau_s must be >= 0")
         if (
             self.max_episode_duration_s is not None
             and not self.max_episode_duration_s > 0.0
@@ -367,6 +374,8 @@ def _to_env_mapping(value: Any):
             "size",
             "ego_accel_mps2",
             "ego_brake_decel_mps2",
+            "ego_steer_response_tau_s",
+            "ego_max_speed_mps",
             "speed_limit_mps",
             "proximity_radius_m",
             "max_episode_duration_s",

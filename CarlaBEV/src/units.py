@@ -46,26 +46,29 @@ class EgoPhysics:
     wheelbase_m: float = 2.9
     accel_mps2: float = 4.5
     """Full-throttle longitudinal acceleration."""
-    brake_decel_mps2: float = 1.5
-    """Full-brake deceleration at speed (raster independent; was 0.6*scale*m/px = 1.5 at size 128)."""
+    brake_decel_mps2: float = 6.0
+    """Full-brake deceleration (dissipative, SI)."""
     brake_speed_ref_mps: float = 5.0
-    """Speed at which the brake reaches full authority."""
-    brake_low_speed_floor: float = 0.3
-    """Fraction of brake authority retained when (almost) stationary."""
+    """Speed at which the brake reaches full authority (when ``brake_low_speed_floor < 1``)."""
+    brake_low_speed_floor: float = 1.0
+    """Fraction of brake authority retained at low speed (1.0 = full authority down to rest)."""
     accel_response_tau_s: float = 0.1
     """Time constant of the first-order longitudinal acceleration filter.
 
     The per-step gain is ``alpha = dt / (tau + dt)`` so the filter's response in
-    *simulated time* does not depend on the physics step (alpha = 0.5 at dt = 0.1 s,
-    the legacy value)."""
+    *simulated time* does not depend on the physics step (alpha = 0.5 at dt = 0.1 s)."""
+    steer_response_tau_s: float = 0.1
+    """Time constant of the first-order steering actuator lag (0.0 disables lag)."""
     rolling_resistance_mps2: float = 0.05
     aero_drag_coeff: float = 0.002
-    steer_min_deg: float = 8.0
-    steer_max_deg: float = 18.0
-    steer_speed_scale_per_mps: float = 0.10
-    max_steer_deg: float = 30.0
+    steer_min_deg: float = 10.0
+    steer_max_deg: float = 32.0
+    steer_speed_scale_per_mps: float = 0.18
+    max_steer_deg: float = 35.0
+    max_speed_mps: float = 20.0
+    """Physical top-speed ceiling (m/s), decoupled from the road speed limit."""
     stop_speed_eps_mps: float = 0.05
-    """Speeds below this are snapped to zero after a physics step."""
+    """Speeds at or below this are snapped to zero when decelerating."""
 
     def __post_init__(self):
         for name in (
@@ -73,10 +76,13 @@ class EgoPhysics:
             "accel_mps2",
             "brake_decel_mps2",
             "brake_speed_ref_mps",
+            "max_speed_mps",
         ):
             _require_positive(name, getattr(self, name))
         if not self.accel_response_tau_s >= 0.0:
             raise ValueError("accel_response_tau_s must be >= 0")
+        if not self.steer_response_tau_s >= 0.0:
+            raise ValueError("steer_response_tau_s must be >= 0")
         if not 0.0 <= self.brake_low_speed_floor <= 1.0:
             raise ValueError("brake_low_speed_floor must be in [0, 1]")
         if not 0.0 < self.steer_min_deg <= self.steer_max_deg <= self.max_steer_deg:
@@ -88,6 +94,11 @@ class EgoPhysics:
         """Per-step filter gain for a physics step ``dt_s`` (dt-invariant response)."""
         dt_s = float(dt_s)
         return dt_s / (self.accel_response_tau_s + dt_s)
+
+    def steer_response_alpha(self, dt_s: float) -> float:
+        """Per-step steering filter gain for a physics step ``dt_s`` (1.0 when tau == 0)."""
+        dt_s = float(dt_s)
+        return dt_s / (self.steer_response_tau_s + dt_s)
 
 
 LEGACY_SQUARE_M = 1.25
@@ -378,6 +389,10 @@ class UnitContract:
         ego = EgoPhysics(
             accel_mps2=get("ego_accel_mps2", ego_defaults.accel_mps2),
             brake_decel_mps2=get("ego_brake_decel_mps2", ego_defaults.brake_decel_mps2),
+            steer_response_tau_s=get(
+                "ego_steer_response_tau_s", ego_defaults.steer_response_tau_s
+            ),
+            max_speed_mps=get("ego_max_speed_mps", ego_defaults.max_speed_mps),
         )
         scene_defaults = SceneUnits()
         scene = SceneUnits(

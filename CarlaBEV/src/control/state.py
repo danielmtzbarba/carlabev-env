@@ -56,7 +56,9 @@ class State:
         self._v_mps += acceleration * self.dt
         self.yaw = angle_mod(self.yaw)
         speed_limit_mps = getattr(self, "_speed_limit_mps", self._target_speed_mps)
-        self._v_mps = np.clip(self._v_mps, -1 * speed_limit_mps, speed_limit_mps)
+        min_speed_mps = getattr(self, "_min_speed_mps", -1 * speed_limit_mps)
+        max_speed_mps = getattr(self, "_max_speed_mps", speed_limit_mps)
+        self._v_mps = np.clip(self._v_mps, min_speed_mps, max_speed_mps)
 
     @property
     def x(self):

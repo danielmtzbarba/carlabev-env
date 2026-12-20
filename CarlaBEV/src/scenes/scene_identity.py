@@ -90,6 +90,7 @@ class SceneGenerationConfig(BaseModel):
                     "metric": asdict(units.metric),
                     "footprints": asdict(units.footprints),
                     "npc_motion": asdict(units.npc_motion),
+                    "ego": asdict(units.ego),
                     "ego_wheelbase_m": units.ego.wheelbase_m,
                 }
             ),

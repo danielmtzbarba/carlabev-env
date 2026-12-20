@@ -22,6 +22,15 @@ Examples for the default `discrete9_v1` profile (other profiles have different i
 - `4 -> [1, -1, 0]` gas + steer right
 - `7 -> [0, 1, 1]` brake + steer left
 
+Additional discrete profiles live in [action_profiles.py](../config/action_profiles.py):
+
+- `discrete13_v1`: 13 actions adding `±0.5` steer variants to `discrete9_v1`.
+- `discrete30_v1`: 30 symmetric actions following Think2Drive (Li et al., ECCV 2024, Table 6):
+  - `gas=0.0, brake=1.0`: `steer=0.0` (1)
+  - `gas=0.7, brake=0.0`: `steer ∈ {-0.5, -0.3, -0.2, -0.1, 0.0, 0.1, 0.2, 0.3, 0.5}` (9)
+  - `gas=0.3, brake=0.0`: `steer ∈ {-0.7, -0.5, -0.3, -0.2, -0.1, 0.0, 0.1, 0.2, 0.3, 0.5, 0.7}` (11)
+  - `gas=0.0, brake=0.0`: `steer ∈ {-1.0, -0.6, -0.3, -0.1, 0.0, 0.1, 0.3, 0.6, 1.0}` (9)
+
 ### Continuous Actions
 
 Continuous actions use:

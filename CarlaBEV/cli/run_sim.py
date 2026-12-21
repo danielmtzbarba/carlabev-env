@@ -206,6 +206,12 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     group.add_argument("--scenario-level", type=int, default=1)
     group.add_argument(
+        "--trigger-mode",
+        choices=("non_reactive", "reactive"),
+        default=None,
+        help="Scenario hazard activation mode (non_reactive or reactive)",
+    )
+    group.add_argument(
         "--preset-id",
         default=None,
         help="Scenario preset (--reset-mode scenario-preset)",
@@ -467,6 +473,7 @@ def main(argv: list[str] | None = None) -> int:
         "variation_seed",
         "scenario_id",
         "scenario_level",
+        "trigger_mode",
         "preset_id",
     ):
         setattr(reset_args, key, getattr(args, key))
@@ -505,7 +512,7 @@ def main(argv: list[str] | None = None) -> int:
             scene_index=scene_index,
         )
         _log_reset_meta(meta, prefix="[run sim]")
-        _, info = envs.reset(options=options)
+        _, info = envs.reset(seed=[args.seed + reset_index], options=options)
         _log_scene_cache(info, prefix="[run sim]")
         spawn_info = info.get("spawn_validation", {})
         if (

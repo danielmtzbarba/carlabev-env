@@ -340,7 +340,7 @@ unless they opt into the same pattern.
 | `anchor_x` | `int \| None` | Optional anchor override in surface px of `anchor_frame_size`. |
 | `anchor_y` | `int \| None` | Optional anchor override in surface px of `anchor_frame_size`. |
 | `anchor_frame_size` | `int = 128` | Surface raster size the anchor coordinates refer to; converted to the active `size` by the scenario. |
-| `trigger_mode` | `"non_reactive" \| "reactive" \| None` | Optional trigger mode (`"non_reactive"` open-loop default vs `"reactive"` ego-triggered hazard activation). |
+| `trigger_mode` | `"non_reactive" \| "reactive" = "non_reactive"` | Trigger mode (`"non_reactive"` open-loop default vs `"reactive"` ego-triggered hazard activation). |
 | `parameters` | `dict[str, Any] = {}` | Scenario-specific parameter payload. |
 
 ## Action And Reward Presets

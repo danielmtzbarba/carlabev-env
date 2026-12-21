@@ -67,6 +67,11 @@ def _build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--variation-seed", type=int, default=None)
     parser.add_argument("--scenario-id", default=None)
     parser.add_argument("--scenario-level", type=int, default=1)
+    parser.add_argument(
+        "--trigger-mode",
+        choices=("non_reactive", "reactive"),
+        default=None,
+    )
     parser.add_argument("--preset-id", default=None)
     parser.add_argument("--verbose", action="store_true")
     return parser
@@ -214,22 +219,27 @@ def _build_random_options(args, *, cfg, reset_mask, reset_index):
 
 
 def _build_authored_options(args, *, reset_mask, rng, scene_pool, scene_index):
+    trigger_mode = getattr(args, "trigger_mode", None)
     if args.scene_file:
+        meta = {
+            "mode": "authored",
+            "scene_path": args.scene_file,
+            "variation_enabled": args.variation_enabled,
+            "variation_seed": args.variation_seed,
+        }
+        if trigger_mode is not None:
+            meta["trigger_mode"] = trigger_mode
         return (
             build_authored_scene_options(
                 AuthoredSceneReset(
                     config_file=args.scene_file,
                     variation_enabled=args.variation_enabled,
                     variation_seed=args.variation_seed,
+                    trigger_mode=trigger_mode,
                 ),
                 reset_mask=reset_mask,
             ),
-            {
-                "mode": "authored",
-                "scene_path": args.scene_file,
-                "variation_enabled": args.variation_enabled,
-                "variation_seed": args.variation_seed,
-            },
+            meta,
         )
 
     if args.authored_mode == "eval":
@@ -248,10 +258,11 @@ def _build_authored_options(args, *, reset_mask, rng, scene_pool, scene_index):
             config_file=str(scene_path),
             variation_enabled=variation_enabled,
             variation_seed=variation_seed,
+            trigger_mode=trigger_mode,
         ),
         reset_mask=reset_mask,
     )
-    return options, {
+    meta = {
         "mode": "authored",
         "scene_path": str(scene_path),
         "scene_id": scene_data.get("scene_id", scene_path.stem),
@@ -259,34 +270,49 @@ def _build_authored_options(args, *, reset_mask, rng, scene_pool, scene_index):
         "variation_enabled": variation_enabled,
         "variation_seed": variation_seed,
     }
+    if trigger_mode is not None:
+        meta["trigger_mode"] = trigger_mode
+    return options, meta
 
 
 def _build_scenario_options(args, *, reset_mask):
+    trigger_mode = getattr(args, "trigger_mode", None)
+    kwargs: dict[str, object] = {
+        "scenario_id": args.scenario_id or "lead_brake",
+        "level": int(args.scenario_level),
+    }
+    if trigger_mode is not None:
+        kwargs["trigger_mode"] = trigger_mode
     options = build_scenario_config_options(
-        ScenarioConfigReset(
-            scenario_id=args.scenario_id or "lead_brake",
-            level=int(args.scenario_level),
-        ),
+        ScenarioConfigReset(**kwargs),
         reset_mask=reset_mask,
     )
-    return options, {
+    meta = {
         "mode": "scenario",
         "scenario_id": args.scenario_id or "lead_brake",
         "level": int(args.scenario_level),
     }
+    if trigger_mode is not None:
+        meta["trigger_mode"] = trigger_mode
+    return options, meta
 
 
 def _build_scenario_preset_options(args, *, reset_mask):
     if not args.preset_id:
         raise ValueError("--preset-id is required when --reset-mode scenario-preset.")
+    trigger_mode = getattr(args, "trigger_mode", None)
+    overrides = {"trigger_mode": trigger_mode} if trigger_mode is not None else {}
     options = build_scenario_preset_options(
-        ScenarioPresetReset(preset_id=args.preset_id),
+        ScenarioPresetReset(preset_id=args.preset_id, overrides=overrides),
         reset_mask=reset_mask,
     )
-    return options, {
+    meta = {
         "mode": "scenario-preset",
         "preset_id": args.preset_id,
     }
+    if trigger_mode is not None:
+        meta["trigger_mode"] = trigger_mode
+    return options, meta
 
 
 def _build_reset_payload(

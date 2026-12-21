@@ -238,8 +238,9 @@ The `info` of `reset()` and `step()`, and `current_info`, follow one contract
 (`CarlaBEV.contracts`): every key has one type, and a key without a value is
 **absent**, never `None`. Read optional keys with `.get()`, and in vector
 environments check the `_key` mask before using a value: unmarked slots hold a
-filler such as `0` or `NaN`. `CollisionInfo` and `SignalsInfo` are the typed
-`collision` and `signals` sections.
+filler such as `0` or `NaN`. `CollisionInfo`, `SignalsInfo`, `StepMetricsInfo`,
+and `EpisodeMetricsInfo` are the typed Pydantic contracts (`strict=True`,
+`extra="forbid"`, `frozen=True`).
 
 Changed in 0.9.1: before, optional keys were `None` and `collision.actor_id` was
 an `int`, a `str` or `None`, which made vector environments raise. Code that
@@ -284,6 +285,114 @@ For training, use the returned `info` dictionary. `reward.control_reward` and
 `reward.substep_rewards` distinguish the returned decision reward from the final
 substep's reward details. See [Control And Actions](control_and_actions.md) for
 control and comfort signals.
+
+### Structured Episode Metrics (`metrics_schema_version = 1`)
+
+Every `step()` emits cheap per-step scalars in `info["metrics"]`
+(`StepMetricsInfo`), and episode termination or truncation emits a versioned,
+**reward-independent** summary in `info["episode_info"]["metrics"]`
+(`EpisodeMetricsInfo`, `metrics_schema_version == 1`). All metrics are
+accumulated per physics substep from physical telemetry (`collision`, `hero`,
+`signals`, and the route polyline), never from `info["reward"]`, so identical
+trajectories under `shaping` and `carl` produce identical `progress`, `ttc`,
+`comfort`, and `infractions`. Downstream callers may validate payloads directly
+against `CarlaBEV.contracts.StepMetricsInfo` and
+`CarlaBEV.contracts.EpisodeMetricsInfo`.
+
+#### Per-step scalars (`info["metrics"]`)
+
+| Field | Type / Unit | Semantics |
+| --- | --- | --- |
+| `route_progress_m` | `float` (m) | Monotone-max arc-length projection onto the full route polyline. |
+| `distance_driven_m` | `float` (m) | Cumulative ego odometer summed across physics substeps (invariant to `action_repeat`). |
+| `offroad` | `bool` | Copy of `collision.map_offroad` on the final physics substep. |
+| `min_ttc_s` | `float` (s, optional) | Minimum finite TTC across vehicles/pedestrians on this step; **absent** when `inf` or no actors converge. |
+
+#### Episode outcome and progress (`episode_info["metrics"]["outcome"]`, `["progress"]`)
+
+| Group | Field | Type / Unit | Semantics |
+| --- | --- | --- | --- |
+| `outcome` | `termination` | `str` | Final cause (`success`, `collision`, `out_of_bounds`, `off_road`, `max_actions`). |
+| `outcome` | `truncated` | `bool` | `True` iff the simulated-time horizon expired (`termination == "max_actions"`). |
+| `outcome` | `duration_s` | `float` (s) | Elapsed simulated time (`sim_time_s`). |
+| `progress` | `route_length_m` | `float` (m) | Total arc length of the ego route polyline. |
+| `progress` | `route_progress_m` | `float` (m) | Monotone-max arc length reached (`route_length_m` on `success`). |
+| `progress` | `route_completion` | `float` (`[0, 1]`) | `clip(route_progress_m / route_length_m, 0, 1)` (`1.0` on `success`). |
+| `progress` | `distance_driven_m` | `float` (m) | Total odometer distance travelled across physics substeps. |
+| `progress` | `distance_offroad_m` | `float` (m) | Odometer distance accumulated while `map_offroad` is `True`. |
+
+> **Legacy `final_progress` bias:** the legacy `episode_info["final_progress"]`
+> uses a Euclidean straight-line proxy (`1 - dist2goal / route_length`) that
+> inflates progress on curved routes (measured on curved Town01 routes with
+> `arc/chord > 1.05`: `+17.9 pp` mean, `+12.8 pp` median, `+51.4 pp` p95, up to
+> `+60.4 pp` max) and is non-monotone. Prefer `metrics.progress.route_completion`.
+
+#### Reward-independent infraction events (`episode_info["metrics"]["infractions"]`)
+
+Each entry conforms to `InfractionEvent`:
+`{type, t_s, step, npc_id?, classification?, ego_speed_mps, ego_pos_m}`
+(optional keys omitted when absent).
+
+| `type` | Physical trigger (rising-edge per excursion/contact) | Optional fields |
+| --- | --- | --- |
+| `collision_pedestrian` | `collision.collided == "pedestrian"` | `npc_id`, `classification` |
+| `collision_vehicle` | `collision.collided == "vehicle"` | `npc_id`, `classification` (`rear_end`, `rear_ended`, `head_on`, `side`) |
+| `collision_layout` | `collision.map_blocking == True` (ego touches `NON_DRIVABLE`) | — |
+| `red_light` | One event per increment of `signals.red_light_violations` | — |
+| `route_deviation` | `hero.dist2wp_m > EnvConfig.metrics_route_deviation_m` (default `15.0 m`) | — |
+| `offroad_termination` | Continuous `map_offroad` time reaches `EnvConfig.offroad_terminate_after_s` (default `4.0 s`) | — |
+
+#### Time-to-collision (`episode_info["metrics"]["ttc"]`)
+
+| Field | Type / Unit | Semantics |
+| --- | --- | --- |
+| `min_ttc_s` | `float` (s, optional) | Episode minimum over finite `collision.min_ttc_s` samples (including terminal steps); **absent** when no finite sample occurred. |
+| `min_ttc_t_s` | `float` (s, optional) | Simulated time `t_s` at which `min_ttc_s` occurred; **absent** with `min_ttc_s`. |
+| `min_ttc_npc_id` | `str` (optional) | `npc_id` of the actor realizing `min_ttc_s`; **absent** when unavailable. |
+| `time_below_ttc_s` | `dict[str, float]` (s) | Cumulative simulated seconds with finite `min_ttc_s < τ` for each `τ` in `EnvConfig.metrics_ttc_thresholds_s` (default `{"1.0": s, "2.0": s}`). |
+
+#### Kinematic comfort extrema and opt-in trace (`episode_info["metrics"]["comfort"]`, `["trace"]`)
+
+All angular signals are in **SI radians** (`rad/s`, `rad/s²`), unlike legacy
+`hero.yaw_rate` / `hero.yaw_acc` (which remain in degrees for compatibility).
+
+| Group | Field | Type / Unit | Semantics |
+| --- | --- | --- | --- |
+| `comfort` | `lon_accel_min`, `lon_accel_max` | `float` (m/s²) | Episode minimum and maximum longitudinal acceleration. |
+| `comfort` | `abs_lat_accel_max` | `float` (m/s²) | Maximum `\|accel_lat\|`. |
+| `comfort` | `abs_yaw_rate_max` | `float` (rad/s) | Maximum `\|yaw_rate\|` in rad/s. |
+| `comfort` | `abs_yaw_accel_max` | `float` (rad/s²) | Maximum `\|yaw_acc\|` in rad/s². |
+| `comfort` | `abs_lon_jerk_max` | `float` (m/s³) | Maximum `\|jerk_long\|`. |
+| `comfort` | `abs_jerk_mag_max` | `float` (m/s³) | Maximum `hypot(jerk_long, jerk_lat)`. |
+| `trace` *(opt-in)* | `t_s`, `speed_mps`, `lon_accel_mps2`, `lat_accel_mps2`, `yaw_rad`, `yaw_rate_rad_s` | `dict[str, list[float]]` | Present only when `EnvConfig.metrics_trace=True`; one entry per physics substep. |
+
+#### Deprecations and bugfixes in legacy top-level `episode_info` keys
+
+- **`mean_ttc` (fixed & deprecated):** Previously read nonexistent
+  `info["reward"]["ttc"]` and always reported `0.0`. It now averages finite
+  `info["collision"]["min_ttc_s"]` samples only and is **omitted** from
+  `episode_info` (`EpisodeStats.mean_ttc is None`) when no finite sample exists.
+  Prefer `episode_info["metrics"]["ttc"]`.
+- **`success_rate`, `collision_rate`, `unfinished_rate` (fixed & deprecated):**
+  Previously computed *before* appending the completed episode and counted only
+  `off_road` in `unfinished_rate`. They now include the just-completed episode
+  and count all non-success / non-collision outcomes (`max_actions`, `off_road`,
+  `out_of_bounds`) in `unfinished_rate`. Prefer downstream aggregation over
+  per-episode `metrics.outcome.termination`.
+
+#### Measured runtime and memory overhead
+
+Measured with `carlabev benchmark run --profile standard` (vectorized shared
+`RoutePolyline` + Pydantic validation):
+
+| Benchmark metric | Baseline | With structured metrics | Delta |
+| --- | --- | --- | --- |
+| `ms_per_step_128_rgb_lead_brake` (`metrics_trace=False`) | `0.9286 ms` | `0.8841 ms` | `-4.79%` (faster) |
+| `ms_per_step_128_rgb_random_nav` (`metrics_trace=False`) | `1.3361 ms` | `1.2969 ms` | `-2.94%` (faster) |
+| `phase_mean_ms.env.stats` (`lead_brake` / `random_nav`) | `0.0104` / `0.0107 ms` | `0.0178` / `0.0174 ms` | `+7.4` / `+6.7 µs` |
+| `phase_mean_ms.reward.step` (`lead_brake` / `random_nav`) | `0.1791` / `0.1427 ms` | `0.1229` / `0.1037 ms` | `-31.4%` / `-27.3%` |
+| `metrics_trace=True` vs `False` (`bev_rgb` / `vector`, 600 steps) | `0.7786` / `0.7907 ms` | `0.7854` / `0.7892 ms` | `+0.87%` / `-0.20%` |
+| `metrics_trace=True` serialized size (60 s / 600-step episode) | — | `30.0 KB` | well below `1 MB` |
 
 ### NPC motion defaults and existing corpora
 

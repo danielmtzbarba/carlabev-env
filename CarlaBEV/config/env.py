@@ -115,6 +115,12 @@ class EnvConfig(BaseModel):
     junction_radius_m: float = 9.0
     """Radius of the circular right-of-way zone around each canonical junction centre."""
     route_direction_metrics_enabled: bool = False
+    metrics_trace: bool = False
+    """Opt-in per-step kinematic trace in ``episode_info['metrics']['trace']``."""
+    metrics_ttc_thresholds_s: tuple[float, ...] = (1.0, 2.0)
+    """Time-to-collision thresholds (s) accumulated in ``episode_info['metrics']['ttc']['time_below_ttc_s']``."""
+    metrics_route_deviation_m: float = 15.0
+    """Reward-independent distance-to-waypoint threshold (m) used to record a ``route_deviation`` infraction event."""
     # --- Static-map contact (Stage 7). ``footprint``: the ego's oriented body is sampled against the
     # class raster — touching a non-drivable pixel with any part of the body is a collision and the
     # ego is off-road when >= 50% of the footprint leaves the drivable area. ``center``: legacy single
@@ -239,6 +245,13 @@ class EnvConfig(BaseModel):
             raise ValueError("max_episode_duration_s must be > 0 seconds")
         if not self.offroad_terminate_after_s > 0.0:
             raise ValueError("offroad_terminate_after_s must be > 0 seconds")
+        if not self.metrics_route_deviation_m > 0.0:
+            raise ValueError("metrics_route_deviation_m must be > 0 meters")
+        for thr in self.metrics_ttc_thresholds_s:
+            if not (thr > 0.0 and thr != float("inf") and thr == thr):
+                raise ValueError(
+                    "metrics_ttc_thresholds_s entries must be finite and > 0 seconds"
+                )
         if not (0.0 < self.map_offroad_footprint_fraction <= 1.0):
             raise ValueError("map_offroad_footprint_fraction must be in (0, 1]")
         if self.map_contact_inset_m < 0.0:
@@ -402,6 +415,9 @@ def _to_env_mapping(value: Any):
             "junction_right_of_way_enabled",
             "junction_radius_m",
             "route_direction_metrics_enabled",
+            "metrics_trace",
+            "metrics_ttc_thresholds_s",
+            "metrics_route_deviation_m",
             "map_collision_mode",
             "map_offroad_footprint_fraction",
             "map_contact_inset_m",

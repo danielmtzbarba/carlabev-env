@@ -1,5 +1,31 @@
 """Public data contracts."""
 
-from CarlaBEV.contracts.info import CollisionInfo, SignalsInfo, public_info
+from CarlaBEV.contracts.info import (
+    METRICS_SCHEMA_VERSION,
+    CollisionInfo,
+    ComfortExtrema,
+    EpisodeMetricsInfo,
+    InfractionEvent,
+    KinematicTrace,
+    OutcomeMetrics,
+    ProgressMetrics,
+    SignalsInfo,
+    StepMetricsInfo,
+    TtcMetrics,
+    public_info,
+)
 
-__all__ = ["CollisionInfo", "SignalsInfo", "public_info"]
+__all__ = [
+    "METRICS_SCHEMA_VERSION",
+    "CollisionInfo",
+    "ComfortExtrema",
+    "EpisodeMetricsInfo",
+    "InfractionEvent",
+    "KinematicTrace",
+    "OutcomeMetrics",
+    "ProgressMetrics",
+    "SignalsInfo",
+    "StepMetricsInfo",
+    "TtcMetrics",
+    "public_info",
+]

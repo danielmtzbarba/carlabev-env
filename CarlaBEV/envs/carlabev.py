@@ -10,6 +10,7 @@ from CarlaBEV.envs.renderer import Renderer
 from CarlaBEV.src.deeprl.reward import RewardFn
 from CarlaBEV.contracts import public_info
 from CarlaBEV.src.deeprl.carl_reward_fn import CaRLRewardFn
+from CarlaBEV.src.deeprl.route_progress import RoutePolyline
 from CarlaBEV.src.deeprl.stats import Stats
 from CarlaBEV.src.control.route_metrics import (
     compute_smoothed_route_direction_fractions,
@@ -175,7 +176,17 @@ class CarlaBEV(gym.Env):
         self.observation_space = get_obs_space(self.cfg)
         assert self.action_mode in self.metadata["action_space"]
         self.action_space, self.action_to_direction = get_action_space(self.cfg)
-        self.stats = Stats()
+        self.stats = Stats(
+            physics_dt_s=self.physics_dt_s,
+            offroad_terminate_after_s=self.units.horizon.offroad_terminate_after_s,
+            route_deviation_threshold_m=float(
+                getattr(self.cfg, "metrics_route_deviation_m", 15.0)
+            ),
+            ttc_thresholds_s=tuple(
+                getattr(self.cfg, "metrics_ttc_thresholds_s", (1.0, 2.0))
+            ),
+            metrics_trace=bool(getattr(self.cfg, "metrics_trace", False)),
+        )
         self.reward_fn = build_reward_fn(self.cfg, self.units)
 
         self.map = BaseMap(self.cfg, units=self.units)
@@ -309,15 +320,28 @@ class CarlaBEV(gym.Env):
 
         if actors and actors.get("agent") is not None:
             rx, ry = self.map.route
+            self._route_polyline = RoutePolyline.from_surface_route(
+                rx, ry, self.units.metric.meters_per_pixel
+            )
             if self.reward_mode == "carl":
-                self.reward_fn.reset(rx, ry)
+                self.reward_fn.reset(rx, ry, route_polyline=self._route_polyline)
             else:
                 self.reward_fn.reset()
         else:
+            self._route_polyline = RoutePolyline([])
             if self.reward_mode == "carl":
-                self.reward_fn.reset([], [])
+                self.reward_fn.reset([], [], route_polyline=self._route_polyline)
             else:
                 self.reward_fn.reset()
+
+        initial_pos_m = None
+        if self.map.hero is not None:
+            hero_state_m = self.map.hero.state_m
+            initial_pos_m = (float(hero_state_m[0]), float(hero_state_m[1]))
+        self.stats.reset(
+            route_polyline=self._route_polyline,
+            initial_pos_m=initial_pos_m,
+        )
 
         info = self._get_info()
         if last_spawn_info is not None:
@@ -677,7 +701,14 @@ class CarlaBEV(gym.Env):
 
     def _check_termination(self, cause):
         if cause in self.termination_causes:
-            episode_summary = self.stats.terminated()
+            # Gymnasium semantics: a horizon expiry is a truncation (the state is not
+            # terminal and value bootstrapping remains valid); physical outcomes terminate.
+            truncated = cause == "max_actions"
+            episode_summary = self.stats.terminated(
+                termination=cause,
+                truncated=truncated,
+                duration_s=self.sim_time_s,
+            )
             episode_summary["physics_dt_s"] = self.physics_dt_s
             episode_summary["action_repeat"] = self.action_repeat
             episode_summary["control_dt_s"] = self.control_dt_s
@@ -700,9 +731,6 @@ class CarlaBEV(gym.Env):
                 episode_summary.update(self._scenario_context)
             if getattr(self, "_scene_descriptor", None):
                 episode_summary["scene_descriptor"] = dict(self._scene_descriptor)
-            # Gymnasium semantics: a horizon expiry is a truncation (the state is not
-            # terminal and value bootstrapping remains valid); physical outcomes terminate.
-            truncated = cause == "max_actions"
             return (not truncated), truncated, {"episode_info": episode_summary}
         return False, False, {}
 
@@ -827,9 +855,11 @@ class CarlaBEV(gym.Env):
                 total_reward += float(reward)
                 sub_rewards.append(float(reward))
                 with profiling.phase("env.stats"):
-                    self.stats.step(info)
+                    cached_s = getattr(self.reward_fn, "_last_route_progress_m", None)
+                    self.stats.step(info, route_progress_m=cached_s)
                 if cause in self.termination_causes:
                     break
+            info["metrics"] = self.stats.current.step_metrics()
             info["reward"]["control_reward"] = total_reward
             info["reward"]["substep_rewards"] = sub_rewards
             terminated, truncated, info_out = self._check_termination(cause)

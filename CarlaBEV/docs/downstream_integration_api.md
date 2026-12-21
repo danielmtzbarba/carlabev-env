@@ -238,7 +238,7 @@ The `info` of `reset()` and `step()`, and `current_info`, follow one contract
 (`CarlaBEV.contracts`): every key has one type, and a key without a value is
 **absent**, never `None`. Read optional keys with `.get()`, and in vector
 environments check the `_key` mask before using a value: unmarked slots hold a
-filler such as `0` or `NaN`. `CollisionInfo`, `SignalsInfo`, `StepMetricsInfo`,
+filler such as `0` or `NaN`. `CollisionInfo`, `SignalsInfo`, `HazardInfo`, `StepMetricsInfo`,
 and `EpisodeMetricsInfo` are the typed Pydantic contracts (`strict=True`,
 `extra="forbid"`, `frozen=True`).
 
@@ -379,6 +379,25 @@ All angular signals are in **SI radians** (`rad/s`, `rad/s²`), unlike legacy
   and count all non-success / non-collision outcomes (`max_actions`, `off_road`,
   `out_of_bounds`) in `unfinished_rate`. Prefer downstream aggregation over
   per-episode `metrics.outcome.termination`.
+
+#### Scenario hazard telemetry (`info["scenario"]["trigger_mode"]`, `episode_info["hazard"]`)
+
+For scenario and authored resets that designate a primary hazard actor
+(`jaywalk`, `lead_brake`, `red_light_runner`, or authored actors with
+`"role": "hazard"`), `reset()` reports `info["scenario"]["trigger_mode"]`
+(`"non_reactive"` or `"reactive"`) and episode end emits `episode_info["hazard"]`
+conforming to `CarlaBEV.contracts.HazardInfo`:
+
+| Field | Type / Unit | Semantics |
+| --- | --- | --- |
+| `npc_id` | `str` | Stable `npc_id` of the primary hazard actor. |
+| `trigger_mode` | `"non_reactive" \| "reactive"` | Active trigger mode for the episode. |
+| `fired` | `bool` | `True` iff the hazard actor's behaviour transitioned out of its initial state during the episode. |
+| `trigger_t_s` | `float` (s, optional) | Simulated time of the first behaviour transition; **absent** when `fired == False`. |
+
+In vector environments, `episode_info["hazard"]` follows the standard sparse
+collation contract (`_trigger_t_s` boolean mask when some slots fired and others
+did not).
 
 #### Measured runtime and memory overhead
 

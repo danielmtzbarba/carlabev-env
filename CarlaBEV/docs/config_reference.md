@@ -329,6 +329,7 @@ unless they opt into the same pattern.
 | `config_file` | `str` | Path to the authored scene JSON. |
 | `variation_enabled` | `bool = False` | Enables authored-scene parameter variation if supported by the scene config. |
 | `variation_seed` | `int \| None` | Explicit variation seed for authored-scene sampling. |
+| `trigger_mode` | `"non_reactive" \| "reactive" \| None` | Optional override for authored-scene trigger mode metadata and actor ego-reactivity. |
 
 ### `ScenarioConfigReset`
 
@@ -339,6 +340,7 @@ unless they opt into the same pattern.
 | `anchor_x` | `int \| None` | Optional anchor override in surface px of `anchor_frame_size`. |
 | `anchor_y` | `int \| None` | Optional anchor override in surface px of `anchor_frame_size`. |
 | `anchor_frame_size` | `int = 128` | Surface raster size the anchor coordinates refer to; converted to the active `size` by the scenario. |
+| `trigger_mode` | `"non_reactive" \| "reactive" \| None` | Optional trigger mode (`"non_reactive"` open-loop default vs `"reactive"` ego-triggered hazard activation). |
 | `parameters` | `dict[str, Any] = {}` | Scenario-specific parameter payload. |
 
 ## Action And Reward Presets

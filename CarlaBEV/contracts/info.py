@@ -115,6 +115,15 @@ class KinematicTrace(InfoSection):
     yaw_rate_rad_s: list[float]
 
 
+class HazardInfo(InfoSection):
+    """Episode-level hazard trigger telemetry for scenario episodes."""
+
+    npc_id: str
+    trigger_mode: Literal["non_reactive", "reactive"]
+    fired: bool
+    trigger_t_s: float | None = None
+
+
 class EpisodeMetricsInfo(InfoSection):
     """Versioned, reward-independent episode metrics under ``episode_info['metrics']``."""
 
@@ -148,6 +157,9 @@ def public_info(info: dict) -> dict:
         if name in info:
             model.model_validate(info[name])
     episode_info = info.get("episode_info")
-    if isinstance(episode_info, dict) and "metrics" in episode_info:
-        EpisodeMetricsInfo.model_validate(episode_info["metrics"])
+    if isinstance(episode_info, dict):
+        if "metrics" in episode_info:
+            EpisodeMetricsInfo.model_validate(episode_info["metrics"])
+        if "hazard" in episode_info:
+            HazardInfo.model_validate(episode_info["hazard"])
     return _without_none(info)

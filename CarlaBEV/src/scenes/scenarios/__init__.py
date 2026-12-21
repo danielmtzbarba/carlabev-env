@@ -9,6 +9,18 @@ from CarlaBEV.src.scenes.scenarios.specs import (
 from CarlaBEV.src.actors.behavior.registry import build_behavior
 
 
+TRIGGER_MODES = ("non_reactive", "reactive")
+
+
+def validate_trigger_mode(value) -> str:
+    mode = "non_reactive" if value is None else str(value)
+    if mode not in TRIGGER_MODES:
+        raise ValueError(
+            f"Unsupported trigger_mode={mode!r}. Expected one of: {', '.join(TRIGGER_MODES)}"
+        )
+    return mode
+
+
 def _build_linear_route(start, end, step_px=8):
     dx = end[0] - start[0]
     dy = end[1] - start[1]
@@ -358,6 +370,9 @@ class Scenario:
                 )
 
         scene_variation = _resolve_variation_settings(data, overrides)
+        trigger_mode = validate_trigger_mode(
+            overrides.get("trigger_mode", data.get("trigger_mode", "non_reactive"))
+        )
         realized_variations = []
 
         scene_dict = {
@@ -411,6 +426,14 @@ class Scenario:
                 v.yields_at_junctions = bool(
                     varied_actor.get("yields_at_junctions", True)
                 )
+                if "reacts_to_traffic" in varied_actor:
+                    v.reacts_to_traffic = bool(varied_actor["reacts_to_traffic"])
+                if "reacts_to_ego" in varied_actor:
+                    v.reacts_to_ego = bool(varied_actor["reacts_to_ego"])
+                elif trigger_mode == "non_reactive":
+                    v.reacts_to_ego = False
+                if varied_actor.get("role") == "hazard":
+                    v.traffic_role = "hazard"
                 scene_dict["vehicle"].append(v)
 
             elif atype == "pedestrian":
@@ -426,6 +449,8 @@ class Scenario:
                     behavior=behavior,
                     units=self.units,
                 )
+                if varied_actor.get("role") == "hazard":
+                    p.traffic_role = "hazard"
                 scene_dict["pedestrian"].append(p)
             elif atype == "traffic_light":
                 start = varied_actor.get("start")
@@ -480,6 +505,7 @@ class Scenario:
             **self.last_loaded_context,
             "scene_id": data.get("scene_id"),
             "authored_scene": True,
+            "trigger_mode": trigger_mode,
             "variation_enabled": scene_variation["enabled"],
             "variation_seed": scene_variation["seed"],
             "variation_actor_count": len(realized_variations),

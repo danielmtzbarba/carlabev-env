@@ -1,4 +1,9 @@
-from CarlaBEV.src.scenes.scenarios import Scenario
+from CarlaBEV.src.scenes.scenarios import Scenario, validate_trigger_mode
+from CarlaBEV.src.actors.behavior.framework import (
+    EgoTimeHeadwayBelowS,
+    Trigger,
+    trigger_from_spec,
+)
 from CarlaBEV.src.actors.behavior.lead_brake import LeadBrakeBehavior
 from CarlaBEV.src.actors.vehicle import Vehicle
 from CarlaBEV.src.scenes.utils import (
@@ -32,19 +37,34 @@ class LeadBrakeScenario(Scenario):
         """
         if "config_file" in kwargs and kwargs.get("config_file"):
             return super().sample(level=level, **kwargs)
+        trigger_mode = validate_trigger_mode(kwargs.get("trigger_mode", "non_reactive"))
         np_rng = kwargs.get("np_rng")
         if np_rng is None:
             np_rng = np.random.default_rng()
         # --- Customization Parameters (Fallback to Random) ---
         raw_lo, raw_hi = self.DEFAULT_ANCHOR_Y_RAW_RANGE
         default_y_raw = 8 * int(np_rng.integers(raw_lo // 8, raw_hi // 8))
-        lead_gap_m = kwargs.get("lead_gap", float(np_rng.uniform(8.0, 16.0)))
-        ego_speed = kwargs.get("ego_speed", float(np_rng.uniform(8.0, 16.0)))
-        lead_speed = kwargs.get(
-            "lead_speed", ego_speed + float(np_rng.uniform(-2.0, 2.0))
-        )
-        brake_delay = kwargs.get("brake_delay", float(np_rng.uniform(1.5, 4.0)))
-        brake_strength = kwargs.get("brake_strength", float(np_rng.uniform(2.0, 6.0)))
+        if trigger_mode == "reactive":
+            lead_gap_m = kwargs.get("lead_gap", float(np_rng.uniform(16.0, 24.0)))
+            ego_speed = kwargs.get("ego_speed", float(np_rng.uniform(8.0, 14.0)))
+            lead_speed = kwargs.get(
+                "lead_speed",
+                max(5.0, ego_speed - float(np_rng.uniform(1.5, 3.5))),
+            )
+            brake_delay = kwargs.get("brake_delay", float(np_rng.uniform(1.5, 4.0)))
+            brake_strength = kwargs.get(
+                "brake_strength", float(np_rng.uniform(2.0, 6.0))
+            )
+        else:
+            lead_gap_m = kwargs.get("lead_gap", float(np_rng.uniform(8.0, 16.0)))
+            ego_speed = kwargs.get("ego_speed", float(np_rng.uniform(8.0, 16.0)))
+            lead_speed = kwargs.get(
+                "lead_speed", ego_speed + float(np_rng.uniform(-2.0, 2.0))
+            )
+            brake_delay = kwargs.get("brake_delay", float(np_rng.uniform(1.5, 4.0)))
+            brake_strength = kwargs.get(
+                "brake_strength", float(np_rng.uniform(2.0, 6.0))
+            )
 
         # --- Base routes (lane centerlines) ---
         x_center, ego_start_y = self.resolve_anchor(
@@ -75,8 +95,27 @@ class LeadBrakeScenario(Scenario):
         )
 
         # --- Lead braking behavior ---
+        brake_trigger: Trigger | None = None
+        custom_trigger = kwargs.get("brake_trigger")
+        if custom_trigger is not None:
+            brake_trigger = (
+                custom_trigger
+                if isinstance(custom_trigger, Trigger)
+                else trigger_from_spec(custom_trigger)
+            )
+        elif trigger_mode == "reactive":
+            initial_hw = float(lead_gap_m) / max(float(ego_speed), 1.0)
+            default_hw = min(1.4, max(0.7, 0.78 * initial_hw))
+            brake_headway_s = float(kwargs.get("brake_headway_s", default_hw))
+            brake_trigger = EgoTimeHeadwayBelowS(
+                seconds=brake_headway_s,
+                lateral_margin_m=3.0,
+            )
+
         lead_behavior = LeadBrakeBehavior(
-            start_brake_t=brake_delay, dec_rate=brake_strength
+            start_brake_t=brake_delay,
+            dec_rate=brake_strength,
+            brake_trigger=brake_trigger,
         )
         lead_vehicle = Vehicle(
             map_size=self.map_size,
@@ -87,6 +126,11 @@ class LeadBrakeScenario(Scenario):
             np_rng=np_rng,
             units=self.units,
         )
+        lead_vehicle.traffic_role = "hazard"
+        background_reacts_to_ego = bool(
+            kwargs.get("background_reacts_to_ego", trigger_mode == "reactive")
+        )
+        lead_vehicle.reacts_to_ego = background_reacts_to_ego
 
         # Collect all vehicles
         vehicles = [lead_vehicle]
@@ -118,6 +162,7 @@ class LeadBrakeScenario(Scenario):
                 np_rng=np_rng,
                 units=self.units,
             )
+            left_vehicle.reacts_to_ego = background_reacts_to_ego
             vehicles.append(left_vehicle)
 
         # =====================================================
@@ -130,37 +175,50 @@ class LeadBrakeScenario(Scenario):
                 "rear_speed", max(ego_speed - float(np_rng.uniform(1.0, 3.0)), 4.0)
             )
 
-            # --- Rear braking behavior ---
-            brake_delay = kwargs.get(
-                "rear_brake_delay", float(np_rng.uniform(2.0, 5.0))
-            )
-            rear_rx, rear_ry = straight_route_surface(
-                x_center,
-                rear_ry_start,
-                length_m=scripted_route_length_m(
-                    rear_speed,
-                    brake_delay_s=brake_delay,
-                    brake_decel_mps2=brake_strength,
-                ),
-                step_m=npc_step_m,
-                direction=-1,
-                metric=self.metric,
-            )
-            rear_behavior = LeadBrakeBehavior(
-                start_brake_t=brake_delay, dec_rate=brake_strength
-            )
+            if trigger_mode == "reactive":
+                # Reactive mode: normal IDM rear follower (matching jaywalk L4).
+                rear_rx, rear_ry = straight_route_surface(
+                    x_center,
+                    rear_ry_start,
+                    length_m=scripted_route_length_m(rear_speed),
+                    step_m=5.0,
+                    direction=-1,
+                    metric=self.metric,
+                )
+                rear_behavior = None
+            else:
+                rear_brake_delay = kwargs.get(
+                    "rear_brake_delay", float(np_rng.uniform(2.0, 5.0))
+                )
+                rear_rx, rear_ry = straight_route_surface(
+                    x_center,
+                    rear_ry_start,
+                    length_m=scripted_route_length_m(
+                        rear_speed,
+                        brake_delay_s=rear_brake_delay,
+                        brake_decel_mps2=brake_strength,
+                    ),
+                    step_m=npc_step_m,
+                    direction=-1,
+                    metric=self.metric,
+                )
+                rear_behavior = LeadBrakeBehavior(
+                    start_brake_t=rear_brake_delay, dec_rate=brake_strength
+                )
 
             rear_vehicle = Vehicle(
                 map_size=self.map_size,
                 routeX=rear_rx,
                 routeY=rear_ry,
                 target_speed=rear_speed,
-                behavior=rear_behavior,  # simple follower for now
+                behavior=rear_behavior,
                 np_rng=np_rng,
                 units=self.units,
             )
+            rear_vehicle.reacts_to_ego = background_reacts_to_ego
             vehicles.append(rear_vehicle)
 
+        self.last_loaded_context = {"trigger_mode": trigger_mode}
         return {
             "agent": (ego_rx, ego_ry, ego_speed, ego_speed),
             "vehicle": vehicles,

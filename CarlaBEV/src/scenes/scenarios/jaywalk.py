@@ -1,6 +1,13 @@
-from CarlaBEV.src.scenes.scenarios import Scenario
+from CarlaBEV.src.scenes.scenarios import Scenario, validate_trigger_mode
 from CarlaBEV.src.actors.vehicle import Vehicle
 from CarlaBEV.src.actors.pedestrian import Pedestrian
+from CarlaBEV.src.actors.behavior.framework import (
+    AnyOf,
+    EgoNearLineM,
+    EgoTimeToLineBelowS,
+    Trigger,
+    trigger_from_spec,
+)
 from CarlaBEV.src.scenes.utils import (
     compute_total_dist_m,
     scripted_route_length_m,
@@ -41,6 +48,7 @@ class JaywalkScenario(Scenario):
         """
         if "config_file" in kwargs and kwargs["config_file"]:
             return super().sample(level=level, **kwargs)
+        trigger_mode = validate_trigger_mode(kwargs.get("trigger_mode", "non_reactive"))
         np_rng = kwargs.get("np_rng")
         if np_rng is None:
             np_rng = np.random.default_rng()
@@ -79,24 +87,82 @@ class JaywalkScenario(Scenario):
         ped_rx = np.linspace(ped_start_x, ped_end_x, 20)
         ped_ry = np.ones_like(ped_rx) * ped_y
 
+        # --- Resolve start trigger ---
+        start_trigger: Trigger | None = None
+        custom_trigger = kwargs.get("start_trigger")
+        if custom_trigger is not None:
+            start_trigger = (
+                custom_trigger
+                if isinstance(custom_trigger, Trigger)
+                else trigger_from_spec(custom_trigger)
+            )
+        elif trigger_mode == "reactive":
+            # World-fixed crosswalk line covering the full 8 m road width at ped_y.
+            line_x0 = min(ped_end_x, ped_x_base - curb_left_px)
+            line_x1 = max(ped_start_x, ped_x_base + curb_right_px)
+            line_p0_m = self.metric.surface_to_meters((line_x0, ped_y))
+            line_p1_m = self.metric.surface_to_meters((line_x1, ped_y))
+            # Match pedestrian curb-to-lane arrival time, capped below initial ego ETA
+            # so braking from t=0 prevents premature firing while nominal driving fires.
+            lateral_to_lane_m = max(
+                1.0,
+                abs(self.metric.distance_surface_to_meters(ped_start_x - ped_x_base))
+                - 0.9,
+            )
+            ego_to_line_m = abs(
+                self.metric.distance_surface_to_meters(ego_ry[0] - ped_y)
+            )
+            initial_eta_s = ego_to_line_m / max(float(ego_speed), 1.0)
+            default_trigger_t = min(
+                max(0.8, lateral_to_lane_m / max(float(pedestrian_speed), 0.5)),
+                max(0.6, 0.72 * initial_eta_s),
+            )
+            trigger_time_s = float(kwargs.get("trigger_time_s", default_trigger_t))
+            trigger_distance_m = float(
+                kwargs.get("trigger_distance_m", min(8.0, 0.5 * ego_to_line_m))
+            )
+            start_trigger = AnyOf(
+                (
+                    EgoTimeToLineBelowS(
+                        p0_m=(float(line_p0_m[0]), float(line_p0_m[1])),
+                        p1_m=(float(line_p1_m[0]), float(line_p1_m[1])),
+                        seconds=trigger_time_s,
+                        max_distance_m=32.0,
+                    ),
+                    EgoNearLineM(
+                        p0_m=(float(line_p0_m[0]), float(line_p0_m[1])),
+                        p1_m=(float(line_p1_m[0]), float(line_p1_m[1])),
+                        meters=trigger_distance_m,
+                    ),
+                )
+            )
+
         # --- Choose pedestrian behavior ---
         if level == 1:
-            behavior = CrossBehavior(start_delay=cross_delay, gap_accept_s=gap_accept_s)
+            behavior = CrossBehavior(
+                start_delay=cross_delay,
+                gap_accept_s=gap_accept_s,
+                start_trigger=start_trigger,
+            )
         elif level == 2:
             behavior = StopMidBehavior(
-                start_delay=cross_delay, gap_accept_s=gap_accept_s
+                start_delay=cross_delay,
+                gap_accept_s=gap_accept_s,
+                start_trigger=start_trigger,
             )
         elif level == 3:
             behavior = StopReturnBehavior(
                 start_delay=cross_delay,
                 yield_duration=yield_duration,
                 gap_accept_s=gap_accept_s,
+                start_trigger=start_trigger,
             )
         else:
             behavior = StopReturnBehavior(
                 start_delay=cross_delay,
                 yield_duration=yield_duration,
                 gap_accept_s=gap_accept_s,
+                start_trigger=start_trigger,
             )
 
         # --- Build pedestrian actor ---
@@ -109,6 +175,7 @@ class JaywalkScenario(Scenario):
             np_rng=np_rng,
             units=self.units,
         )
+        pedestrian.traffic_role = "hazard"
 
         # --- Collect actors ---
         pedestrians = [pedestrian]
@@ -141,8 +208,14 @@ class JaywalkScenario(Scenario):
                 np_rng=np_rng,
                 units=self.units,
             )
+            # In non-reactive controls, background rear traffic must not react to the ego.
+            background_reacts_to_ego = bool(
+                kwargs.get("background_reacts_to_ego", trigger_mode == "reactive")
+            )
+            rear_vehicle.reacts_to_ego = background_reacts_to_ego
             vehicles.append(rear_vehicle)
 
+        self.last_loaded_context = {"trigger_mode": trigger_mode}
         return {
             "agent": (ego_rx, ego_ry, ego_speed, ego_speed),
             "vehicle": vehicles,

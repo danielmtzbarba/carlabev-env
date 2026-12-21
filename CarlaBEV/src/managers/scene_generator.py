@@ -963,7 +963,9 @@ class SceneGenerator:
                 )
                 self.last_scene_context.setdefault("scene", scenario_id)
                 self.last_scene_context.setdefault("config_file", config_file)
-                return self._resolve_scenario_scene(actors, rng_bundle), len_route
+                resolved = self._resolve_scenario_scene(actors, rng_bundle)
+                self._record_hazard_context(resolved)
+                return resolved, len_route
 
             config = load_scenario_config_file(config_file)
             scenario_id = config["scenario_id"]
@@ -977,7 +979,12 @@ class SceneGenerator:
             if rng_bundle is not None:
                 scenario_options.setdefault("np_rng", rng_bundle.scenario_np_rng)
             actors, len_route = self.scenarios[scenario_id].sample(**scenario_options)
-            return self._resolve_scenario_scene(actors, rng_bundle), len_route
+            self.last_scene_context = dict(
+                getattr(self.scenarios[scenario_id], "last_loaded_context", {}) or {}
+            )
+            resolved = self._resolve_scenario_scene(actors, rng_bundle)
+            self._record_hazard_context(resolved)
+            return resolved, len_route
 
         # --- Case 1: Random scene generation ---
         if isinstance(scene, str) and scene == "rdm":
@@ -1040,7 +1047,12 @@ class SceneGenerator:
 
                 scenario_options.setdefault("level", random.choice([1, 2, 3, 4]))
             actors, len_route = self.scenarios[scene].sample(**scenario_options)
-            return self._resolve_scenario_scene(actors, rng_bundle), len_route
+            self.last_scene_context = dict(
+                getattr(self.scenarios[scene], "last_loaded_context", {}) or {}
+            )
+            resolved = self._resolve_scenario_scene(actors, rng_bundle)
+            self._record_hazard_context(resolved)
+            return resolved, len_route
 
         # --- Default Fallback: Empty Scene ---
         return {
@@ -1062,6 +1074,26 @@ class SceneGenerator:
             route_np_rng=rng_bundle.route_np_rng,
             runtime_seed_base=rng_bundle.scenario_seed,
         )
+
+    def _record_hazard_context(self, actors) -> None:
+        """Identify the primary hazard actor's ``npc_id`` for scenario telemetry."""
+        hazard_id = None
+        fallback_id = None
+        for kind in ("pedestrian", "vehicle"):
+            for actor in actors.get(kind, []):
+                npc_id = getattr(actor, "npc_id", None)
+                if npc_id is None:
+                    continue
+                if getattr(actor, "traffic_role", None) == "hazard":
+                    hazard_id = str(npc_id)
+                    break
+                if fallback_id is None and getattr(actor, "behavior", None) is not None:
+                    fallback_id = str(npc_id)
+            if hazard_id is not None:
+                break
+        chosen = hazard_id or fallback_id
+        if chosen is not None:
+            self.last_scene_context["hazard_npc_id"] = chosen
 
     # =========================================================
     # --- Randomized Curriculum Scene ---

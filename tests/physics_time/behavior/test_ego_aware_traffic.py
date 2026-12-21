@@ -15,6 +15,7 @@ from physics_time_helpers import brake_only_action, make_env
 LEVEL3 = {
     "scene": "lead_brake",
     "level": 3,
+    "background_reacts_to_ego": True,
     "ego_speed": 10.0,
     "lead_speed": 10.0,
     "lead_gap": 30.0,

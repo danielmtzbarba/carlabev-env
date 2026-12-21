@@ -90,9 +90,7 @@ class CaRLRewardFn:
         mpp = self.metric.meters_per_pixel
         self._route = [(x * mpp, y * mpp) for x, y in zip(rx, ry)]
         self._route_polyline = (
-            route_polyline
-            if route_polyline is not None
-            else RoutePolyline(self._route)
+            route_polyline if route_polyline is not None else RoutePolyline(self._route)
         )
         self._route_lengths = self._route_polyline.cumulative_lengths
         self._route_total_m = self._route_polyline.total_length_m

@@ -493,7 +493,9 @@ class EpisodeStats:
         duration_s: float | None = None,
     ) -> dict:
         """Assemble the versioned ``episode_info['metrics']`` dictionary."""
-        term = str(termination if termination is not None else (self.cause or "unknown"))
+        term = str(
+            termination if termination is not None else (self.cause or "unknown")
+        )
         trunc = bool(truncated if truncated is not None else (term == "max_actions"))
         dur = float(duration_s if duration_s is not None else self._last_sim_time_s)
 

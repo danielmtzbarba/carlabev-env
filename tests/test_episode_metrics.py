@@ -214,7 +214,9 @@ def test_ttc_finite_inf_missing_and_terminal_step():
         )
     )
     assert ep.mean_ttc == pytest.approx((1.5 + 0.5 + 0.0) / 3.0)
-    m = ep.build_episode_metrics(termination="collision", truncated=False, duration_s=0.4)
+    m = ep.build_episode_metrics(
+        termination="collision", truncated=False, duration_s=0.4
+    )
     EpisodeMetricsInfo.model_validate(m)
     assert m["ttc"]["min_ttc_s"] == pytest.approx(0.0)
     assert m["ttc"]["min_ttc_t_s"] == pytest.approx(0.4)
@@ -260,7 +262,9 @@ def test_infraction_events_recorded_per_type_and_odometer_offroad():
     ep.step(_synthetic_info(x=12.0, y=16.0, step_index=6, map_offroad=True, speed=5.0))
     ep.step(_synthetic_info(x=14.0, y=16.0, step_index=7, map_offroad=True, speed=5.0))
 
-    m = ep.build_episode_metrics(termination="off_road", truncated=False, duration_s=0.7)
+    m = ep.build_episode_metrics(
+        termination="off_road", truncated=False, duration_s=0.7
+    )
     EpisodeMetricsInfo.model_validate(m)
     types = [ev["type"] for ev in m["infractions"]]
     assert types == [
@@ -379,7 +383,9 @@ def test_constant_radius_turn_yaw_rate_in_rad_per_s():
             expected_yaw_rate = abs(v * math.tan(delta) / wheelbase)
             measured_yaw_rate = abs(math.radians(float(info["hero"]["yaw_rate"])))
             if expected_yaw_rate > 1e-3:
-                errors.append(abs(measured_yaw_rate - expected_yaw_rate) / expected_yaw_rate)
+                errors.append(
+                    abs(measured_yaw_rate - expected_yaw_rate) / expected_yaw_rate
+                )
             if terminated or truncated:
                 break
         assert errors
@@ -576,7 +582,9 @@ def test_make_env_vector_collation_with_sparse_optional_ttc():
         )
     )
     try:
-        envs.reset(seed=[0, 1], options={"num_vehicles": 0, "route_dist_range": [40, 80]})
+        envs.reset(
+            seed=[0, 1], options={"num_vehicles": 0, "route_dist_range": [40, 80]}
+        )
         for _ in range(10):
             _, _, terminated, truncated, info = envs.step(np.array([1, 0]))
             assert "metrics" in info

@@ -1,0 +1,377 @@
+{
+  "EpisodeMetricsInfo": {
+    "$defs": {
+      "ComfortExtrema": {
+        "additionalProperties": false,
+        "description": "Episode kinematic extrema in SI units (m/s\u00b2, m/s\u00b3, rad/s, rad/s\u00b2).",
+        "properties": {
+          "abs_jerk_mag_max": {
+            "title": "Abs Jerk Mag Max",
+            "type": "number"
+          },
+          "abs_lat_accel_max": {
+            "title": "Abs Lat Accel Max",
+            "type": "number"
+          },
+          "abs_lon_jerk_max": {
+            "title": "Abs Lon Jerk Max",
+            "type": "number"
+          },
+          "abs_yaw_accel_max": {
+            "title": "Abs Yaw Accel Max",
+            "type": "number"
+          },
+          "abs_yaw_rate_max": {
+            "title": "Abs Yaw Rate Max",
+            "type": "number"
+          },
+          "lon_accel_max": {
+            "title": "Lon Accel Max",
+            "type": "number"
+          },
+          "lon_accel_min": {
+            "title": "Lon Accel Min",
+            "type": "number"
+          }
+        },
+        "required": [
+          "lon_accel_min",
+          "lon_accel_max",
+          "abs_lat_accel_max",
+          "abs_yaw_rate_max",
+          "abs_yaw_accel_max",
+          "abs_lon_jerk_max",
+          "abs_jerk_mag_max"
+        ],
+        "title": "ComfortExtrema",
+        "type": "object"
+      },
+      "InfractionEvent": {
+        "additionalProperties": false,
+        "properties": {
+          "classification": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Classification"
+          },
+          "ego_pos_m": {
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "title": "Ego Pos M",
+            "type": "array"
+          },
+          "ego_speed_mps": {
+            "title": "Ego Speed Mps",
+            "type": "number"
+          },
+          "npc_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Npc Id"
+          },
+          "step": {
+            "title": "Step",
+            "type": "integer"
+          },
+          "t_s": {
+            "title": "T S",
+            "type": "number"
+          },
+          "type": {
+            "enum": [
+              "collision_pedestrian",
+              "collision_vehicle",
+              "collision_layout",
+              "red_light",
+              "route_deviation",
+              "offroad_termination"
+            ],
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "t_s",
+          "step",
+          "ego_speed_mps",
+          "ego_pos_m"
+        ],
+        "title": "InfractionEvent",
+        "type": "object"
+      },
+      "KinematicTrace": {
+        "additionalProperties": false,
+        "description": "Opt-in per-substep kinematic time series in SI units.",
+        "properties": {
+          "lat_accel_mps2": {
+            "items": {
+              "type": "number"
+            },
+            "title": "Lat Accel Mps2",
+            "type": "array"
+          },
+          "lon_accel_mps2": {
+            "items": {
+              "type": "number"
+            },
+            "title": "Lon Accel Mps2",
+            "type": "array"
+          },
+          "speed_mps": {
+            "items": {
+              "type": "number"
+            },
+            "title": "Speed Mps",
+            "type": "array"
+          },
+          "t_s": {
+            "items": {
+              "type": "number"
+            },
+            "title": "T S",
+            "type": "array"
+          },
+          "yaw_rad": {
+            "items": {
+              "type": "number"
+            },
+            "title": "Yaw Rad",
+            "type": "array"
+          },
+          "yaw_rate_rad_s": {
+            "items": {
+              "type": "number"
+            },
+            "title": "Yaw Rate Rad S",
+            "type": "array"
+          }
+        },
+        "required": [
+          "t_s",
+          "speed_mps",
+          "lon_accel_mps2",
+          "lat_accel_mps2",
+          "yaw_rad",
+          "yaw_rate_rad_s"
+        ],
+        "title": "KinematicTrace",
+        "type": "object"
+      },
+      "OutcomeMetrics": {
+        "additionalProperties": false,
+        "properties": {
+          "duration_s": {
+            "title": "Duration S",
+            "type": "number"
+          },
+          "termination": {
+            "title": "Termination",
+            "type": "string"
+          },
+          "truncated": {
+            "title": "Truncated",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "termination",
+          "truncated",
+          "duration_s"
+        ],
+        "title": "OutcomeMetrics",
+        "type": "object"
+      },
+      "ProgressMetrics": {
+        "additionalProperties": false,
+        "properties": {
+          "distance_driven_m": {
+            "title": "Distance Driven M",
+            "type": "number"
+          },
+          "distance_offroad_m": {
+            "title": "Distance Offroad M",
+            "type": "number"
+          },
+          "route_completion": {
+            "title": "Route Completion",
+            "type": "number"
+          },
+          "route_length_m": {
+            "title": "Route Length M",
+            "type": "number"
+          },
+          "route_progress_m": {
+            "title": "Route Progress M",
+            "type": "number"
+          }
+        },
+        "required": [
+          "route_length_m",
+          "route_progress_m",
+          "route_completion",
+          "distance_driven_m",
+          "distance_offroad_m"
+        ],
+        "title": "ProgressMetrics",
+        "type": "object"
+      },
+      "TtcMetrics": {
+        "additionalProperties": false,
+        "properties": {
+          "min_ttc_npc_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Min Ttc Npc Id"
+          },
+          "min_ttc_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Min Ttc S"
+          },
+          "min_ttc_t_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Min Ttc T S"
+          },
+          "time_below_ttc_s": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "title": "Time Below Ttc S",
+            "type": "object"
+          }
+        },
+        "required": [
+          "time_below_ttc_s"
+        ],
+        "title": "TtcMetrics",
+        "type": "object"
+      }
+    },
+    "additionalProperties": false,
+    "description": "Versioned, reward-independent episode metrics under ``episode_info['metrics']``.",
+    "properties": {
+      "comfort": {
+        "$ref": "#/$defs/ComfortExtrema"
+      },
+      "infractions": {
+        "items": {
+          "$ref": "#/$defs/InfractionEvent"
+        },
+        "title": "Infractions",
+        "type": "array"
+      },
+      "metrics_schema_version": {
+        "const": 1,
+        "default": 1,
+        "title": "Metrics Schema Version",
+        "type": "integer"
+      },
+      "outcome": {
+        "$ref": "#/$defs/OutcomeMetrics"
+      },
+      "progress": {
+        "$ref": "#/$defs/ProgressMetrics"
+      },
+      "trace": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/KinematicTrace"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null
+      },
+      "ttc": {
+        "$ref": "#/$defs/TtcMetrics"
+      }
+    },
+    "required": [
+      "outcome",
+      "progress",
+      "infractions",
+      "ttc",
+      "comfort"
+    ],
+    "title": "EpisodeMetricsInfo",
+    "type": "object"
+  },
+  "StepMetricsInfo": {
+    "additionalProperties": false,
+    "description": "Per-step scalar metrics (final physics substep).",
+    "properties": {
+      "distance_driven_m": {
+        "title": "Distance Driven M",
+        "type": "number"
+      },
+      "min_ttc_s": {
+        "anyOf": [
+          {
+            "type": "number"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Min Ttc S"
+      },
+      "offroad": {
+        "title": "Offroad",
+        "type": "boolean"
+      },
+      "route_progress_m": {
+        "title": "Route Progress M",
+        "type": "number"
+      }
+    },
+    "required": [
+      "route_progress_m",
+      "distance_driven_m",
+      "offroad"
+    ],
+    "title": "StepMetricsInfo",
+    "type": "object"
+  }
+}

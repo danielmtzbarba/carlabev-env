@@ -1,3 +1,4 @@
+import math
 import numpy as np
 
 from CarlaBEV.envs.camera import Camera, Follow
@@ -316,13 +317,26 @@ class Scene:
                         coll_id = str(actor_id)
 
         self._last_contacts = contacts
+        min_gap_m = None
+        min_ttc_s = None
+        min_ttc_npc_id = None
+        for contact in contacts:
+            if min_gap_m is None or contact.gap_m < min_gap_m:
+                min_gap_m = contact.gap_m
+            if min_ttc_s is None or contact.ttc_s < min_ttc_s:
+                min_ttc_s = contact.ttc_s
+                if math.isfinite(contact.ttc_s):
+                    min_ttc_npc_id = getattr(contact.other, "npc_id", None)
         info["collision"]["collided"] = result
         info["collision"]["actor_id"] = coll_id
         info["collision"]["npc_id"] = coll_npc_id
         info["collision"]["classification"] = collision_class
         info["collision"]["actors_state"] = actors_state
-        info["collision"]["min_gap_m"] = min((c.gap_m for c in contacts), default=None)
-        info["collision"]["min_ttc_s"] = min((c.ttc_s for c in contacts), default=None)
+        info["collision"]["min_gap_m"] = min_gap_m
+        info["collision"]["min_ttc_s"] = min_ttc_s
+        info["collision"]["min_ttc_npc_id"] = (
+            str(min_ttc_npc_id) if min_ttc_npc_id is not None else None
+        )
         self._attach_map_contact(info, ego_body)
 
         return info

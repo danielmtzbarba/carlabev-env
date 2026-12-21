@@ -5,9 +5,22 @@ so every key has exactly one type, and a key without a value is left out rather
 than set to ``None``.
 """
 
-from typing import Any
+from __future__ import annotations
 
-from pydantic import BaseModel, ConfigDict
+from typing import Any, Literal
+
+from pydantic import BaseModel, ConfigDict, Field
+
+METRICS_SCHEMA_VERSION = 1
+
+InfractionType = Literal[
+    "collision_pedestrian",
+    "collision_vehicle",
+    "collision_layout",
+    "red_light",
+    "route_deviation",
+    "offroad_termination",
+]
 
 
 class InfoSection(BaseModel):
@@ -24,6 +37,7 @@ class CollisionInfo(InfoSection):
     actors_state: list[Any] | None = None
     min_gap_m: float | None = None
     min_ttc_s: float | None = None
+    min_ttc_npc_id: str | None = None
     tile: Any = None
     tile_class: int | None = None
     map_contact: dict[str, Any] | None = None
@@ -38,16 +52,94 @@ class SignalsInfo(InfoSection):
     red_light_violations: int
 
 
+class StepMetricsInfo(InfoSection):
+    """Per-step scalar metrics (final physics substep)."""
+
+    route_progress_m: float
+    distance_driven_m: float
+    offroad: bool
+    min_ttc_s: float | None = None
+
+
+class OutcomeMetrics(InfoSection):
+    termination: str
+    truncated: bool
+    duration_s: float
+
+
+class ProgressMetrics(InfoSection):
+    route_length_m: float
+    route_progress_m: float
+    route_completion: float
+    distance_driven_m: float
+    distance_offroad_m: float
+
+
+class InfractionEvent(InfoSection):
+    type: InfractionType
+    t_s: float
+    step: int
+    npc_id: str | None = None
+    classification: str | None = None
+    ego_speed_mps: float
+    ego_pos_m: list[float] = Field(min_length=2, max_length=2)
+
+
+class TtcMetrics(InfoSection):
+    min_ttc_s: float | None = None
+    min_ttc_t_s: float | None = None
+    min_ttc_npc_id: str | None = None
+    time_below_ttc_s: dict[str, float]
+
+
+class ComfortExtrema(InfoSection):
+    """Episode kinematic extrema in SI units (m/s², m/s³, rad/s, rad/s²)."""
+
+    lon_accel_min: float
+    lon_accel_max: float
+    abs_lat_accel_max: float
+    abs_yaw_rate_max: float
+    abs_yaw_accel_max: float
+    abs_lon_jerk_max: float
+    abs_jerk_mag_max: float
+
+
+class KinematicTrace(InfoSection):
+    """Opt-in per-substep kinematic time series in SI units."""
+
+    t_s: list[float]
+    speed_mps: list[float]
+    lon_accel_mps2: list[float]
+    lat_accel_mps2: list[float]
+    yaw_rad: list[float]
+    yaw_rate_rad_s: list[float]
+
+
+class EpisodeMetricsInfo(InfoSection):
+    """Versioned, reward-independent episode metrics under ``episode_info['metrics']``."""
+
+    metrics_schema_version: Literal[1] = METRICS_SCHEMA_VERSION
+    outcome: OutcomeMetrics
+    progress: ProgressMetrics
+    infractions: list[InfractionEvent]
+    ttc: TtcMetrics
+    comfort: ComfortExtrema
+    trace: KinematicTrace | None = None
+
+
 SECTIONS: dict[str, type[InfoSection]] = {
     "collision": CollisionInfo,
     "signals": SignalsInfo,
+    "metrics": StepMetricsInfo,
 }
 
 
 def _without_none(value):
-    if not isinstance(value, dict):
-        return value
-    return {k: _without_none(v) for k, v in value.items() if v is not None}
+    if isinstance(value, dict):
+        return {k: _without_none(v) for k, v in value.items() if v is not None}
+    if isinstance(value, list):
+        return [_without_none(item) for item in value]
+    return value
 
 
 def public_info(info: dict) -> dict:
@@ -55,4 +147,7 @@ def public_info(info: dict) -> dict:
     for name, model in SECTIONS.items():
         if name in info:
             model.model_validate(info[name])
+    episode_info = info.get("episode_info")
+    if isinstance(episode_info, dict) and "metrics" in episode_info:
+        EpisodeMetricsInfo.model_validate(episode_info["metrics"])
     return _without_none(info)

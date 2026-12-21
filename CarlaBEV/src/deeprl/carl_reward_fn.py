@@ -3,6 +3,11 @@ import numpy as np
 from CarlaBEV.envs.geometry import DEFAULT_METRIC_FRAME, MetricFrame
 from CarlaBEV.src.control.utils import lateral_error
 from CarlaBEV.src.deeprl.reward_signals import carl_ttc_penalty
+from CarlaBEV.src.deeprl.route_progress import (
+    RoutePolyline,
+    compute_route_progress as compute_route_progress,
+    cumulative_lengths as cumulative_lengths,
+)
 from CarlaBEV.src.deeprl.reward import REWARD_REFERENCE_DT_S
 from CarlaBEV.src.deeprl.comfort import DEFAULT_COMFORT_BOUNDS, count_comfort_violations
 from CarlaBEV.semantics import (
@@ -14,47 +19,6 @@ from CarlaBEV.semantics import (
 
 
 lane_half_width_m = 2.0
-
-
-def cumulative_lengths(route):
-    lengths = [0.0]
-    for i in range(1, len(route)):
-        dx = route[i][0] - route[i - 1][0]
-        dy = route[i][1] - route[i - 1][1]
-        lengths.append(lengths[-1] + np.hypot(dx, dy))
-    return lengths
-
-
-def compute_route_progress(px, py, route, route_lengths):
-    """
-    px, py = ego position
-    route = list of points [(x,y), ...]
-    route_lengths = cumulative arc-length: [0, d1, d1+d2, ...]
-    """
-
-    best_s = 0
-    best_dist = 1e9
-
-    for i in range(len(route) - 1):
-        A = np.array(route[i])
-        B = np.array(route[i + 1])
-        P = np.array([px, py])
-
-        # projection
-        AB = B - A
-        t = np.dot(P - A, AB) / (np.dot(AB, AB) + 1e-9)
-        t = np.clip(t, 0, 1)
-
-        closest = A + t * AB
-        dist = np.linalg.norm(P - closest)
-
-        if dist < best_dist:
-            best_dist = dist
-            # arc length s:
-            seg_length = np.linalg.norm(AB)
-            best_s = route_lengths[i] + t * seg_length
-
-    return best_s
 
 
 class CaRLRewardFn:
@@ -122,11 +86,14 @@ class CaRLRewardFn:
         self.comfort_bounds = dict(DEFAULT_COMFORT_BOUNDS)
 
     # =====================================================
-    def reset(self, rx, ry):
+    def reset(self, rx, ry, *, route_polyline: RoutePolyline | None = None):
         mpp = self.metric.meters_per_pixel
         self._route = [(x * mpp, y * mpp) for x, y in zip(rx, ry)]
-        self._route_lengths = cumulative_lengths(self._route)
-        self._route_total_m = self._route_lengths[-1]
+        self._route_polyline = (
+            route_polyline if route_polyline is not None else RoutePolyline(self._route)
+        )
+        self._route_lengths = self._route_polyline.cumulative_lengths
+        self._route_total_m = self._route_polyline.total_length_m
         #
         self.prev_speed = None
         self.prev_yaw = None
@@ -156,6 +123,7 @@ class CaRLRewardFn:
     # =========================================================
     def step(self, info):
         self._step_count += 1
+        self._last_route_progress_m = None
 
         # placeholder structure; will overwrite below
         info["reward"] = {
@@ -218,7 +186,8 @@ class CaRLRewardFn:
         x, y, yaw, speed_mps = info["hero"]["state_m"]
 
         # Compute arc-length progress along route (in meters)
-        s_t = compute_route_progress(x, y, self._route, self._route_lengths)
+        s_t = self._route_polyline.project(x, y)
+        self._last_route_progress_m = s_t
 
         # Initialize buffer on first step
         if not hasattr(self, "_s_prev") or self._s_prev is None:

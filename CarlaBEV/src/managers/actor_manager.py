@@ -229,8 +229,11 @@ class ActorManager:
                 if k in {"vehicle", "pedestrian"} and not self._has_valid_route(actor):
                     continue
                 if k in {"vehicle", "pedestrian"}:
+                    reacts_to_ego = bool(getattr(actor, "reacts_to_ego", True))
                     other_actors = [
-                        other for other in perceived_actors if other is not actor
+                        other
+                        for other in perceived_actors
+                        if other is not actor and (reacts_to_ego or other is not hero)
                     ]
                     if actor.step(t, dt, other_actors=other_actors, signals=signals):
                         finished.append(actor)

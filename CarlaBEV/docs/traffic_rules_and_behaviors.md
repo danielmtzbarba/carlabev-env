@@ -25,7 +25,7 @@ Behavior(states, initial)          State(name, on_enter, each_step, transitions,
 
 | Triggers | Actions |
 | --- | --- |
-| `AtTimeS(s)` (since behaviour start), `AfterS(s)` (in state), `RouteIndexAtLeast(f)`, `RouteComplete`, `NearPoint`, `EgoWithinM(m)`, `GapAccepted(min_ttc_s)`, `AllOf`, `AnyOf`, `Always` | `SetTargetSpeed`, `RampSpeed(rate)`, `Stop`, `Retreat`, `SetInitialSpeed`, `SetFlag(name, value)` |
+| `AtTimeS(s)` (since behaviour start), `AfterS(s)` (in state), `RouteIndexAtLeast(f)`, `RouteComplete`, `NearPoint`, `EgoWithinM(m)`, `EgoTimeHeadwayBelowS(s, lateral_margin_m, min_ego_speed_mps)`, `EgoNearPointM(point_m, meters)`, `EgoTimeToPointBelowS(point_m, seconds, lateral_margin_m, min_ego_speed_mps)`, `EgoNearLineM(p0_m, p1_m, meters)`, `EgoTimeToLineBelowS(p0_m, p1_m, seconds, min_ego_speed_mps)`, `GapAccepted(min_ttc_s)`, `AllOf`, `AnyOf`, `Always` | `SetTargetSpeed`, `RampSpeed(rate)`, `Stop`, `Retreat`, `SetInitialSpeed`, `SetFlag(name, value)` |
 
 Timers use `time_reached()` / `timer_elapsed()` on the end-of-step time `t`
 (C-03 convention): `AfterS(1.0)` fires in the step whose end time is 1.0 s, at
@@ -40,13 +40,24 @@ scenes may author behaviours inline:
 
 Built-ins (`registry.py`): `timed_brake` (`LeadBrakeBehavior`: cruise → braking),
 `cross` / `stop_mid` / `yield_return` (jaywalk family: waiting → entering →
-yielding|stalled → crossing|retreating → cleared|retreated). The pedestrian
-behaviours accept `gap_accept_s`: with it the pedestrian leaves the curb only
-when no vehicle (incl. the ego) heading towards it would arrive within that
-TTC (`GapAccepted`); `0`/unset keeps the adversarial "jaywalk regardless".
+yielding|stalled → crossing|retreating → cleared|retreated), and
+`red_light_runner` (`RedLightRunnerBehavior`: waiting → running). Each built-in
+accepts an optional trigger override (`brake_trigger`, `start_trigger`,
+`launch_trigger`) so scenarios can switch between open-loop time triggers and
+ego-relative triggers (time headway, world-fixed point, or world-fixed crossing
+line segment) without duplicating state-machine logic; custom triggers serialise
+as inline FSM specs and round-trip via `behavior_to_spec()` /
+`behavior_from_spec()`. The pedestrian behaviours also accept `gap_accept_s`:
+with it the pedestrian leaves the curb only when no vehicle (incl. the ego)
+heading towards it would arrive within that TTC (`GapAccepted`); `0`/unset keeps
+the adversarial "jaywalk regardless".
 
 `actor.behavior_state` exposes the state name (goldens: the lead-brake vehicle
-now reports `cruise`/`braking` instead of the old placeholder `idle`).
+now reports `cruise`/`braking` instead of the old placeholder `idle`). Each
+`Behavior` also records `triggered` (`bool`) and `first_transition_t_s`
+(`float | None`, simulated time of the first state transition after `reset()`),
+which `CarlaBEV` exports in `episode_info["hazard"]` for the scenario's primary
+hazard actor.
 
 ## Traffic rules (`UnitContract.rules`, `EnvConfig`)
 
@@ -57,9 +68,12 @@ now reports `cruise`/`braking` instead of the old placeholder `idle`).
 | `junction_right_of_way_enabled` | `True` | vehicles yield at junction zones |
 | `junction_radius_m` | `7.0` | zone radius around each junction centre |
 
-Per-vehicle opt-outs for adversaries: `obeys_signals=False`,
-`yields_at_junctions=False` (scene JSON fields of the same name; the
-`red_light_runner` adversary sets both).
+Per-vehicle opt-outs for adversaries and open-loop controls:
+`obeys_signals=False`, `yields_at_junctions=False` (scene JSON fields of the
+same name; the `red_light_runner` adversary sets both), and
+`reacts_to_ego=False` (excludes the ego from that actor's car-following,
+junction-yielding, and gap-acceptance observations while preserving traffic
+signals and NPC-to-NPC rules).
 
 ### Car following — IDM
 

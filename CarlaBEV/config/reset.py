@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Literal
 
 import numpy as np
 from pydantic import BaseModel, ConfigDict, Field
@@ -64,6 +64,7 @@ class AuthoredSceneReset(BaseModel):
     config_file: str
     variation_enabled: bool = False
     variation_seed: int | None = None
+    trigger_mode: Literal["non_reactive", "reactive"] | None = None
 
 
 class ScenarioConfigReset(BaseModel):
@@ -71,6 +72,7 @@ class ScenarioConfigReset(BaseModel):
 
     scenario_id: str
     level: int = 1
+    trigger_mode: Literal["non_reactive", "reactive"] = "non_reactive"
     anchor_x: int | None = None
     anchor_y: int | None = None
     anchor_frame_size: int = 128
@@ -293,12 +295,14 @@ def build_authored_scene_options(
     *,
     reset_mask=None,
 ) -> dict[str, Any]:
-    options = {
+    options: dict[str, Any] = {
         "config_file": request.config_file,
         "variation_enabled": request.variation_enabled,
     }
     if request.variation_seed is not None:
         options["variation_seed"] = int(request.variation_seed)
+    if request.trigger_mode is not None:
+        options["trigger_mode"] = str(request.trigger_mode)
     return _attach_reset_mask(options, reset_mask)
 
 
@@ -310,6 +314,10 @@ def build_scenario_config_options(
     options = dict(request.parameters)
     options["scene"] = request.scenario_id
     options["level"] = int(request.level)
+    if request.trigger_mode != "non_reactive" or "trigger_mode" in options:
+        options.setdefault("trigger_mode", str(request.trigger_mode))
+        if request.trigger_mode != "non_reactive":
+            options["trigger_mode"] = str(request.trigger_mode)
     if request.anchor_x is not None:
         options["anchor_x"] = int(request.anchor_x)
     if request.anchor_y is not None:

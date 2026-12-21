@@ -104,6 +104,35 @@ class TestCli(unittest.TestCase):
             )
         self.assertEqual(code, 0)
 
+    def test_run_sim_scenario_mode_with_trigger_mode(self):
+        import os
+
+        os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
+        with tempfile.TemporaryDirectory() as tmpdir:
+            code = cli_main(
+                [
+                    "run",
+                    "sim",
+                    "--control",
+                    "idle",
+                    "--reset-mode",
+                    "scenario",
+                    "--scenario-id",
+                    "red_light_runner",
+                    "--trigger-mode",
+                    "reactive",
+                    "--episodes",
+                    "2",
+                    "--max-episode-duration-s",
+                    "1.0",
+                    "--no-scene-library",
+                    "--no-log",
+                    "--log-dir",
+                    tmpdir,
+                ]
+            )
+        self.assertEqual(code, 0)
+
     def test_analyze_scene_library_reports_core_counts(self):
         with tempfile.TemporaryDirectory() as tmpdir:
             db_path = f"{tmpdir}/scene_library.db"

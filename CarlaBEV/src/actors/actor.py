@@ -93,6 +93,7 @@ class Actor:
     # the shortest route the actor is expected to follow.
     wheelbase_m = 2.9
     reacts_to_traffic = False
+    reacts_to_ego = True
     # Rule compliance flags (scenario adversaries clear them, e.g. a red-light runner).
     obeys_signals = True
     yields_at_junctions = True

@@ -146,6 +146,7 @@ class NpcSpec:
     obeys_signals: bool = True
     yields_at_junctions: bool = True
     reacts_to_traffic: bool = True
+    reacts_to_ego: bool = True
     traffic_role: str = "unassigned"
     recyclable: bool = False
     lane: str | None = None
@@ -222,6 +223,7 @@ class NpcSpec:
             obeys_signals=bool(getattr(actor, "obeys_signals", True)),
             yields_at_junctions=bool(getattr(actor, "yields_at_junctions", True)),
             reacts_to_traffic=bool(getattr(actor, "reacts_to_traffic", True)),
+            reacts_to_ego=bool(getattr(actor, "reacts_to_ego", True)),
             traffic_role=str(getattr(actor, "traffic_role", "unassigned")),
             recyclable=bool(getattr(actor, "recyclable", False)),
             lane=getattr(actor, "lane", None),
@@ -728,6 +730,7 @@ def instantiate_scene(
         actor.obeys_signals = bool(npc.obeys_signals)
         actor.yields_at_junctions = bool(npc.yields_at_junctions)
         actor.reacts_to_traffic = bool(npc.reacts_to_traffic)
+        actor.reacts_to_ego = bool(npc.reacts_to_ego)
         actor.traffic_role = str(npc.traffic_role)
         actor.recyclable = bool(npc.recyclable)
         actor.lane = npc.lane

@@ -482,6 +482,7 @@ def test_ego_red_light_crossings_are_counted_but_never_enforced():
             options={
                 "scene": "red_light_runner",
                 "level": 1,
+                "intersection_index": 8,
                 "ego_speed": 10.0,
                 "adv_speed": 0.0,
             },

@@ -729,16 +729,45 @@ class CarlaBEV(gym.Env):
             episode_summary["len_ego_route"] = self.len_ego_route
             if getattr(self, "_scenario_context", None):
                 episode_summary.update(self._scenario_context)
+            hazard = self._build_hazard_info()
+            if hazard is not None:
+                episode_summary["hazard"] = hazard
             if getattr(self, "_scene_descriptor", None):
                 episode_summary["scene_descriptor"] = dict(self._scene_descriptor)
             return (not truncated), truncated, {"episode_info": episode_summary}
         return False, False, {}
+
+    def _build_hazard_info(self) -> dict | None:
+        context = getattr(self, "_scenario_context", None) or {}
+        hazard_npc_id = context.get("hazard_npc_id")
+        if hazard_npc_id is None:
+            return None
+        trigger_mode = str(context.get("trigger_mode", "non_reactive"))
+        fired = False
+        trigger_t_s = None
+        for kind in ("pedestrian", "vehicle"):
+            for actor in self.map.actor_manager.actors.get(kind, []):
+                if str(getattr(actor, "npc_id", "")) == str(hazard_npc_id):
+                    behavior = getattr(actor, "behavior", None)
+                    if behavior is not None:
+                        fired = bool(getattr(behavior, "triggered", False))
+                        trigger_t_s = getattr(behavior, "first_transition_t_s", None)
+                    break
+        out: dict = {
+            "npc_id": str(hazard_npc_id),
+            "trigger_mode": trigger_mode,
+            "fired": fired,
+        }
+        if trigger_t_s is not None:
+            out["trigger_t_s"] = float(trigger_t_s)
+        return out
 
     def _extract_scenario_context(self, options):
         context = {}
         keys = (
             "scene",
             "level",
+            "trigger_mode",
             "scenario_preset_id",
             "scenario_preset_scene",
             "scenario_preset_description",
@@ -781,6 +810,7 @@ class CarlaBEV(gym.Env):
         descriptor = {}
         direct_keys = (
             "scene",
+            "trigger_mode",
             "scene_benchmark_id",
             "scene_profile_id",
             "scene_split",

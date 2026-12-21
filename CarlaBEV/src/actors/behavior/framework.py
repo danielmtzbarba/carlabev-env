@@ -159,6 +159,184 @@ class EgoWithinM(Trigger):
 
 
 @dataclass(frozen=True)
+class EgoTimeHeadwayBelowS(Trigger):
+    """Ego approaching behind this actor with time headway ``<= seconds``."""
+
+    seconds: float
+    lateral_margin_m: float = 3.0
+    max_distance_m: float | None = None
+
+    def fires(self, ctx, entered_t):
+        if ctx.ego is None:
+            return False
+        v_ego = float(getattr(ctx.ego, "v_mps", 0.0))
+        if v_ego <= 1e-3:
+            return False
+        c = ctx.actor._controller
+        dx = float(c.x_m) - float(ctx.ego.x_m)
+        dy = float(c.y_m) - float(ctx.ego.y_m)
+        yaw = float(ctx.ego.yaw)
+        cos_y, sin_y = math.cos(yaw), math.sin(yaw)
+        forward = dx * cos_y + dy * sin_y
+        lateral = -dx * sin_y + dy * cos_y
+        if forward <= 0.0 or abs(lateral) > self.lateral_margin_m:
+            return False
+        if self.max_distance_m is not None and forward > self.max_distance_m:
+            return False
+        return (forward / v_ego) <= self.seconds
+
+    def to_spec(self):
+        spec: dict = {
+            "type": "ego_time_headway_below_s",
+            "seconds": float(self.seconds),
+            "lateral_margin_m": float(self.lateral_margin_m),
+        }
+        if self.max_distance_m is not None:
+            spec["max_distance_m"] = float(self.max_distance_m)
+        return spec
+
+
+@dataclass(frozen=True)
+class EgoNearPointM(Trigger):
+    """Ego within Euclidean distance ``meters`` of a world-fixed metric point."""
+
+    point_m: tuple[float, float]
+    meters: float
+
+    def fires(self, ctx, entered_t):
+        if ctx.ego is None:
+            return False
+        px, py = float(self.point_m[0]), float(self.point_m[1])
+        return (
+            math.hypot(float(ctx.ego.x_m) - px, float(ctx.ego.y_m) - py) <= self.meters
+        )
+
+    def to_spec(self):
+        return {
+            "type": "ego_near_point_m",
+            "point_m": [float(self.point_m[0]), float(self.point_m[1])],
+            "meters": float(self.meters),
+        }
+
+
+@dataclass(frozen=True)
+class EgoTimeToPointBelowS(Trigger):
+    """Ego heading toward a world-fixed metric point with arrival time ``<= seconds``."""
+
+    point_m: tuple[float, float]
+    seconds: float
+    lateral_margin_m: float = 4.5
+    max_distance_m: float | None = None
+
+    def fires(self, ctx, entered_t):
+        if ctx.ego is None:
+            return False
+        v_ego = float(getattr(ctx.ego, "v_mps", 0.0))
+        if v_ego <= 1e-3:
+            return False
+        dx = float(self.point_m[0]) - float(ctx.ego.x_m)
+        dy = float(self.point_m[1]) - float(ctx.ego.y_m)
+        yaw = float(ctx.ego.yaw)
+        cos_y, sin_y = math.cos(yaw), math.sin(yaw)
+        forward = dx * cos_y + dy * sin_y
+        lateral = -dx * sin_y + dy * cos_y
+        if forward <= 0.0 or abs(lateral) > self.lateral_margin_m:
+            return False
+        if self.max_distance_m is not None and forward > self.max_distance_m:
+            return False
+        return (forward / v_ego) <= self.seconds
+
+    def to_spec(self):
+        spec: dict = {
+            "type": "ego_time_to_point_below_s",
+            "point_m": [float(self.point_m[0]), float(self.point_m[1])],
+            "seconds": float(self.seconds),
+            "lateral_margin_m": float(self.lateral_margin_m),
+        }
+        if self.max_distance_m is not None:
+            spec["max_distance_m"] = float(self.max_distance_m)
+        return spec
+
+
+@dataclass(frozen=True)
+class EgoNearLineM(Trigger):
+    """Ego within ``meters`` of a world-fixed metric line segment ``p0_m -> p1_m``."""
+
+    p0_m: tuple[float, float]
+    p1_m: tuple[float, float]
+    meters: float
+
+    def fires(self, ctx, entered_t):
+        if ctx.ego is None:
+            return False
+        ex, ey = float(ctx.ego.x_m), float(ctx.ego.y_m)
+        ax, ay = float(self.p0_m[0]), float(self.p0_m[1])
+        bx, by = float(self.p1_m[0]), float(self.p1_m[1])
+        abx, aby = bx - ax, by - ay
+        denom = abx * abx + aby * aby
+        if denom <= 1e-12:
+            dist = math.hypot(ex - ax, ey - ay)
+        else:
+            u = max(0.0, min(1.0, ((ex - ax) * abx + (ey - ay) * aby) / denom))
+            dist = math.hypot(ex - (ax + u * abx), ey - (ay + u * aby))
+        return dist <= self.meters
+
+    def to_spec(self):
+        return {
+            "type": "ego_near_line_m",
+            "p0_m": [float(self.p0_m[0]), float(self.p0_m[1])],
+            "p1_m": [float(self.p1_m[0]), float(self.p1_m[1])],
+            "meters": float(self.meters),
+        }
+
+
+@dataclass(frozen=True)
+class EgoTimeToLineBelowS(Trigger):
+    """Ego velocity ray intersects world-fixed segment ``p0_m -> p1_m`` within ``seconds``."""
+
+    p0_m: tuple[float, float]
+    p1_m: tuple[float, float]
+    seconds: float
+    max_distance_m: float | None = None
+
+    def fires(self, ctx, entered_t):
+        if ctx.ego is None:
+            return False
+        v_ego = float(getattr(ctx.ego, "v_mps", 0.0))
+        if v_ego <= 1e-3:
+            return False
+        ex, ey = float(ctx.ego.x_m), float(ctx.ego.y_m)
+        yaw = float(ctx.ego.yaw)
+        vx = v_ego * math.cos(yaw)
+        vy = v_ego * math.sin(yaw)
+        ax, ay = float(self.p0_m[0]), float(self.p0_m[1])
+        sx = float(self.p1_m[0]) - ax
+        sy = float(self.p1_m[1]) - ay
+        denom = vx * sy - vy * sx
+        if abs(denom) <= 1e-9:
+            return False
+        qx, qy = ax - ex, ay - ey
+        t_hit = (qx * sy - qy * sx) / denom
+        u = (qx * vy - qy * vx) / denom
+        if not (0.0 <= u <= 1.0 and 0.0 <= t_hit <= self.seconds):
+            return False
+        if self.max_distance_m is not None and (t_hit * v_ego) > self.max_distance_m:
+            return False
+        return True
+
+    def to_spec(self):
+        spec: dict = {
+            "type": "ego_time_to_line_below_s",
+            "p0_m": [float(self.p0_m[0]), float(self.p0_m[1])],
+            "p1_m": [float(self.p1_m[0]), float(self.p1_m[1])],
+            "seconds": float(self.seconds),
+        }
+        if self.max_distance_m is not None:
+            spec["max_distance_m"] = float(self.max_distance_m)
+        return spec
+
+
+@dataclass(frozen=True)
 class GapAccepted(Trigger):
     """No approaching vehicle (incl. the ego) would reach the actor's position within ``min_ttc_s``.
 
@@ -361,6 +539,8 @@ class Behavior:
         self._t_start: float | None = None
         self._t_state_entered: float | None = None
         self._last_ctx: BehaviorContext | None = None
+        self.triggered: bool = False
+        self.first_transition_t_s: float | None = None
 
     # --- lifecycle -------------------------------------------------------------
     def reset(self, actor):
@@ -368,6 +548,8 @@ class Behavior:
         self._t_start = None
         self._t_state_entered = None
         self._last_ctx = None
+        self.triggered = False
+        self.first_transition_t_s = None
         actor.set_behavior_state(self.state_name)
         ctx = BehaviorContext(actor, 0.0, 1.0)
         state = self.states[self.initial]
@@ -393,6 +575,9 @@ class Behavior:
         return self._last_ctx.state_elapsed(self._t_state_entered)
 
     def _enter(self, actor, name: str, ctx: BehaviorContext):
+        if not self.triggered:
+            self.triggered = True
+            self.first_transition_t_s = float(ctx.t)
         self.state_name = name
         self._t_state_entered = ctx.t
         actor.set_behavior_state(name)
@@ -471,6 +656,32 @@ TRIGGERS = {
         str(s["attr"]), float(s.get("radius_surface", 1.0))
     ),
     "ego_within_m": lambda s: EgoWithinM(float(s["meters"])),
+    "ego_time_headway_below_s": lambda s: EgoTimeHeadwayBelowS(
+        float(s["seconds"]),
+        float(s.get("lateral_margin_m", 3.0)),
+        None if s.get("max_distance_m") is None else float(s["max_distance_m"]),
+    ),
+    "ego_near_point_m": lambda s: EgoNearPointM(
+        (float(s["point_m"][0]), float(s["point_m"][1])),
+        float(s["meters"]),
+    ),
+    "ego_time_to_point_below_s": lambda s: EgoTimeToPointBelowS(
+        (float(s["point_m"][0]), float(s["point_m"][1])),
+        float(s["seconds"]),
+        float(s.get("lateral_margin_m", 4.5)),
+        None if s.get("max_distance_m") is None else float(s["max_distance_m"]),
+    ),
+    "ego_near_line_m": lambda s: EgoNearLineM(
+        (float(s["p0_m"][0]), float(s["p0_m"][1])),
+        (float(s["p1_m"][0]), float(s["p1_m"][1])),
+        float(s["meters"]),
+    ),
+    "ego_time_to_line_below_s": lambda s: EgoTimeToLineBelowS(
+        (float(s["p0_m"][0]), float(s["p0_m"][1])),
+        (float(s["p1_m"][0]), float(s["p1_m"][1])),
+        float(s["seconds"]),
+        None if s.get("max_distance_m") is None else float(s["max_distance_m"]),
+    ),
     "gap_accepted": lambda s: GapAccepted(
         float(s["min_ttc_s"]), float(s.get("lateral_margin_m", 3.0))
     ),
@@ -517,6 +728,11 @@ __all__ = [
     "RouteComplete",
     "NearPoint",
     "EgoWithinM",
+    "EgoTimeHeadwayBelowS",
+    "EgoNearPointM",
+    "EgoTimeToPointBelowS",
+    "EgoNearLineM",
+    "EgoTimeToLineBelowS",
     "GapAccepted",
     "AllOf",
     "AnyOf",

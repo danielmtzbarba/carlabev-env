@@ -9,6 +9,7 @@ from CarlaBEV.src.actors.behavior.jaywalk import (
 )
 from CarlaBEV.src.actors.behavior.framework import Behavior
 from CarlaBEV.src.actors.behavior.lead_brake import LeadBrakeBehavior
+from CarlaBEV.src.actors.behavior.red_light_runner import RedLightRunnerBehavior
 
 
 @dataclass(frozen=True)
@@ -44,6 +45,11 @@ BEHAVIOR_LIBRARY = {
                 BehaviorField("start_brake_t", "Brake Start (s)", 3.5),
                 BehaviorField("decel_mps2", "Decel (m/s^2)", 1.0),
             ),
+        ),
+        "red_light_runner": BehaviorSpec(
+            "red_light_runner",
+            "Red Light Runner",
+            fields=(BehaviorField("start_delay", "Launch Delay (s)", 0.0),),
         ),
     },
     "pedestrian": {
@@ -84,6 +90,7 @@ LEGACY_BEHAVIOR_NAMES = {
     "StopMidBehavior": "stop_mid",
     "StopReturnBehavior": "yield_return",
     "LeadBrakeBehavior": "timed_brake",
+    "RedLightRunnerBehavior": "red_light_runner",
 }
 
 
@@ -126,9 +133,10 @@ def normalize_behavior_spec(actor_type: str, behavior):
         return {"type": spec.behavior_id, "params": {}}
 
     if behavior.get("type") == FSM_SPEC_TYPE:
-        # Inline state machine: validated by constructing it.
-        Behavior.from_spec(behavior)
-        return {"type": FSM_SPEC_TYPE, "params": {}, "spec": dict(behavior)}
+        # Inline or wrapped state machine: validated by constructing it.
+        fsm_spec = behavior["spec"] if "spec" in behavior else behavior
+        Behavior.from_spec(fsm_spec)
+        return {"type": FSM_SPEC_TYPE, "params": {}, "spec": dict(fsm_spec)}
 
     behavior_id = LEGACY_BEHAVIOR_NAMES.get(
         behavior.get("type", ""), behavior.get("type", "")
@@ -170,6 +178,10 @@ def build_behavior(actor_type: str, behavior):
             start_brake_t=params.get("start_brake_t", 3.5),
             dec_rate=params.get("decel_mps2", 1.0),
         ), normalized
+    if behavior_id == "red_light_runner":
+        return RedLightRunnerBehavior(
+            start_delay=params.get("start_delay", 0.0),
+        ), normalized
     return None, normalized
 
 
@@ -183,6 +195,8 @@ def behavior_to_spec(behavior) -> dict | None:
     if behavior is None:
         return None
     if isinstance(behavior, LeadBrakeBehavior):
+        if behavior.brake_trigger is not None:
+            return {"type": FSM_SPEC_TYPE, "params": {}, "spec": behavior.to_spec()}
         return {
             "type": "timed_brake",
             "params": {
@@ -190,7 +204,18 @@ def behavior_to_spec(behavior) -> dict | None:
                 "decel_mps2": behavior.dec_rate,
             },
         }
+    if isinstance(behavior, RedLightRunnerBehavior):
+        if behavior.launch_trigger is not None:
+            return {"type": FSM_SPEC_TYPE, "params": {}, "spec": behavior.to_spec()}
+        return {
+            "type": "red_light_runner",
+            "params": {
+                "start_delay": behavior.start_delay,
+            },
+        }
     if isinstance(behavior, StopReturnBehavior):
+        if behavior.start_trigger is not None:
+            return {"type": FSM_SPEC_TYPE, "params": {}, "spec": behavior.to_spec()}
         return {
             "type": "yield_return",
             "params": {
@@ -204,6 +229,8 @@ def behavior_to_spec(behavior) -> dict | None:
             },
         }
     if isinstance(behavior, StopMidBehavior):
+        if behavior.start_trigger is not None:
+            return {"type": FSM_SPEC_TYPE, "params": {}, "spec": behavior.to_spec()}
         return {
             "type": "stop_mid",
             "params": {
@@ -212,6 +239,8 @@ def behavior_to_spec(behavior) -> dict | None:
             },
         }
     if isinstance(behavior, CrossBehavior):
+        if behavior.start_trigger is not None:
+            return {"type": FSM_SPEC_TYPE, "params": {}, "spec": behavior.to_spec()}
         return {
             "type": "cross",
             "params": {

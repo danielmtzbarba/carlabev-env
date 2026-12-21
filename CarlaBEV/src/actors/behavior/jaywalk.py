@@ -25,10 +25,17 @@ from CarlaBEV.src.actors.behavior.framework import (
     RouteIndexAtLeast,
     SetInitialSpeed,
     State,
+    Trigger,
 )
 
 
-def _start_trigger(start_delay: float, gap_accept_s: float | None):
+def _start_trigger(
+    start_delay: float,
+    gap_accept_s: float | None,
+    start_trigger: Trigger | None = None,
+):
+    if start_trigger is not None:
+        return start_trigger
     timer = AtTimeS(float(start_delay))
     if gap_accept_s is None:
         return timer
@@ -45,12 +52,14 @@ class BaseJaywalkBehavior(Behavior):
         stop_duration=None,
         retreat=False,
         gap_accept_s=None,
+        start_trigger: Trigger | None = None,
     ):
         self.start_delay = float(start_delay)
         self.trigger_fraction = float(trigger_fraction)
         self.stop_duration = stop_duration
         self.retreat = retreat
         self.gap_accept_s = gap_accept_s
+        self.start_trigger = start_trigger
         self._retreat_goal = None
         after_conflict = (
             "yielding" if (retreat or stop_duration is not None) else "stalled"
@@ -61,7 +70,12 @@ class BaseJaywalkBehavior(Behavior):
                 speed_mps=0.0,
                 on_enter=(SetInitialSpeed(0.0),),
                 transitions=(
-                    (_start_trigger(self.start_delay, gap_accept_s), "entering"),
+                    (
+                        _start_trigger(
+                            self.start_delay, gap_accept_s, self.start_trigger
+                        ),
+                        "entering",
+                    ),
                 ),
             ),
             "entering": State(
@@ -121,9 +135,15 @@ class BaseJaywalkBehavior(Behavior):
 class CrossBehavior(Behavior):
     """Wait, then cross the road and stop at the far side."""
 
-    def __init__(self, start_delay=0.0, gap_accept_s=None):
+    def __init__(
+        self,
+        start_delay=0.0,
+        gap_accept_s=None,
+        start_trigger: Trigger | None = None,
+    ):
         self.start_delay = float(start_delay)
         self.gap_accept_s = gap_accept_s
+        self.start_trigger = start_trigger
         super().__init__(
             {
                 "waiting": State(
@@ -131,7 +151,12 @@ class CrossBehavior(Behavior):
                     speed_mps=0.0,
                     on_enter=(SetInitialSpeed(0.0),),
                     transitions=(
-                        (_start_trigger(self.start_delay, gap_accept_s), "crossing"),
+                        (
+                            _start_trigger(
+                                self.start_delay, gap_accept_s, self.start_trigger
+                            ),
+                            "crossing",
+                        ),
                     ),
                 ),
                 "crossing": State(
@@ -149,24 +174,37 @@ class CrossBehavior(Behavior):
 class StopMidBehavior(BaseJaywalkBehavior):
     """Wait, enter the road, then stop in the ego lane."""
 
-    def __init__(self, start_delay=0.0, gap_accept_s=None):
+    def __init__(
+        self,
+        start_delay=0.0,
+        gap_accept_s=None,
+        start_trigger: Trigger | None = None,
+    ):
         super().__init__(
             start_delay=start_delay,
             trigger_fraction=0.5,
             stop_duration=None,
             retreat=False,
             gap_accept_s=gap_accept_s,
+            start_trigger=start_trigger,
         )
 
 
 class StopReturnBehavior(BaseJaywalkBehavior):
     """Wait, enter the road, yield briefly, then retreat to the curb."""
 
-    def __init__(self, start_delay=0.0, yield_duration=1.0, gap_accept_s=None):
+    def __init__(
+        self,
+        start_delay=0.0,
+        yield_duration=1.0,
+        gap_accept_s=None,
+        start_trigger: Trigger | None = None,
+    ):
         super().__init__(
             start_delay=start_delay,
             trigger_fraction=1.0 / 3.0,
             stop_duration=yield_duration,
             retreat=True,
             gap_accept_s=gap_accept_s,
+            start_trigger=start_trigger,
         )

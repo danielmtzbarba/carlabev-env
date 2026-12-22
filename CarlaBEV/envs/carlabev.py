@@ -12,6 +12,7 @@ from CarlaBEV.contracts import public_info
 from CarlaBEV.src.deeprl.carl_reward_fn import CaRLRewardFn
 from CarlaBEV.src.deeprl.route_progress import RoutePolyline
 from CarlaBEV.src.deeprl.stats import Stats
+from CarlaBEV.src.control.autopilot import Autopilot
 from CarlaBEV.src.control.route_metrics import (
     compute_smoothed_route_direction_fractions,
 )
@@ -164,7 +165,8 @@ class CarlaBEV(gym.Env):
             from CarlaBEV.envs.presenter import Presenter
 
             self.presenter = Presenter(
-                display_fps=int(display_fps), control_dt_s=self.time_config.control_dt_s
+                display_fps=int(display_fps),
+                control_dt_s=self.time_config.control_dt_s,
             )
         assert self.obs_mode in {
             "bev",
@@ -195,6 +197,11 @@ class CarlaBEV(gym.Env):
             self.cfg, self.units, self.scene_generator
         )
         self.scene_library = self._build_scene_library()
+        self.autopilot = (
+            Autopilot(getattr(self.cfg, "autopilot", None))
+            if getattr(self.cfg, "autopilot_info", False)
+            else None
+        )
         self.options = None
 
     def _build_scene_library(self):
@@ -229,6 +236,21 @@ class CarlaBEV(gym.Env):
         if getattr(self, "_variation_report", None):
             info["variation"] = dict(self._variation_report)
         return info
+
+    def _autopilot_info(self) -> dict:
+        action = self.autopilot.act(self)
+        debug = self.autopilot.last_debug
+        return {
+            "action": (
+                int(action)
+                if self.action_mode == "discrete"
+                else [float(a) for a in action]
+            ),
+            "action_continuous": debug["action_continuous"],
+            "constraint": debug["constraint"],
+            "target_speed_mps": debug["target_speed_mps"],
+            "conflict_npc_id": debug["conflict_npc_id"],
+        }
 
     def _resolve_rng_bundle(
         self, seed: int | None, options: dict
@@ -346,6 +368,9 @@ class CarlaBEV(gym.Env):
         info = self._get_info()
         if last_spawn_info is not None:
             info["spawn_validation"] = last_spawn_info
+        if self.autopilot is not None and self.map.hero is not None:
+            self.autopilot.reset(self)
+            info["autopilot"] = self._autopilot_info()
         return self._get_obs(), public_info(info)
 
     # --- scene identity / cache ------------------------------------------------
@@ -896,6 +921,8 @@ class CarlaBEV(gym.Env):
             info["episode_info"] = (
                 info_out["episode_info"] if (terminated or truncated) else {}
             )
+            if self.autopilot is not None and self.map.hero is not None:
+                info["autopilot"] = self._autopilot_info()
             self.current_info = public_info(info)
             self._current_step += 1
             with profiling.phase("env.render"):

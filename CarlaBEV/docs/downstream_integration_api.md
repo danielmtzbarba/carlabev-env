@@ -480,6 +480,11 @@ also detects content changes that preserve the reference structure.
 
 This does not change identity v2 keys or require rebuilding healthy v2 corpora.
 
+## Reference actions
+
+`CarlaBEV.policies.Autopilot` and `EnvConfig(autopilot_info=True)`, which adds
+`info["autopilot"]`, are documented in [autopilot.md](autopilot.md).
+
 ## Known integration limitations
 
 - `EnvConfig.max_actions` is a legacy step-count alias; prefer

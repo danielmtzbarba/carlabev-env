@@ -26,6 +26,7 @@ from CarlaBEV.src.scenes.scenarios.specs import (
     list_scenario_ids,
     list_scenario_preset_ids,
 )
+from CarlaBEV.config.autopilot import AutopilotConfig
 
 
 ObsMode = Literal["bev_rgb", "bev_semantic", "bev_class", "vector"]
@@ -115,6 +116,9 @@ class EnvConfig(BaseModel):
     junction_radius_m: float = 9.0
     """Radius of the circular right-of-way zone around each canonical junction centre."""
     route_direction_metrics_enabled: bool = False
+    autopilot_info: bool = False
+    """Add ``info['autopilot']`` (reference action of the rule-based policy) after reset and every step."""
+    autopilot: AutopilotConfig = Field(default_factory=AutopilotConfig)
     metrics_trace: bool = False
     """Opt-in per-step kinematic trace in ``episode_info['metrics']['trace']``."""
     metrics_ttc_thresholds_s: tuple[float, ...] = (1.0, 2.0)

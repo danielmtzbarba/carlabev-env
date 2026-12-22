@@ -8,6 +8,7 @@ from collections.abc import Sequence
 USAGE = """Usage:
   carlabev run sim [ARGS...]            # render/clock/scene/control options (see --help)
   carlabev run interactive [ARGS...]    # legacy manual viewer
+  carlabev autopilot rollout [ARGS...]     # drive with the rule-based policy, print outcome counts
   carlabev scene design [ARGS...]
   carlabev scene build-library [ARGS...]
   carlabev scene analyze-library [ARGS...]
@@ -58,6 +59,12 @@ def main(argv: Sequence[str] | None = None) -> int:
             return int(run_sim.main(tokens) or 0)
         if command == "interactive":
             return int(_invoke_module_main("CarlaBEV.cli.run_interactive", tokens) or 0)
+    elif group == "autopilot":
+        command = _pop_command(tokens, "autopilot command")
+        if command == "rollout":
+            from CarlaBEV.cli import run_autopilot
+
+            return int(run_autopilot.main(tokens) or 0)
     elif group == "scene":
         command = _pop_command(tokens, "scene command")
         if command == "design":

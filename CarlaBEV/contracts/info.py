@@ -136,7 +136,16 @@ class EpisodeMetricsInfo(InfoSection):
     trace: KinematicTrace | None = None
 
 
+class AutopilotInfo(InfoSection):
+    action: int | list[float]
+    action_continuous: list[float]
+    constraint: str
+    target_speed_mps: float
+    conflict_npc_id: str | None = None
+
+
 SECTIONS: dict[str, type[InfoSection]] = {
+    "autopilot": AutopilotInfo,
     "collision": CollisionInfo,
     "signals": SignalsInfo,
     "metrics": StepMetricsInfo,

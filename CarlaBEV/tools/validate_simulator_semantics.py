@@ -1188,10 +1188,10 @@ def check_traffic_realism() -> CheckResult:
             sidewalk += summary.npc_offroad_contact_steps
         # Footprint map collision: drive into a wall; termination within 2 steps of the first raw corner contact.
         env.reset(
-            seed=100,
+            seed=102,
             options=build_random_navigation_options(
                 RandomNavigationReset(
-                    difficulty_preset_id="no_traffic", scene_seed=100, num_vehicles=0
+                    difficulty_preset_id="no_traffic", scene_seed=102, num_vehicles=0
                 )
             ),
         )

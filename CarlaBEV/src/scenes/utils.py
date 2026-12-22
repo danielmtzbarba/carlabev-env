@@ -182,8 +182,24 @@ def find_route_in_range(
             start_node = get_random_node_from_planner(
                 lane_planner, sampled_node_cls, rng=rng
             )
-            end_node = get_random_node_from_planner(
-                lane_planner, sampled_node_cls, rng=rng
+            # Draw the end among nodes at a suitable driving distance; the first
+            # segment is not counted below, hence the slack.
+            ends = lane_planner.destinations(
+                start_node.id,
+                lane_planner.nodes[sampled_node_cls],
+                min_dist_meters,
+                max_dist_meters + 5.0,
+            )
+            if not ends:
+                continue
+            if rng is None:
+                import random
+
+                end_id = random.choice(ends)
+            else:
+                end_id = rng.choice(ends)
+            end_node = Node(
+                end_id, lane_planner.get_node_pos_surface(end_id), sampled_node_cls
             )
 
         # Skip if identical nodes

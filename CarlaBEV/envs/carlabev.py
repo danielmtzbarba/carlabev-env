@@ -674,6 +674,7 @@ class CarlaBEV(gym.Env):
             min_spawn_gap_m=float(self.scene_generator.policy.min_spawn_gap_m),
             reject_uturn_routes=bool(self.scene_generator.policy.reject_uturn_routes),
             route_end=getattr(self.cfg, "traffic_route_end", "despawn"),
+            max_route_m=self.scene_generator.policy.max_route_m,
         )
 
     def _reset_map_and_validate(self, actors, rng_bundle):

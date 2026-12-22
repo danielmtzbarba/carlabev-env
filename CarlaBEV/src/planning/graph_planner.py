@@ -36,6 +36,16 @@ class GraphPlanner(MapGraph):
             cache[start] = reach
         return reach
 
+    def destinations(self, start, pool, min_m, max_m) -> list:
+        """Nodes of ``pool`` whose shortest path from ``start`` is ``min_m`` to ``max_m`` long."""
+        cache = self.__dict__.setdefault("_distance_cache", {})
+        lengths = cache.get((start, max_m))
+        if lengths is None:
+            lengths = cache[(start, max_m)] = nx.single_source_dijkstra_path_length(
+                self._G, start, cutoff=max_m, weight=self._edge_weight
+            )
+        return [n for n in pool if n != start and lengths.get(n, -1.0) >= min_m]
+
     def node_out_direction(self, node_id):
         """Unit travel direction at a lane node (towards its first successor), raw frame; None at dead ends."""
         cache = self.__dict__.setdefault("_out_dir_cache", {})
@@ -88,6 +98,7 @@ class GraphPlanner(MapGraph):
         left_length_m = 0.0
         right_length_m = 0.0
         turn_count = 0
+        counted_connectors = set()
 
         for src, dst in zip(path_ids[:-1], path_ids[1:]):
             edge_data = self._G.get_edge_data(src, dst) or {}
@@ -99,15 +110,17 @@ class GraphPlanner(MapGraph):
             edge_kind = edge_data.get("edge_kind")
             turn_class = edge_data.get("turn_class", "unknown")
 
-            if edge_kind == "junction_connector":
+            if edge_kind == "junction_connector" and turn_class in {"left", "right"}:
+                # A movement spans several edges; count it once.
+                connector = edge_data.get("connector_id") or (src, dst)
+                if connector not in counted_connectors:
+                    counted_connectors.add(connector)
+                    turn_count += 1
                 if turn_class == "left":
                     left_length_m += length_m
-                    turn_count += 1
-                    continue
-                if turn_class == "right":
+                else:
                     right_length_m += length_m
-                    turn_count += 1
-                    continue
+                continue
 
             straight_length_m += length_m
 

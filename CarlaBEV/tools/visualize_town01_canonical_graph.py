@@ -9,13 +9,12 @@ from PIL import Image
 import numpy as np
 
 from CarlaBEV.envs.utils import asset_path
+from CarlaBEV.src.actors.junctions import junction_geometry
 from CarlaBEV.src.planning.town01_canonical_graph import (
     DEFAULT_GRAPH_NAME,
     DEFAULT_TOWN_NAME,
     build_town01_canonical_vehicle_graph,
-    junction_centroids,
     summarize_canonical_graph,
-    validate_junction_joins,
 )
 
 
@@ -32,22 +31,12 @@ EDGE_STYLES = {
         "width": 2.2,
         "name": "Junction Connectors",
     },
-    ("lane_change_candidate", "forward_a"): {
-        "color": "#9467bd",
-        "width": 1.2,
-        "name": "Lane Change Candidates",
-    },
-    ("lane_change_candidate", "forward_b"): {
-        "color": "#9467bd",
-        "width": 1.2,
-        "name": "Lane Change Candidates",
-    },
 }
 
 NODE_KIND_STYLES = {
     "lane": {"color": "#111111", "size": 5, "name": "Lane Nodes"},
     "junction_entry": {"color": "#2ca02c", "size": 8, "name": "Junction Entries"},
-    "junction_inner": {"color": "#17becf", "size": 8, "name": "Junction Inner"},
+    "junction_internal": {"color": "#17becf", "size": 4, "name": "Junction Internal"},
     "junction_exit": {"color": "#bcbd22", "size": 8, "name": "Junction Exits"},
     "dead_end": {"color": "#7f7f7f", "size": 8, "name": "Dead Ends"},
 }
@@ -185,48 +174,6 @@ def _node_trace(
     )
 
 
-def _suspicious_join_trace(
-    graph, *, junction_id: str | None = None
-) -> go.Scattergl | None:
-    records = [
-        record for record in validate_junction_joins(graph) if record.is_suspicious
-    ]
-    if junction_id is not None:
-        records = [record for record in records if record.junction_id == junction_id]
-    if not records:
-        return None
-
-    xs: list[float | None] = []
-    ys: list[float | None] = []
-    hover_text: list[str | None] = []
-    for record in records:
-        x0, y0 = graph.nodes[record.src]["pos_raw"]
-        x1, y1 = graph.nodes[record.dst]["pos_raw"]
-        xs.extend([x0, x1, None])
-        ys.extend([y0, y1, None])
-        text = (
-            f"{record.src} -> {record.dst}<br>"
-            f"junction_id={record.junction_id}<br>"
-            f"src_side={record.src_side}<br>"
-            f"dst_side={record.dst_side}<br>"
-            f"turn_class={record.turn_class}<br>"
-            f"lateral_error={record.lateral_error:.1f}<br>"
-            f"reason={record.reason}"
-        )
-        hover_text.extend([text, text, None])
-
-    return go.Scattergl(
-        x=xs,
-        y=ys,
-        mode="lines",
-        line={"color": "#ff00aa", "width": 3.2},
-        name=f"Suspicious Joins ({len(records)})",
-        hoverinfo="text",
-        text=hover_text,
-        opacity=1.0,
-    )
-
-
 def _direction_arrow_trace(
     graph,
     flow_group: str,
@@ -314,7 +261,6 @@ def build_figure(
     rebuild: bool = False,
     show_background: bool = True,
     junction_id: str | None = None,
-    show_suspicious: bool = True,
     show_arrows: bool = True,
 ) -> go.Figure:
     graph = _load_or_build_graph(rebuild=rebuild)
@@ -340,13 +286,8 @@ def build_figure(
         ("forward", "forward_a"),
         ("forward", "forward_b"),
         ("junction_connector", "forward_a"),
-        ("lane_change_candidate", "forward_a"),
     ):
         trace = _edge_trace(graph, edge_kind, flow_group, junction_id=junction_id)
-        if trace is not None:
-            traces.append(trace)
-    if show_suspicious:
-        trace = _suspicious_join_trace(graph, junction_id=junction_id)
         if trace is not None:
             traces.append(trace)
     if show_arrows:
@@ -379,9 +320,9 @@ def build_figure(
     )
 
     if junction_id is not None:
-        center = junction_centroids(graph).get(junction_id)
-        if center is not None:
-            cx, cy = center
+        geometry = junction_geometry(graph).get(junction_id)
+        if geometry is not None:
+            cx, cy, _arms = geometry
             fig.update_xaxes(range=[cx - 900, cx + 900])
             fig.update_yaxes(range=[cy + 900, cy - 900])
     else:
@@ -403,7 +344,7 @@ def main() -> int:
     parser.add_argument(
         "--rebuild",
         action="store_true",
-        help="Rebuild the canonical graph from legacy assets instead of loading the saved pickle.",
+        help="Rebuild the canonical graph from the lane data instead of loading the saved pickle.",
     )
     parser.add_argument(
         "--no-background",
@@ -414,12 +355,7 @@ def main() -> int:
         "--junction-id",
         type=str,
         default=None,
-        help="Focus the visualization on a single junction_id such as intersection_0.",
-    )
-    parser.add_argument(
-        "--hide-suspicious",
-        action="store_true",
-        help="Hide the suspicious join overlay.",
+        help="Focus the visualization on a single junction_id such as 54.",
     )
     parser.add_argument(
         "--hide-arrows",
@@ -432,7 +368,6 @@ def main() -> int:
         rebuild=args.rebuild,
         show_background=not args.no_background,
         junction_id=args.junction_id,
-        show_suspicious=not args.hide_suspicious,
         show_arrows=not args.hide_arrows,
     )
     args.output.parent.mkdir(parents=True, exist_ok=True)

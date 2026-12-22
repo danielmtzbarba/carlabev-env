@@ -30,7 +30,6 @@ Command groups:
 - `carlabev scene analyze-routes`
 - `carlabev graph build-town01-canonical`
 - `carlabev graph visualize-town01-canonical`
-- `carlabev graph validate-town01-joins`
 - `carlabev validate simulator-semantics`
 - `carlabev validate replay`
 - `carlabev benchmark run|compare|baseline`
@@ -146,12 +145,6 @@ From a development checkout, run
 `uv run carlabev graph build-town01-canonical --save` to replace the bundled
 canonical graph with the rebuilt graph.
 
-### Validate joins
-
-```bash
-carlabev graph validate-town01-joins
-```
-
 ### Visualize the graph
 
 ```bash
@@ -163,7 +156,6 @@ The visualization is the fastest way to inspect:
 - corridor directions
 - lane labeling
 - intersection connector placement
-- suspicious joins and manual overrides
 
 ## Ego Route Distribution Diagnostics
 
@@ -341,7 +333,6 @@ For planning and random-scene work, a practical validation sequence is:
 
 ```bash
 uv run carlabev graph build-town01-canonical
-uv run carlabev graph validate-town01-joins
 uv run carlabev scene analyze-routes --episodes 100 --min-turns 1
 uv run carlabev validate simulator-semantics
 uv run carlabev validate replay --cache-mode miss-then-hit

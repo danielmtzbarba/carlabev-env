@@ -112,3 +112,11 @@ def test_destinations_respect_the_driving_distance(graph):
     assert set(ends) == {
         n for n in planner.nodes["vehicle"] if 30.0 <= lengths[n] <= 300.0
     }
+
+
+def test_visualizer_builds_a_figure(graph):
+    pytest.importorskip("plotly")
+    from CarlaBEV.tools.visualize_town01_canonical_graph import build_figure
+
+    junction_id = next(iter(junction_geometry(graph)))
+    assert build_figure(show_background=False, junction_id=junction_id).data

@@ -17,7 +17,18 @@ The simulator ships three Town01 graphs under `CarlaBEV/assets/Town01/`.
 - `town01-canonical-vehicle.pkl` supplies vehicle routes and junction geometry.
 - `town01.pkl` supplies pedestrian routes.
 - `town01-vehicles-2lanes-100.pkl` supplies intersection geometry for the
-  `red_light_runner` scenario and is the input to the canonical graph builder.
+  `red_light_runner` scenario. It predates the lane data below and drives on the
+  old lanes.
+
+The canonical graph is built from `town01-lanes.json`: lane centrelines, driving
+direction and junction movements exported from CARLA's Town01 OpenDRIVE file.
+Road lanes own the nodes on junction boundaries (`junction_entry`,
+`junction_exit`); each of the 72 junction movements adds its interior nodes, and
+all of its edges share a `connector_id`. The graph is strongly connected and has
+no lane-change edges, since Town01 has one lane per direction.
+
+Background traffic drives routes of 30 to 300 m (`role_traffic_v3`), both at
+spawn and after recycling. Ego route length follows the difficulty preset.
 
 From a development checkout, rebuild and write the canonical graph with:
 
@@ -256,14 +267,12 @@ The summary includes:
 Useful tools:
 
 - `CarlaBEV/tools/visualize_town01_canonical_graph.py`
-- `CarlaBEV/tools/validate_town01_graph_joins.py`
 - `CarlaBEV/tools/build_town01_canonical_graph.py`
 
 Examples:
 
 ```bash
 carlabev graph visualize-town01-canonical
-carlabev graph validate-town01-joins
 ```
 
 Use the visualization when checking:
@@ -271,7 +280,6 @@ Use the visualization when checking:
 - flow direction
 - corridor lane labeling
 - junction connector correctness
-- suspicious or manually overridden joins
 
 ## Related Docs
 

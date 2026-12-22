@@ -54,6 +54,8 @@ class GenerationPolicy:
     """``opposite_lane`` candidates must start heading against the ego route (not merely pass it in reverse later)."""
     reachable_end_nodes: bool = False
     """Draw route end nodes among nodes reachable from the start (legacy: ~60% of attempts had no route)."""
+    max_route_m: float | None = None
+    """Longest background route, initial or recycled; ``None`` leaves it unbounded."""
     cross_pool_mode: str = "junction"
     """``junction`` (legacy: start at the junction itself) or ``upstream`` (start 8-35 m before a junction on the
     ego route, heading across it — a vehicle that will actually cross)."""
@@ -79,6 +81,7 @@ GENERATION_POLICIES = {
         rear_pool_mode="start_tangent",
         opposite_requires_opposing_start=True,
         reachable_end_nodes=True,
+        max_route_m=300.0,
         cross_pool_mode="upstream",
         background_retry_limit=8,
         rear_longitudinal_in_meters=True,
@@ -89,6 +92,7 @@ GENERATION_POLICIES = {
     ),
 }
 LATEST_GENERATION_POLICY = "role_traffic_v3"
+MIN_ROUTE_M = 30.0
 
 
 def generation_policy_for(version) -> GenerationPolicy:
@@ -770,6 +774,12 @@ class SceneGenerator:
         lane_pool = list(planner.nodes.get(lane, []))
         if not lane_pool:
             lane_pool = list(planner.nodes.get("vehicle", []))
+        if self.policy.max_route_m is not None:
+            pool = planner.destinations(
+                start_node_id, lane_pool, MIN_ROUTE_M, self.policy.max_route_m
+            )
+            if pool:
+                return pool
         if self.policy.reachable_end_nodes:
             reachable = planner.reachable_nodes(start_node_id)
             pool = [node_id for node_id in lane_pool if node_id in reachable]

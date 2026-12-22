@@ -68,6 +68,7 @@ class TrafficLifecycle:
         min_spawn_gap_m: float = 0.0,
         reject_uturn_routes: bool = False,
         route_end: str = "despawn",
+        max_route_m: float | None = None,
     ):
         if route_end not in ("despawn", "stop"):
             raise ValueError(
@@ -83,6 +84,7 @@ class TrafficLifecycle:
         self.fov_radius_m = float(fov_radius_m)
         self.margin_m = float(margin_m)
         self.min_route_m = float(min_route_m)
+        self.max_route_m = max_route_m
         self.max_attempts = int(max_attempts)
         self.startup_sampler = startup_sampler
         self.enabled = enabled
@@ -153,6 +155,20 @@ class TrafficLifecycle:
                 return False
         return True
 
+    def _destination(self, start, lane):
+        from CarlaBEV.src.scenes.utils import Node, get_random_node
+
+        if self.max_route_m is None:
+            return get_random_node(self.planners, "vehicle", lane, rng=self.rng)
+        planner = self.planners[f"vehicle-{lane}"]
+        pool = planner.destinations(
+            start.id, planner.nodes[lane], self.min_route_m, self.max_route_m
+        )
+        if not pool:
+            return None
+        end = self.rng.choice(pool)
+        return Node(end, planner.get_node_pos_surface(end), lane)
+
     def respawn(self, actor, hero, sim_time_s: float, others=None) -> bool:
         """Move ``actor`` onto a new route whose start lies outside the exclusion radius (and clear of traffic)."""
         from CarlaBEV.src.scenes.utils import find_route, get_random_node
@@ -168,8 +184,8 @@ class TrafficLifecycle:
             start_m = self.metric.surface_to_meters(start.scaled_pos)
             if self._distance_m(start_m, hero_xy) <= self.exclusion_radius_m:
                 continue
-            end = get_random_node(self.planners, "vehicle", lane, rng=self.rng)
-            if end.id == start.id:
+            end = self._destination(start, lane)
+            if end is None or end.id == start.id:
                 continue
             actor.start_node, actor.end_node = start, end
             actor.path = []

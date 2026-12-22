@@ -442,8 +442,8 @@ class Controller(State):
         fy = self.y_m + self.L * np.sin(self.yaw)
 
         # Search nearest point index
-        dx = [fx - icx for icx in self.cx_m]
-        dy = [fy - icy for icy in self.cy_m]
+        dx = fx - np.asarray(self.cx_m, dtype=float)
+        dy = fy - np.asarray(self.cy_m, dtype=float)
         d = np.hypot(dx, dy)
         target_idx = np.argmin(d)
 

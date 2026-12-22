@@ -36,6 +36,16 @@ class GraphPlanner(MapGraph):
             cache[start] = reach
         return reach
 
+    def destinations(self, start, pool, min_m, max_m) -> list:
+        """Nodes of ``pool`` whose shortest path from ``start`` is ``min_m`` to ``max_m`` long."""
+        cache = self.__dict__.setdefault("_distance_cache", {})
+        lengths = cache.get((start, max_m))
+        if lengths is None:
+            lengths = cache[(start, max_m)] = nx.single_source_dijkstra_path_length(
+                self._G, start, cutoff=max_m, weight=self._edge_weight
+            )
+        return [n for n in pool if n != start and lengths.get(n, -1.0) >= min_m]
+
     def node_out_direction(self, node_id):
         """Unit travel direction at a lane node (towards its first successor), raw frame; None at dead ends."""
         cache = self.__dict__.setdefault("_out_dir_cache", {})

@@ -108,6 +108,9 @@ class EnvConfig(BaseModel):
     traffic_lifecycle_enabled: bool = True
     """Recycle finished background vehicles onto new out-of-view routes to keep traffic density."""
     traffic_respawn_margin_m: float = 10.0
+    traffic_route_end: Literal["despawn", "stop"] = "despawn"
+    """What a recyclable vehicle does at the end of its route. ``despawn``: leave the road at once and re-enter
+    out of view. ``stop``: stay in the lane until the ego is far enough away. Needs the traffic lifecycle."""
     # --- Traffic rules (Phase 4). Each switch is independent for attribution.
     car_following: Literal["idm", "legacy"] = "idm"
     """Background car-following: IDM on bumper-to-bumper gaps (default) or the legacy TTC table."""
@@ -415,6 +418,7 @@ def _to_env_mapping(value: Any):
             "scenes_path",
             "traffic_enabled",
             "traffic_lifecycle_enabled",
+            "traffic_route_end",
             "traffic_respawn_margin_m",
             "car_following",
             "traffic_signals_enabled",

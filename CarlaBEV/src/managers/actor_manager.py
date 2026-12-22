@@ -226,6 +226,9 @@ class ActorManager:
             if k in {"agent", "traffic_light"}:
                 continue
             for actor in v:
+                if getattr(actor, "despawned", False):
+                    finished.append(actor)  # offered to the lifecycle again
+                    continue
                 if k in {"vehicle", "pedestrian"} and not self._has_valid_route(actor):
                     continue
                 if k in {"vehicle", "pedestrian"}:
@@ -247,6 +250,9 @@ class ActorManager:
 
     @staticmethod
     def _has_valid_route(actor):
+        """True for actors that are on the road."""
+        if getattr(actor, "despawned", False):
+            return False
         rx = getattr(actor, "rx", None)
         ry = getattr(actor, "ry", None)
         return rx is not None and ry is not None and len(rx) >= 2 and len(ry) >= 2

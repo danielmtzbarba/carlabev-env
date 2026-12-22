@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import copyreg
 import json
 import sqlite3
 from datetime import datetime, timezone
@@ -114,7 +115,18 @@ def deserialize_scene_payload(
 
 
 class SceneLibraryError(RuntimeError):
-    """Base class for scene-library contract violations."""
+    """Base class for scene-library contract violations.
+
+    Subclasses must survive ``AsyncVectorEnv``, which pickles a worker's
+    exception and re-raises it as ``type(error)(error)``.
+    """
+
+    def __reduce__(self):
+        return copyreg.__newobj__, (type(self), *self.args), self.__dict__
+
+    def _copy_from(self, other: "SceneLibraryError") -> None:
+        super().__init__(*other.args)
+        self.__dict__.update(other.__dict__)
 
 
 class SceneLibraryMissError(SceneLibraryError):
@@ -124,10 +136,13 @@ class SceneLibraryMissError(SceneLibraryError):
         self,
         scene_key: str,
         *,
-        reason: str,
+        reason: str = "",
         seeds: dict[str, Any] | None = None,
         options=None,
     ):
+        if isinstance(scene_key, SceneLibraryMissError):
+            self._copy_from(scene_key)
+            return
         self.scene_key = scene_key
         self.reason = reason
         self.seeds = dict(seeds or {})
@@ -141,7 +156,10 @@ class SceneLibraryMissError(SceneLibraryError):
 class SceneLibraryInvalidEntryError(SceneLibraryError):
     """A stored scene cannot be reconstructed from its recorded NPC references."""
 
-    def __init__(self, scene_key: str, reason: str):
+    def __init__(self, scene_key: str, reason: str = ""):
+        if isinstance(scene_key, SceneLibraryInvalidEntryError):
+            self._copy_from(scene_key)
+            return
         self.scene_key = scene_key
         self.reason = reason
         super().__init__(f"Invalid cached scene {scene_key}: {reason}")

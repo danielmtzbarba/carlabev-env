@@ -10,6 +10,7 @@ import gymnasium as gym
 import numpy as np
 import pytest
 
+from CarlaBEV.cli import run_sim
 from CarlaBEV.config import (
     EnvConfig,
     RandomNavigationReset,
@@ -284,3 +285,24 @@ def test_info_is_json_serialisable():
     _, info = env.reset(seed=3, options=_options())
     json.dumps(info["autopilot"])
     env.close()
+
+
+@pytest.mark.parametrize(
+    "extra",
+    [
+        ["--control", "autopilot"],
+        ["--control", "policy", "--policy", "CarlaBEV.policies:Autopilot"]
+        + ["--action-profile", "discrete30_v1"],
+    ],
+)
+def test_run_sim_drives_with_a_policy(extra):
+    args = ["--render", "rgb_array", "--episodes", "1", "--no-log"]
+    args += ["--no-scene-library", "--max-episode-duration-s", "3"]
+    assert run_sim.main(args + extra) == 0
+
+
+@pytest.mark.parametrize("control", ["manual", "idle", "forward"])
+def test_run_sim_rejects_action_profile_for_fixed_action_ids(control):
+    args = ["--control", control, "--action-profile", "discrete30_v1"]
+    with pytest.raises(SystemExit, match="action-profile"):
+        run_sim.main(args + ["--render", "human", "--no-log"])

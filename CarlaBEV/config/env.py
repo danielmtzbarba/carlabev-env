@@ -65,6 +65,8 @@ class EnvConfig(BaseModel):
     display_fps: int | None = None
     """Human viewer only: present interpolated frames at this wall-clock rate in real time (e.g. 30/60) instead of one frame per control step. Mutually exclusive with ``fps``."""
     size: int = 128
+    window_size: int | None = Field(default=None, gt=0)
+    """Human window side in pixels; None = ``size``. Does not affect observations."""
     # --- Unit contract (SI).
     ego_accel_mps2: float = 4.5
     ego_brake_decel_mps2: float = 6.0

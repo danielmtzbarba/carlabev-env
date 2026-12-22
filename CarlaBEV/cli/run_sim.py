@@ -8,6 +8,8 @@ Examples::
     carlabev run sim --reset-mode scenario --scenario-id lead_brake --scenario-level 3
     carlabev run sim --reset-mode authored --scene-file CarlaBEV/assets/scenes/jaywalk-01.01.json
     carlabev run sim --control random --record-video runs/videos --episodes 2
+    carlabev run sim --control autopilot --window-size 768 --reset-mode scenario --scenario-id jaywalk
+    carlabev run sim --control policy --policy my_pkg.policies:load_model --window-size 768
 
 Keyboard (manual control): arrows = gas / brake / steer, Q or window close = quit.
 Logging keeps the interactive runtime format (loguru, one line per episode).
@@ -16,6 +18,7 @@ Logging keeps the interactive runtime format (loguru, one line per episode).
 from __future__ import annotations
 
 import argparse
+import importlib
 import random
 import sys
 import time
@@ -36,12 +39,14 @@ from CarlaBEV.cli.run_interactive import (
 )
 from CarlaBEV.config import EnvConfig, RunConfig
 from CarlaBEV.envs import make_env
+from CarlaBEV.policies import Autopilot
 from CarlaBEV.src.deeprl.logger import create_loggers
 
 logger.remove()
 logger.add(sys.stdout, format="{message}", colorize=True)
 
-CONTROL_MODES = ("manual", "random", "idle", "forward")
+CONTROL_MODES = ("manual", "random", "idle", "forward", "autopilot", "policy")
+POLICY_MODES = ("autopilot", "policy")
 
 
 class _LoggerCfg:
@@ -97,6 +102,12 @@ def _build_parser() -> argparse.ArgumentParser:
         "--size", type=int, default=128, help="Native raster size (64/128/256/512/1024)"
     )
     group.add_argument(
+        "--window-size",
+        type=int,
+        default=None,
+        help="Human window side in pixels (default: --size). Observations are unchanged.",
+    )
+    group.add_argument(
         "--obs-mode", choices=("bev_semantic", "bev_rgb"), default="bev_semantic"
     )
     group.add_argument(
@@ -111,7 +122,19 @@ def _build_parser() -> argparse.ArgumentParser:
         "--control",
         choices=CONTROL_MODES,
         default="manual",
-        help="manual = keyboard (debug_env.py behaviour); random = sampled actions; idle = no-op; forward = constant gas",
+        help="manual = keyboard (debug_env.py behaviour); random = sampled actions; idle = no-op; forward = constant gas; "
+        "autopilot = rule-based baseline; policy = --policy",
+    )
+    group.add_argument(
+        "--policy",
+        default=None,
+        metavar="MODULE:FACTORY",
+        help="Callable returning an object with reset(env) and act(env) (--control policy)",
+    )
+    group.add_argument(
+        "--action-profile",
+        default=None,
+        help="Action profile id (default: discrete30_v1 for autopilot, else by --action-mode)",
     )
     group.add_argument(
         "--action-mode", choices=("discrete", "continuous"), default="discrete"
@@ -259,7 +282,7 @@ def _build_parser() -> argparse.ArgumentParser:
 def _resolve_render_mode(args) -> str:
     if args.render is not None:
         return args.render
-    return "human" if args.control == "manual" else "rgb_array"
+    return "human" if args.control in ("manual", *POLICY_MODES) else "rgb_array"
 
 
 def _build_run_config(args, render_mode: str) -> RunConfig:
@@ -270,6 +293,7 @@ def _build_run_config(args, render_mode: str) -> RunConfig:
         action_repeat=args.action_repeat,
         display_fps=args.display_fps,
         size=args.size,
+        window_size=args.window_size,
         obs_mode=args.obs_mode,
         action_mode=args.action_mode,
         reward_mode=args.reward_mode,
@@ -284,6 +308,13 @@ def _build_run_config(args, render_mode: str) -> RunConfig:
         scene_library_read_only=args.scene_library_read_only,
         scene_library_require_hit=args.scene_library_require_hit,
     )
+    profile = args.action_profile
+    if profile is None and args.control == "autopilot":
+        profile = (
+            "discrete30_v1" if args.action_mode == "discrete" else "continuous_gsb_v1"
+        )
+    if profile is not None:
+        env_kwargs["action_profile_id"] = profile
     if args.scene_library is not None:
         env_kwargs["scene_library_path"] = args.scene_library
     if args.max_episode_duration_s is not None:
@@ -301,11 +332,26 @@ def _build_run_config(args, render_mode: str) -> RunConfig:
     return RunConfig(**run_kwargs)
 
 
+def _load_policy(spec: str):
+    module_name, sep, attr = spec.partition(":")
+    if not sep or not module_name or not attr:
+        raise SystemExit(f"--policy must be MODULE:FACTORY, got {spec!r}")
+    return getattr(importlib.import_module(module_name), attr)()
+
+
 class _Controller:
     """Produces one action per step for the selected control mode."""
 
-    def __init__(self, mode: str, envs, *, continuous: bool, seed: int):
+    def __init__(
+        self, mode: str, envs, *, continuous: bool, seed: int, policy: str | None = None
+    ):
         self.mode = mode
+        self.envs = envs
+        self.policy = None
+        if mode == "autopilot":
+            self.policy = Autopilot()
+        elif mode == "policy":
+            self.policy = _load_policy(policy)
         self.continuous = continuous
         self.rng = np.random.default_rng(seed)
         self.single_space = envs.single_action_space
@@ -320,13 +366,21 @@ class _Controller:
 
     def poll(self) -> bool:
         """Handle window events; returns False when the user asked to quit."""
+        if self.mode in POLICY_MODES:
+            return not _quit_requested()
         if self.mode != "manual":
             return True
         from CarlaBEV.internal.debug.controls import process_events
 
         return process_events(self.keys_held)
 
+    def reset(self):
+        if self.policy is not None:
+            self.policy.reset(self.envs.envs[0].unwrapped)
+
     def action(self):
+        if self.policy is not None:
+            return self.policy.act(self.envs.envs[0].unwrapped)
         if self.mode == "manual":
             from CarlaBEV.internal.debug.controls import get_action_from_keys
 
@@ -338,6 +392,18 @@ class _Controller:
         if self.mode == "forward":
             return _discrete_to_action(1, continuous=self.continuous)
         return _discrete_to_action(0, continuous=self.continuous)  # idle
+
+
+def _quit_requested() -> bool:
+    import pygame
+
+    if not pygame.display.get_init():
+        return False
+    return any(
+        event.type == pygame.QUIT
+        or (event.type == pygame.KEYDOWN and event.key == pygame.K_q)
+        for event in pygame.event.get((pygame.QUIT, pygame.KEYDOWN))
+    )
 
 
 class _RunStats:
@@ -433,6 +499,14 @@ def main(argv: list[str] | None = None) -> int:
     if args.reset_mode == "scenario-preset" and not args.preset_id:
         raise SystemExit("--preset-id is required with --reset-mode scenario-preset.")
 
+    if (args.control == "policy") != (args.policy is not None):
+        raise SystemExit("--control policy and --policy go together.")
+    if args.action_profile and args.control not in (*POLICY_MODES, "random"):
+        # These modes send discrete9 action ids, which mean something else elsewhere.
+        raise SystemExit(
+            f"--action-profile cannot be used with --control {args.control}."
+        )
+
     run_cfg = _build_run_config(args, render_mode)
     sim_logger = create_loggers(
         _LoggerArgs(args.exp_name, not args.no_log, args.log_dir)
@@ -443,6 +517,7 @@ def main(argv: list[str] | None = None) -> int:
         envs,
         continuous=(run_cfg.env.action_mode == "continuous"),
         seed=args.seed if args.action_seed is None else args.action_seed,
+        policy=args.policy,
     )
     if args.control == "random":
         envs.single_action_space.seed(
@@ -521,6 +596,7 @@ def main(argv: list[str] | None = None) -> int:
             and not spawn_info.get("valid", True)
         ):
             raise RuntimeError(f"Invalid ego spawn at reset: {spawn_info}")
+        controller.reset()
 
     do_reset()
     running = True

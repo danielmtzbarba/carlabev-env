@@ -157,6 +157,7 @@ class CarlaBEV(gym.Env):
             self.cfg.size,
             fps=getattr(self.cfg, "fps", None),
             frame_dt_s=self.time_config.control_dt_s,
+            window_size=getattr(self.cfg, "window_size", None),
         )
         # Optional interpolated real-time viewer (human mode only).
         self.presenter = None
@@ -167,6 +168,7 @@ class CarlaBEV(gym.Env):
             self.presenter = Presenter(
                 display_fps=int(display_fps),
                 control_dt_s=self.time_config.control_dt_s,
+                window_size=getattr(self.cfg, "window_size", None),
             )
         assert self.obs_mode in {
             "bev",

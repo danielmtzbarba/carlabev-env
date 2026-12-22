@@ -20,6 +20,20 @@ The policy keeps its state from what it observes, whatever action was executed.
 carlabev autopilot rollout --preset medium --episodes 100
 ```
 
+## Watching a policy
+
+```
+carlabev run sim --control autopilot --window-size 768 --display-fps 60
+carlabev run sim --control autopilot --reset-mode scenario --scenario-id jaywalk --trigger-mode reactive
+carlabev run sim --control autopilot --render rgb_array --record-video runs/videos --episodes 2
+carlabev run sim --control policy --policy my_pkg.policies:load_model
+```
+
+`--policy MODULE:FACTORY` calls `FACTORY()` and expects `reset(env)` and
+`act(env)`, returning an action of the env's action space. A learned model needs an
+adapter that builds its own observation stack from `env`. `--size` is the
+observation raster; `--window-size` only scales the window. Q closes the window.
+
 ## Rules
 
 | Constraint | Meaning |

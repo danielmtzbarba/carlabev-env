@@ -17,10 +17,17 @@ from CarlaBEV.src.sim_time import DEFAULT_PHYSICS_DT_S
 
 class Renderer:
     def __init__(
-        self, size, fps=None, frame_dt_s=DEFAULT_PHYSICS_DT_S, physics_dt_s=None
+        self,
+        size,
+        fps=None,
+        frame_dt_s=DEFAULT_PHYSICS_DT_S,
+        physics_dt_s=None,
+        window_size=None,
     ):
         self.window, self.clock = None, None
         self.size = size
+        # Display size only; the observation keeps ``size``.
+        self.window_size = window_size
         # ``physics_dt_s`` is the legacy name of ``frame_dt_s``.
         self.frame_dt_s = float(
             physics_dt_s if physics_dt_s is not None else frame_dt_s
@@ -43,13 +50,16 @@ class Renderer:
         pygame.init()
         pygame.display.init()
         pygame.display.set_caption("CarlaBEV — Simulation Viewer")
-        self.window = pygame.display.set_mode((self.size, self.size))
+        side = self.window_size or self.size
+        self.window = pygame.display.set_mode((side, side))
         self.clock = pygame.time.Clock()
 
     def render(self, surface):
         if self.window is None:
             self.setup()
 
+        if surface.get_size() != self.window.get_size():
+            surface = pygame.transform.scale(surface, self.window.get_size())
         self.window.blit(surface, surface.get_rect())
         pygame.event.pump()
         pygame.display.update()

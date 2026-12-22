@@ -137,14 +137,17 @@ class WorldSnapshot:
 class Presenter:
     """Wall-clock paced viewer drawing interpolated frames between snapshots."""
 
-    def __init__(self, *, display_fps: int, control_dt_s: float):
+    def __init__(self, *, display_fps: int, control_dt_s: float, window_size=None):
         self.display_fps = int(display_fps)
         self.control_dt_s = float(control_dt_s)
         self.frames_per_control_step = max(
             1, int(round(self.display_fps * self.control_dt_s))
         )
         self.renderer = Renderer(
-            size=None, fps=self.display_fps, frame_dt_s=1.0 / self.display_fps
+            size=None,
+            fps=self.display_fps,
+            frame_dt_s=1.0 / self.display_fps,
+            window_size=window_size,
         )
         self._fov: FovRenderer | None = None
         self.frames_presented = 0

@@ -2,6 +2,7 @@
 
 from CarlaBEV.contracts.info import (
     METRICS_SCHEMA_VERSION,
+    AutopilotInfo,
     CollisionInfo,
     ComfortExtrema,
     EpisodeMetricsInfo,
@@ -18,6 +19,7 @@ from CarlaBEV.contracts.info import (
 
 __all__ = [
     "METRICS_SCHEMA_VERSION",
+    "AutopilotInfo",
     "CollisionInfo",
     "ComfortExtrema",
     "EpisodeMetricsInfo",

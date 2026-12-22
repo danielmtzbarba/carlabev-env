@@ -26,6 +26,7 @@ from CarlaBEV.src.scenes.scenarios.specs import (
     list_scenario_ids,
     list_scenario_preset_ids,
 )
+from CarlaBEV.config.autopilot import AutopilotConfig
 
 
 ObsMode = Literal["bev_rgb", "bev_semantic", "bev_class", "vector"]
@@ -64,6 +65,8 @@ class EnvConfig(BaseModel):
     display_fps: int | None = None
     """Human viewer only: present interpolated frames at this wall-clock rate in real time (e.g. 30/60) instead of one frame per control step. Mutually exclusive with ``fps``."""
     size: int = 128
+    window_size: int | None = Field(default=None, gt=0)
+    """Human window side in pixels; None = ``size``. Does not affect observations."""
     # --- Unit contract (SI).
     ego_accel_mps2: float = 4.5
     ego_brake_decel_mps2: float = 6.0
@@ -115,6 +118,9 @@ class EnvConfig(BaseModel):
     junction_radius_m: float = 9.0
     """Radius of the circular right-of-way zone around each canonical junction centre."""
     route_direction_metrics_enabled: bool = False
+    autopilot_info: bool = False
+    """Add ``info['autopilot']`` (reference action of the rule-based policy) after reset and every step."""
+    autopilot: AutopilotConfig = Field(default_factory=AutopilotConfig)
     metrics_trace: bool = False
     """Opt-in per-step kinematic trace in ``episode_info['metrics']['trace']``."""
     metrics_ttc_thresholds_s: tuple[float, ...] = (1.0, 2.0)

@@ -9,7 +9,9 @@ from CarlaBEV.src.managers.scene_library import (
 )
 
 ERRORS = [
-    SceneLibraryMissError("key", reason="no entry", seeds={"scene": 1}, options={"a": 2}),
+    SceneLibraryMissError(
+        "key", reason="no entry", seeds={"scene": 1}, options={"a": 2}
+    ),
     SceneLibraryInvalidEntryError("key", "missing NPC"),
 ]
 

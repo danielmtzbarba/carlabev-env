@@ -41,7 +41,9 @@ def _town_asset_dir(town_name: str) -> Path:
 def _resample(points: list, spacing: float) -> list[tuple]:
     """``(x, y, heading, s)`` at equal arc-length steps of at most ``spacing``."""
     xy = np.array([p[:2] for p in points], dtype=float)
-    arc = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(xy, axis=0), axis=1))])
+    arc = np.concatenate(
+        [[0.0], np.cumsum(np.linalg.norm(np.diff(xy, axis=0), axis=1))]
+    )
     heading = np.unwrap([p[2] for p in points])
     s = [p[3] for p in points]
     if s[-1] is None:  # closing point on the next road: extend this road's s
@@ -97,7 +99,9 @@ def build_town01_canonical_vehicle_graph(
             graph.add_node(
                 node_id,
                 node_id=node_id,
-                pos_raw=tuple(map(float, DEFAULT_METRIC_FRAME.meters_to_raw((x_m, y_m)))),
+                pos_raw=tuple(
+                    map(float, DEFAULT_METRIC_FRAME.meters_to_raw((x_m, y_m)))
+                ),
                 pos_surface=tuple(
                     map(float, DEFAULT_METRIC_FRAME.meters_to_surface((x_m, y_m)))
                 ),

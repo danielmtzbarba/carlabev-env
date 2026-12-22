@@ -88,6 +88,7 @@ class GraphPlanner(MapGraph):
         left_length_m = 0.0
         right_length_m = 0.0
         turn_count = 0
+        counted_connectors = set()
 
         for src, dst in zip(path_ids[:-1], path_ids[1:]):
             edge_data = self._G.get_edge_data(src, dst) or {}
@@ -99,15 +100,17 @@ class GraphPlanner(MapGraph):
             edge_kind = edge_data.get("edge_kind")
             turn_class = edge_data.get("turn_class", "unknown")
 
-            if edge_kind == "junction_connector":
+            if edge_kind == "junction_connector" and turn_class in {"left", "right"}:
+                # A movement spans several edges; count it once.
+                connector = edge_data.get("connector_id") or (src, dst)
+                if connector not in counted_connectors:
+                    counted_connectors.add(connector)
+                    turn_count += 1
                 if turn_class == "left":
                     left_length_m += length_m
-                    turn_count += 1
-                    continue
-                if turn_class == "right":
+                else:
                     right_length_m += length_m
-                    turn_count += 1
-                    continue
+                continue
 
             straight_length_m += length_m
 

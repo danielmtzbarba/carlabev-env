@@ -19,16 +19,9 @@ def main() -> int:
         action="store_true",
         help="Serialize the canonical graph to the default Town01 asset path.",
     )
-    parser.add_argument(
-        "--lane-changes",
-        action="store_true",
-        help="Include inferred lane-change candidate edges.",
-    )
     args = parser.parse_args()
 
-    graph = build_town01_canonical_vehicle_graph(
-        add_lane_change_edges=args.lane_changes,
-    )
+    graph = build_town01_canonical_vehicle_graph()
     summary = summarize_canonical_graph(graph)
     problems = validate_town01_canonical_vehicle_graph(graph)
 
@@ -52,9 +45,7 @@ def main() -> int:
     print("validation: PASS")
 
     if args.save:
-        output = save_town01_canonical_vehicle_graph(
-            add_lane_change_edges=args.lane_changes,
-        )
+        output = save_town01_canonical_vehicle_graph()
         print(f"saved: {output}")
     return 0
 

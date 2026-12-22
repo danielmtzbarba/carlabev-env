@@ -16,7 +16,6 @@ USAGE = """Usage:
   carlabev scene analyze-routes [ARGS...]
   carlabev graph build-town01-canonical [ARGS...]
   carlabev graph visualize-town01-canonical [ARGS...]
-  carlabev graph validate-town01-joins [ARGS...]
   carlabev validate simulator-semantics [ARGS...]
   carlabev validate replay [ARGS...]       # N isolated runs, same seed + actions, identical state at every step
   carlabev benchmark run|compare|baseline [ARGS...]
@@ -103,13 +102,6 @@ def main(argv: Sequence[str] | None = None) -> int:
             return int(
                 _invoke_module_main(
                     "CarlaBEV.tools.visualize_town01_canonical_graph", tokens
-                )
-                or 0
-            )
-        if command == "validate-town01-joins":
-            return int(
-                _invoke_module_main(
-                    "CarlaBEV.tools.validate_town01_graph_joins", tokens
                 )
                 or 0
             )

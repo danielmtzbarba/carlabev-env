@@ -136,6 +136,7 @@ def test_episode_summary_reports_lifecycle_stats():
             "recycled",
             "despawn_deferred",
             "respawn_failures",
+            "despawned",
         }
     finally:
         env.close()

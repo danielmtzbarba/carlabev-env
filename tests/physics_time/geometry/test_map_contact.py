@@ -10,7 +10,7 @@ from CarlaBEV.src.geometry.body import Body
 from physics_time_helpers import make_env
 
 
-def _wall_run(mode: str, seed: int = 100):
+def _wall_run(mode: str, seed: int = 102):
     """Drive with constant gas + steer into the first wall; report contact and termination steps."""
     env = make_env(map_collision_mode=mode, traffic_enabled=False)
     try:

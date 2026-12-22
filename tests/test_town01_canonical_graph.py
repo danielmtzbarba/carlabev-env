@@ -101,3 +101,14 @@ def test_turns_are_counted_once_per_movement(graph):
     metrics = planner.compute_path_route_metrics(path)
     assert metrics["turn_count"] == 1
     assert metrics["has_left_turn"] and not metrics["has_right_turn"]
+
+
+def test_destinations_respect_the_driving_distance(graph):
+    planner = GraphPlanner(graph)
+    start = next(n for n, d in graph.nodes(data=True) if d["node_kind"] == "lane")
+    lengths = nx.single_source_dijkstra_path_length(graph, start, weight="length_m")
+    ends = planner.destinations(start, planner.nodes["vehicle"], 30.0, 300.0)
+    assert ends and all(30.0 <= lengths[n] <= 300.0 for n in ends)
+    assert set(ends) == {
+        n for n in planner.nodes["vehicle"] if 30.0 <= lengths[n] <= 300.0
+    }

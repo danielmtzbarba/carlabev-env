@@ -281,7 +281,7 @@ class Scene:
                 continue
             for actor in actor_list:
                 if id_type in ["vehicle", "pedestrian"]:
-                    if not hasattr(actor, "body"):
+                    if not hasattr(actor, "body") or getattr(actor, "despawned", False):
                         continue
                     contact = collision_system.contact(
                         ego_body, actor.body(), id_type, owner=actor

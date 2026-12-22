@@ -7,6 +7,10 @@ route sampled from the planning graph, **outside the ego's field of view**, with
 the usual low-speed startup ramp, keeping the requested traffic density roughly
 constant for the whole episode.
 
+With ``route_end="despawn"`` a finished vehicle is re-dispatched at once, even if
+the ego can see it; if no spawn point is free it is taken off the road and
+retried. With ``route_end="stop"`` it waits in its lane until out of view.
+
 Only *recyclable* actors are touched: procedurally generated traffic without a
 scripted behaviour. Scenario actors (lead/rear/adversary with behaviours) and
 authored scenes are never recycled.
@@ -34,6 +38,7 @@ class LifecycleStats:
     recycled: int = 0
     despawn_deferred: int = 0  # finished but still in view: waited
     respawn_failures: int = 0
+    despawned: int = 0  # removed from the road while waiting for a spawn point
     events: list[dict] = field(default_factory=list)
 
     def to_dict(self) -> dict:
@@ -41,6 +46,7 @@ class LifecycleStats:
             "recycled": self.recycled,
             "despawn_deferred": self.despawn_deferred,
             "respawn_failures": self.respawn_failures,
+            "despawned": self.despawned,
         }
 
 
@@ -61,7 +67,13 @@ class TrafficLifecycle:
         enabled: bool = True,
         min_spawn_gap_m: float = 0.0,
         reject_uturn_routes: bool = False,
+        route_end: str = "despawn",
     ):
+        if route_end not in ("despawn", "stop"):
+            raise ValueError(
+                f"route_end must be 'despawn' or 'stop', got {route_end!r}"
+            )
+        self.route_end = route_end
         self.planners = planners
         self.units = units
         self.metric = units.metric
@@ -99,7 +111,7 @@ class TrafficLifecycle:
 
     # --- policy ----------------------------------------------------------------
     def step(self, finished_actors, hero, sim_time_s: float, others=None) -> int:
-        """Recycle finished, recyclable, out-of-view vehicles. Returns the number recycled.
+        """Recycle finished, recyclable vehicles. Returns the number recycled.
 
         ``others`` (all traffic actors) enables the spawn-occupancy check.
         """
@@ -109,11 +121,14 @@ class TrafficLifecycle:
         for actor in finished_actors:
             if not getattr(actor, "recyclable", False):
                 continue
-            if not self.is_out_of_view(actor, hero):
+            if self.route_end == "stop" and not self.is_out_of_view(actor, hero):
                 self.stats.despawn_deferred += 1
                 continue
             if self.respawn(actor, hero, sim_time_s, others=others):
                 recycled += 1
+            elif self.route_end == "despawn" and not actor.despawned:
+                actor.despawned = True
+                self.stats.despawned += 1
         return recycled
 
     def _spawn_is_clear(self, actor, rx, ry, hero, others) -> bool:

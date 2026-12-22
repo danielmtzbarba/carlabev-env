@@ -167,6 +167,7 @@ class Actor:
         # Lifecycle: procedurally generated, behaviour-free traffic may be recycled
         # onto a new route once it finishes (see managers/traffic_lifecycle.py).
         self.recyclable = False
+        self.despawned = False  # off the road, waiting to be re-dispatched
         self.recycle_count = 0
         self.lane = getattr(start_node, "lane", None)
         self.drivable_mask = None
@@ -222,6 +223,7 @@ class Actor:
         self.target_speed_mps = self.cruise_speed_mps
         self._startup_elapsed_s = 0.0
         self.behavior_state = "idle"
+        self.despawned = False
         self._prev_nominal_target_speed_mps = None
         self._yield_wait_s = 0.0
         self._prev_curve_cap_mps = None

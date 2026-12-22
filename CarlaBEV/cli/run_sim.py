@@ -195,6 +195,12 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Do not recycle finished background vehicles",
     )
     group.add_argument(
+        "--traffic-route-end",
+        choices=("despawn", "stop"),
+        default="despawn",
+        help="What background vehicles do at the end of their route",
+    )
+    group.add_argument(
         "--car-following",
         choices=("idm", "legacy"),
         default="idm",
@@ -301,6 +307,7 @@ def _build_run_config(args, render_mode: str) -> RunConfig:
         geometry_profile=args.geometry_profile,
         traffic_enabled=not args.no_traffic,
         traffic_lifecycle_enabled=not args.no_traffic_lifecycle,
+        traffic_route_end=args.traffic_route_end,
         car_following=args.car_following,
         traffic_signals_enabled=not args.no_signals,
         junction_right_of_way_enabled=not args.no_right_of_way,

@@ -673,6 +673,7 @@ class CarlaBEV(gym.Env):
             startup_sampler=self.scene_generator._sample_vehicle_startup,
             min_spawn_gap_m=float(self.scene_generator.policy.min_spawn_gap_m),
             reject_uturn_routes=bool(self.scene_generator.policy.reject_uturn_routes),
+            route_end=getattr(self.cfg, "traffic_route_end", "despawn"),
         )
 
     def _reset_map_and_validate(self, actors, rng_bundle):

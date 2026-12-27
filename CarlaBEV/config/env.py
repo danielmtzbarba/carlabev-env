@@ -105,6 +105,8 @@ class EnvConfig(BaseModel):
     reward_profile_id: str | None = None
 
     traffic_enabled: bool = True
+    signals_enabled: bool = False
+    """Spawn town traffic lights in procedural navigation scenes (off by default)."""
     traffic_lifecycle_enabled: bool = True
     """Recycle finished background vehicles onto new out-of-view routes to keep traffic density."""
     traffic_respawn_margin_m: float = 10.0
@@ -417,6 +419,7 @@ def _to_env_mapping(value: Any):
             "max_actions",
             "scenes_path",
             "traffic_enabled",
+            "signals_enabled",
             "traffic_lifecycle_enabled",
             "traffic_route_end",
             "traffic_respawn_margin_m",

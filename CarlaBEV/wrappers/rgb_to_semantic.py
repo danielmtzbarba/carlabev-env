@@ -75,15 +75,19 @@ def ids_to_semantic_mask(ids, mode="6-class"):
 
     is_white = arr == int(SemanticClass.DRIVABLE)
     is_green = arr == int(SemanticClass.ROUTE)
+    is_red_light = arr == int(SemanticClass.TRAFFIC_LIGHT_RED)
+    is_yellow_light = arr == int(SemanticClass.TRAFFIC_LIGHT_YELLOW)
+    is_green_light = arr == int(SemanticClass.TRAFFIC_LIGHT_GREEN)
+    is_drivable = is_white | is_green | is_red_light | is_yellow_light | is_green_light
 
     if mode == "binary":
         mask = np.zeros((1, h, w), dtype=np.float32)
-        mask[0, np.logical_or(is_white, is_green)] = 1.0
+        mask[0, is_drivable] = 1.0
         return mask
 
     if mode == "2-class":
         mask = np.zeros((2, h, w), dtype=np.float32)
-        mask[0, np.logical_or(is_white, is_green)] = 1.0
+        mask[0, is_drivable] = 1.0
         mask[1, is_green] = 1.0
         return mask
 
@@ -92,7 +96,7 @@ def ids_to_semantic_mask(ids, mode="6-class"):
 
     if mode == "4-class":
         mask = np.zeros((4, h, w), dtype=np.float32)
-        mask[0, np.logical_or(is_white, is_green)] = 1.0
+        mask[0, is_drivable] = 1.0
         mask[1, is_blue] = 1.0
         mask[2, is_red] = 1.0
         mask[3, is_green] = 1.0
@@ -102,7 +106,7 @@ def ids_to_semantic_mask(ids, mode="6-class"):
 
     if mode == "5-class":
         mask = np.zeros((5, h, w), dtype=np.float32)
-        mask[0, np.logical_or(is_white, is_green)] = 1.0
+        mask[0, is_drivable] = 1.0
         mask[1, is_grays] = 1.0
         mask[2, is_blue] = 1.0
         mask[3, is_red] = 1.0
@@ -111,20 +115,19 @@ def ids_to_semantic_mask(ids, mode="6-class"):
 
     is_gray = arr == int(SemanticClass.NON_DRIVABLE)
     if mode == "7-class":
-        is_red_light = arr == int(SemanticClass.TRAFFIC_LIGHT_RED)
         mask = np.zeros((7, h, w), dtype=np.float32)
         mask[0, is_gray] = 1.0
-        mask[1, np.logical_or(is_white, is_green)] = 1.0
+        mask[1, is_drivable] = 1.0
         mask[2, is_grays] = 1.0
         mask[3, is_blue] = 1.0
         mask[4, is_red] = 1.0
         mask[5, is_green] = 1.0
-        mask[6, is_red_light] = 1.0
+        mask[6, np.logical_or(is_red_light, is_yellow_light)] = 1.0
         return mask
 
     mask = np.zeros((6, h, w), dtype=np.float32)
     mask[0, is_gray] = 1.0
-    mask[1, np.logical_or(is_white, is_green)] = 1.0
+    mask[1, is_drivable] = 1.0
     mask[2, is_grays] = 1.0
     mask[3, is_blue] = 1.0
     mask[4, is_red] = 1.0
@@ -236,6 +239,8 @@ def rgb_to_semantic_mask(rgb_image, mode="6-class"):
     white = semantic_color_array(SemanticClass.DRIVABLE)
     red = semantic_color_array(SemanticClass.PEDESTRIAN)
     red_light = semantic_color_array(SemanticClass.TRAFFIC_LIGHT_RED)
+    yellow_light = semantic_color_array(SemanticClass.TRAFFIC_LIGHT_YELLOW)
+    green_light = semantic_color_array(SemanticClass.TRAFFIC_LIGHT_GREEN)
     blue = semantic_color_array(SemanticClass.VEHICLE)
     green = semantic_color_array(SemanticClass.ROUTE)
     gray = semantic_color_array(SemanticClass.NON_DRIVABLE)
@@ -244,25 +249,28 @@ def rgb_to_semantic_mask(rgb_image, mode="6-class"):
     is_white = np.all(rgb == white, axis=-1)
     is_red = np.all(rgb == red, axis=-1)
     is_red_light = np.all(rgb == red_light, axis=-1)
+    is_yellow_light = np.all(rgb == yellow_light, axis=-1)
+    is_green_light = np.all(rgb == green_light, axis=-1)
     is_blue = np.all(rgb == blue, axis=-1)
     is_green = np.all(rgb == green, axis=-1)
     is_gray = np.all(rgb == gray, axis=-1)
     is_grays = np.all(rgb == grays, axis=-1)
+    is_drivable = is_white | is_green | is_red_light | is_yellow_light | is_green_light
 
     if mode == "binary":
         mask = np.zeros((1, h, w), dtype=np.float32)
-        mask[0, np.logical_or(is_white, is_green)] = 1.0
+        mask[0, is_drivable] = 1.0
         return mask
 
     if mode == "2-class":
         mask = np.zeros((2, h, w), dtype=np.float32)
-        mask[0, np.logical_or(is_white, is_green)] = 1.0
+        mask[0, is_drivable] = 1.0
         mask[1, is_green] = 1.0
         return mask
 
     if mode == "4-class":
         mask = np.zeros((4, h, w), dtype=np.float32)
-        mask[0, np.logical_or(is_white, is_green)] = 1.0
+        mask[0, is_drivable] = 1.0
         mask[1, is_blue] = 1.0
         mask[2, is_red] = 1.0
         mask[3, is_green] = 1.0
@@ -270,7 +278,7 @@ def rgb_to_semantic_mask(rgb_image, mode="6-class"):
 
     if mode == "5-class":
         mask = np.zeros((5, h, w), dtype=np.float32)
-        mask[0, np.logical_or(is_white, is_green)] = 1.0
+        mask[0, is_drivable] = 1.0
         mask[1, is_grays] = 1.0
         mask[2, is_blue] = 1.0
         mask[3, is_red] = 1.0
@@ -279,7 +287,7 @@ def rgb_to_semantic_mask(rgb_image, mode="6-class"):
 
     mask = np.zeros((6, h, w), dtype=np.float32)
     mask[0, is_gray] = 1.0
-    mask[1, np.logical_or(is_white, is_green)] = 1.0
+    mask[1, is_drivable] = 1.0
     mask[2, is_grays] = 1.0
     mask[3, is_blue] = 1.0
     mask[4, is_red] = 1.0
@@ -287,12 +295,12 @@ def rgb_to_semantic_mask(rgb_image, mode="6-class"):
     if mode == "7-class":
         mask = np.zeros((7, h, w), dtype=np.float32)
         mask[0, is_gray] = 1.0
-        mask[1, np.logical_or(is_white, is_green)] = 1.0
+        mask[1, is_drivable] = 1.0
         mask[2, is_grays] = 1.0
         mask[3, is_blue] = 1.0
         mask[4, is_red] = 1.0
         mask[5, is_green] = 1.0
-        mask[6, is_red_light] = 1.0
+        mask[6, np.logical_or(is_red_light, is_yellow_light)] = 1.0
         return mask
     return mask
 

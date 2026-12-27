@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import json
 import math
-import pickle
 import re
 from pathlib import Path
 
@@ -62,9 +61,11 @@ def test_town01_lane_width_and_road_grid_match_carla_within_two_percent():
     assert widths_m and all(abs(w - 8.0) / 8.0 <= 0.02 for w in widths_m), widths_m
 
     # Canonical vehicle road graph matches CARLA Town01 (~398 x 332 m) within 2%.
-    with open(Path(asset_path) / "Town01" / "town01-canonical-vehicle.pkl", "rb") as f:
-        obj = pickle.load(f)
-    graph = obj["graph"] if isinstance(obj, dict) and "graph" in obj else obj
+    from CarlaBEV.src.planning.town01_canonical_graph import (
+        load_canonical_vehicle_graph,
+    )
+
+    graph = load_canonical_vehicle_graph("Town01")
     pts_m = np.array(
         [frame.raw_to_meters(d["pos_raw"]) for _, d in graph.nodes(data=True)],
         dtype=float,

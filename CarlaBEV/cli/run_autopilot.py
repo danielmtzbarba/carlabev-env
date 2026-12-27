@@ -54,6 +54,11 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("--max-duration-s", type=float, default=180.0)
     parser.add_argument("--perception-range-m", type=float)
+    parser.add_argument(
+        "--signals",
+        action="store_true",
+        help="Spawn town traffic lights in random-navigation scenes",
+    )
     parser.add_argument("--no-signals", action="store_true")
     parser.add_argument("--verbose", action="store_true")
     args = parser.parse_args(argv)
@@ -69,11 +74,15 @@ def main(argv: list[str] | None = None) -> int:
             else "discrete",
             action_profile_id=args.action_profile,
             max_episode_duration_s=args.max_duration_s,
+            signals_enabled=bool(args.signals),
             scene_library_enabled=False,
         )
     )
     options = build_random_navigation_options(
-        RandomNavigationReset(difficulty_preset_id=args.preset)
+        RandomNavigationReset(
+            difficulty_preset_id=args.preset,
+            signals_enabled=bool(args.signals),
+        )
     )
     records = rollout(
         env,

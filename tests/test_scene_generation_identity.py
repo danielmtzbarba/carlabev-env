@@ -201,7 +201,7 @@ def test_map_asset_contents_participate_in_identity(tmp_path):
             env.cfg, env.units, env.scene_generator, assets_root=tmp_path
         )
         assert same == config  # absolute checkout location is not identity
-        name = "Town01/town01-canonical-vehicle.pkl"
+        name = "Town01/town01-lanes.json"
         with (tmp_path / name).open("ab") as output:
             output.write(b"changed asset")
         changed = SceneGenerationConfig.from_environment(

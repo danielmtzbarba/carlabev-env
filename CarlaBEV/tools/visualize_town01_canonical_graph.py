@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import argparse
 from pathlib import Path
-import pickle
 
 import plotly.graph_objects as go
 from PIL import Image
@@ -11,9 +10,9 @@ import numpy as np
 from CarlaBEV.envs.utils import asset_path
 from CarlaBEV.src.actors.junctions import junction_geometry
 from CarlaBEV.src.planning.town01_canonical_graph import (
-    DEFAULT_GRAPH_NAME,
     DEFAULT_TOWN_NAME,
     build_town01_canonical_vehicle_graph,
+    load_canonical_vehicle_graph,
     summarize_canonical_graph,
 )
 
@@ -47,16 +46,10 @@ FLOW_ARROW_STYLES = {
 }
 
 
-def _canonical_graph_path(town_name: str = DEFAULT_TOWN_NAME) -> Path:
-    return Path(asset_path) / town_name / DEFAULT_GRAPH_NAME
-
-
 def _load_or_build_graph(*, rebuild: bool = False):
-    path = _canonical_graph_path()
-    if path.exists() and not rebuild:
-        with path.open("rb") as handle:
-            return pickle.load(handle)
-    return build_town01_canonical_vehicle_graph()
+    if rebuild:
+        return build_town01_canonical_vehicle_graph()
+    return load_canonical_vehicle_graph()
 
 
 def _background_image_array(

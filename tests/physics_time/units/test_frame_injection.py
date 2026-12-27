@@ -22,7 +22,6 @@ from CarlaBEV.src.deeprl.carl_reward_fn import CaRLRewardFn
 from CarlaBEV.src.deeprl.reward import RewardFn
 from CarlaBEV.src.planning.graph_planner import GraphPlanner
 from CarlaBEV.src.units import UnitContract
-from CarlaBEV.envs.utils import asset_path
 
 from physics_time_helpers import make_ego
 
@@ -104,8 +103,12 @@ def test_ego_converts_through_injected_frame():
 
 
 def test_planner_and_rewards_carry_their_frame():
+    from CarlaBEV.src.planning.town01_canonical_graph import (
+        load_canonical_vehicle_graph,
+    )
+
     frame = MetricFrame.for_size(256)
-    planner = GraphPlanner(f"{asset_path}/Town01/town01.pkl", metric=frame)
+    planner = GraphPlanner(load_canonical_vehicle_graph("Town01"), metric=frame)
     node = next(iter(planner.G.nodes))
     assert np.allclose(
         planner.get_node_pos_surface(node), planner.get_node_pos(node) / 4.0

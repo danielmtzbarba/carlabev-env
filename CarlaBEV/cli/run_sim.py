@@ -207,6 +207,11 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Background car-following model (legacy = pre-Phase-4 TTC table, for attribution)",
     )
     group.add_argument(
+        "--signals",
+        action="store_true",
+        help="Spawn town traffic lights in random-navigation scenes",
+    )
+    group.add_argument(
         "--no-signals",
         action="store_true",
         help="Background vehicles ignore traffic lights",
@@ -306,6 +311,7 @@ def _build_run_config(args, render_mode: str) -> RunConfig:
         render_mode=render_mode,
         geometry_profile=args.geometry_profile,
         traffic_enabled=not args.no_traffic,
+        signals_enabled=bool(args.signals),
         traffic_lifecycle_enabled=not args.no_traffic_lifecycle,
         traffic_route_end=args.traffic_route_end,
         car_following=args.car_following,

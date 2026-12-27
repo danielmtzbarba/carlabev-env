@@ -10,6 +10,7 @@ import json
 import math
 import pickle
 from dataclasses import dataclass
+from functools import lru_cache
 from pathlib import Path
 
 import networkx as nx
@@ -200,6 +201,14 @@ def validate_town01_canonical_vehicle_graph(graph: nx.DiGraph) -> list[str]:
     if not nx.is_strongly_connected(graph):
         problems.append("Canonical graph is not strongly connected.")
     return problems
+
+
+@lru_cache(maxsize=8)
+def load_canonical_vehicle_graph(
+    town_name: str = DEFAULT_TOWN_NAME,
+) -> nx.DiGraph:
+    """Build and cache the directed vehicle graph in memory from ``<town>-lanes.json``."""
+    return build_town01_canonical_vehicle_graph(town_name)
 
 
 def save_town01_canonical_vehicle_graph(

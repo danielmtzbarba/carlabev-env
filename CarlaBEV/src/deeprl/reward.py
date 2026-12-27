@@ -56,6 +56,8 @@ class RewardFn(object):
         k_steer_jerk: float = 0.01,  # was 0.015 (less harsh oscillation penalty)
         # ---- route deviation shaping ----
         k_route_dev: float = 0.006,  # new: penalty based on dist2wp when far
+        # ---- traffic signal violation penalty (discrete, non-terminal) ----
+        red_light_penalty: float = -1.0,
         # ---- limits (SI) ----
         max_speed_for_flow: float = 6.0,  # m/s
         yaw_small: float = 0.12,  # rad
@@ -101,6 +103,7 @@ class RewardFn(object):
         self.k_steer_jerk = k_steer_jerk
         self.k_steer_smooth = k_steer_smooth
         self.k_route_dev = k_route_dev
+        self.red_light_penalty = float(red_light_penalty)
 
         self.max_speed_for_flow = max_speed_for_flow
         self.yaw_small = yaw_small
@@ -113,19 +116,27 @@ class RewardFn(object):
         self._k = 0
         self._consecutive_offroad = 0
         self._last_delta_yaw = 0.0
+        self._prev_red_light_violations = 0
 
     def reset(self):
         self._k = 0
         self._consecutive_offroad = 0
         self._last_delta_yaw = 0.0
+        self._prev_red_light_violations = 0
 
     def step(self, info):
         self._k += 1
         reward, terminated, cause = -0.002, False, None  # base step cost softened
         tile_class = self._tile_class(info["collision"])
 
+        rl_count = int((info.get("signals") or {}).get("red_light_violations", 0) or 0)
+        new_rl = max(0, rl_count - self._prev_red_light_violations)
+        self._prev_red_light_violations = rl_count
+        rl_penalty = self.red_light_penalty * new_rl if new_rl > 0 else 0.0
+
         reward_details = {
             "base_reward": reward,
+            "red_light_penalty": float(rl_penalty),
         }
 
         at_limit = self._k >= self.max_actions
@@ -184,6 +195,8 @@ class RewardFn(object):
                 reward_details.update(shaping_details)
                 # final clip, then scale the per-step reward to the physics step
                 reward = float(np.clip(reward, -1.0, 1.0)) * self.step_scale
+                if rl_penalty != 0.0:
+                    reward += rl_penalty
 
         # Physical outcomes on the last step terminate instead of truncating.
         if at_limit and not terminated:

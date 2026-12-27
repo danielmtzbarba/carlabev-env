@@ -69,6 +69,7 @@ class Scene:
         self.hero = None
         self._last_contacts = []
         # Ego signal compliance (observational: the agent is never constrained).
+        self._signal_prev_light_key = None
         self._signal_prev_gap_m = None
         self._red_light_violations = 0
         self.render_frame = (
@@ -130,6 +131,7 @@ class Scene:
         """Reset the scene with optional actor data."""
         self._idx = 0
         self.clock.reset()
+        self._signal_prev_light_key = None
         self._signal_prev_gap_m = None
         self._signal_state = None
         self._signal_gap_m = None
@@ -220,22 +222,31 @@ class Scene:
 
         lights = self.actor_manager.actors.get("traffic_light", [])
         if self.hero is None or not lights:
+            self._signal_prev_light_key = None
+            self._signal_prev_gap_m = None
             self._signal_state = None
             self._signal_gap_m = None
             return
         light, gap_m = stop_line_ahead(
             self.hero, lights, self.units.rules.signal_lookahead_m
         )
+        light_key = (
+            None
+            if light is None
+            else (light.light_id if getattr(light, "light_id", None) else id(light))
+        )
         self._signal_state = None if light is None else light.state_name
         self._signal_gap_m = None if gap_m is None else float(gap_m)
         crossed = (
             light is not None
+            and self._signal_prev_light_key == light_key
             and self._signal_prev_gap_m is not None
             and self._signal_prev_gap_m >= 0.0 > gap_m
             and light.state_name == "red"
         )
         if crossed:
             self._red_light_violations += 1
+        self._signal_prev_light_key = light_key
         self._signal_prev_gap_m = None if gap_m is None else float(gap_m)
 
     def hero_step(self, action):

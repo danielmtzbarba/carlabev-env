@@ -49,6 +49,7 @@ class CaRLRewardFn:
         reward_scale=1.0,
         comfort_penalty_floor=0.2,
         out_of_bounds_m=15.0,
+        red_light_penalty: float = -5.0,
         metric: MetricFrame | None = None,
     ):
         self.metric = metric if metric is not None else DEFAULT_METRIC_FRAME
@@ -81,6 +82,8 @@ class CaRLRewardFn:
         # Hard penalties
         self.terminal_penalty = -1.0
         self.out_of_bounds_threshold_m = float(out_of_bounds_m)
+        self.red_light_penalty = float(red_light_penalty)
+        self._prev_red_light_violations = 0
 
         # Comfort thresholds from CaRL (CARLA table)
         self.comfort_bounds = dict(DEFAULT_COMFORT_BOUNDS)
@@ -103,6 +106,7 @@ class CaRLRewardFn:
         self.prev_dist2goal = None
         self._step_count = 0
         self._s_prev = None
+        self._prev_red_light_violations = 0
 
     @staticmethod
     def _scene_speed_limit_mps(scene_info):
@@ -125,6 +129,11 @@ class CaRLRewardFn:
         self._step_count += 1
         self._last_route_progress_m = None
 
+        rl_count = int((info.get("signals") or {}).get("red_light_violations", 0) or 0)
+        new_rl = max(0, rl_count - self._prev_red_light_violations)
+        self._prev_red_light_violations = rl_count
+        rl_penalty = self.red_light_penalty * new_rl if new_rl > 0 else 0.0
+
         # placeholder structure; will overwrite below
         info["reward"] = {
             "RC_t": 0.0,
@@ -135,6 +144,7 @@ class CaRLRewardFn:
                 "ttc": 1.0,
                 "comfort": 1.0,
             },
+            "red_light_penalty": float(rl_penalty),
             "reward": 0.0,
             "cause": None,
             "debug": {},
@@ -284,6 +294,8 @@ class CaRLRewardFn:
         # -------------------------
         reward = RC_t * P_t
         reward = float(np.clip(reward, 0.0, 1.0)) * self.step_scale
+        if rl_penalty != 0.0:
+            reward += rl_penalty
 
         # For CaRL: normal transitions have no explicit "cause"
         terminated = False

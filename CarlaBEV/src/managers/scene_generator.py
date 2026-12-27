@@ -18,7 +18,6 @@ from CarlaBEV.src.control.stanley_controller import Controller
 from CarlaBEV.src.managers.actor_manager import npc_id_for
 from CarlaBEV.src.planning.graph_planner import GraphPlanner
 from CarlaBEV.src.randomness import derive_seed
-from CarlaBEV.envs.utils import asset_path
 from CarlaBEV.src.scenes.scenarios.lead_brake import LeadBrakeScenario
 from CarlaBEV.src.scenes.scenarios.jaywalk import JaywalkScenario
 from CarlaBEV.src.scenes.scenarios.red_light_running import RedLightRunningScenario
@@ -108,24 +107,20 @@ class PlannerManager:
     """Centralized manager for map-specific route planners."""
 
     def __init__(self, town_name: str = "Town01", metric=None):
+        from CarlaBEV.src.planning.town01_canonical_graph import (
+            load_canonical_vehicle_graph,
+        )
+
         self.town_name = town_name
         # Graph assets are stored in the raw frame; ``metric`` maps them to the
         # active surface scale.
         self.metric = metric if metric is not None else DEFAULT_UNIT_CONTRACT.metric
-        base_path = os.path.join(asset_path, town_name)
-        planner_prefix = town_name.lower()
-        canonical_vehicle_path = os.path.join(
-            base_path, f"{planner_prefix}-canonical-vehicle.pkl"
-        )
         canonical_vehicle_planner = GraphPlanner(
-            canonical_vehicle_path, metric=self.metric
+            load_canonical_vehicle_graph(town_name), metric=self.metric
         )
 
         # --- Load all graph planners ---
         self.graphs = {
-            "pedestrian": GraphPlanner(
-                os.path.join(base_path, f"{planner_prefix}.pkl"), metric=self.metric
-            ),
             "vehicle-full": canonical_vehicle_planner,
             "vehicle": canonical_vehicle_planner,
             "vehicle-R": canonical_vehicle_planner,
@@ -174,6 +169,7 @@ class SceneGenerator:
         self.size = self.metric.surface_size
         self.map_name = self.cfg.get("map_name", "Town01")
         self.traffic_enabled = self.cfg.get("traffic_enabled", True)
+        self.signals_enabled = bool(self.cfg.get("signals_enabled", False))
         self.planners = PlannerManager(self.map_name, metric=self.metric)
 
         self.scenarios = {
@@ -928,6 +924,7 @@ class SceneGenerator:
         scene = options.get("scene", "rdm")
         config_file = options.get("config_file")
         traffic_enabled = options.get("traffic_enabled", self.traffic_enabled)
+        signals_enabled = options.get("signals_enabled", self.signals_enabled)
         num_vehicles = options.get("num_vehicles", self.DEFAULT_RANDOM_NUM_VEHICLES)
         dist_range = options.get(
             "route_dist_range", self.cfg.get("route_dist_range", [30, 100])
@@ -1008,6 +1005,7 @@ class SceneGenerator:
                     "traffic_density": options.get("traffic_density"),
                     "speed_profile": options.get("speed_profile"),
                     "scenario_param_traffic_enabled": bool(traffic_enabled),
+                    "scenario_param_signals_enabled": bool(signals_enabled),
                     "scene_seed": options.get("scene_seed"),
                     "route_seed": options.get("route_seed"),
                     "traffic_seed": options.get("traffic_seed"),
@@ -1020,6 +1018,7 @@ class SceneGenerator:
                 num_vehicles,
                 dist_range,
                 traffic_enabled=traffic_enabled,
+                signals_enabled=signals_enabled,
                 ego_target_speed=ego_target_speed,
                 vehicle_target_speed=vehicle_target_speed,
                 route_profile=route_profile,
@@ -1040,6 +1039,9 @@ class SceneGenerator:
                 if rng_bundle is None
                 else rng_bundle.traffic_np_rng,
                 route_np_rng=None if rng_bundle is None else rng_bundle.route_np_rng,
+                signals_np_rng=None
+                if rng_bundle is None
+                else rng_bundle.signals_np_rng,
                 traffic_seed=None if rng_bundle is None else rng_bundle.traffic_seed,
             )
 
@@ -1114,6 +1116,7 @@ class SceneGenerator:
         dist_range,
         max_retries=20,
         traffic_enabled=None,
+        signals_enabled=None,
         ego_target_speed=None,
         vehicle_target_speed=None,
         route_profile=None,
@@ -1129,6 +1132,7 @@ class SceneGenerator:
         traffic_np_rng=None,
         ego_route_graph="full_vehicle",
         route_np_rng=None,
+        signals_np_rng=None,
         traffic_seed=None,
     ):
         """
@@ -1142,6 +1146,9 @@ class SceneGenerator:
         """
         if traffic_enabled is None:
             traffic_enabled = self.traffic_enabled
+        signals_enabled = (
+            self.signals_enabled if signals_enabled is None else bool(signals_enabled)
+        )
         num_cars = num_cars if traffic_enabled else 0
         if ego_target_speed is None:
             ego_target_speed = self.cfg.get("ego_target_speed", 12.0)
@@ -1155,6 +1162,7 @@ class SceneGenerator:
             traffic_role_profile = self.DEFAULT_TRAFFIC_ROLE_PROFILE
         self.last_scene_context = {
             "scene": "rdm",
+            "scenario_param_signals_enabled": bool(signals_enabled),
             "scenario_param_num_vehicles": int(num_cars),
             "scenario_param_num_vehicles_near_ego": int(num_vehicles_near_ego),
             "scenario_param_route_dist_range": list(dist_range),
@@ -1215,11 +1223,12 @@ class SceneGenerator:
         # 1️⃣ Agent route
         self._scene_projection_cache = {}
         selected_route_metrics = None
+        selected_ego_actor = None
         ego_planner_key, ego_node_cls, ego_lane = self._resolve_ego_route_graph(
             ego_route_graph
         )
         for attempt in range(max_retries):
-            _, path, len_route, route_metrics = find_route_in_range(
+            ego_actor, path, len_route, route_metrics = find_route_in_range(
                 self.planners.all,
                 "agent",
                 ego_lane,
@@ -1237,6 +1246,7 @@ class SceneGenerator:
             if path is not None and len(path[0]) > 1:
                 actors["agent"] = (path[0], path[1], 0.0, ego_target_speed)
                 selected_route_metrics = route_metrics
+                selected_ego_actor = ego_actor
                 break
         if actors["agent"] is None:
             raise RuntimeError(
@@ -1414,7 +1424,44 @@ class SceneGenerator:
                 sum(sampled_vehicle_speeds) / len(sampled_vehicle_speeds)
             )
 
-        # (Optional future) pedestrians, traffic lights, etc.
+        # 3️⃣ Traffic lights (deterministic group phasing on dedicated RNG stream)
+        if signals_enabled:
+            from CarlaBEV.src.scenes.signals import (
+                build_map_traffic_lights,
+                route_signal_junctions,
+            )
+
+            actors["traffic_light"] = build_map_traffic_lights(
+                self.map_name,
+                units=self.units,
+                map_size=self.size,
+                np_rng=signals_np_rng,
+            )
+            planner = self.planners.get(ego_planner_key)
+            path_nodes = (
+                planner.shortest_path_nodes(
+                    selected_ego_actor.start_node.id,
+                    selected_ego_actor.end_node.id,
+                )
+                if planner is not None
+                and selected_ego_actor is not None
+                and getattr(selected_ego_actor, "start_node", None) is not None
+                and getattr(selected_ego_actor, "end_node", None) is not None
+                else ()
+            )
+            crossed_juncs = (
+                route_signal_junctions(planner.G, path_nodes, self.map_name)
+                if planner is not None and path_nodes
+                else ()
+            )
+            self.last_scene_context["spawned_num_signals"] = len(
+                actors["traffic_light"]
+            )
+            self.last_scene_context["route_signal_junctions"] = list(crossed_juncs)
+            self.last_scene_context["route_signal_junction_count"] = len(crossed_juncs)
+        else:
+            self.last_scene_context["spawned_num_signals"] = 0
+
         self.resolve_scene_identity(
             actors,
             spawn_np_rng=traffic_np_rng,

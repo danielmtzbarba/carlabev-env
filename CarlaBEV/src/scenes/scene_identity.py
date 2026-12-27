@@ -44,6 +44,7 @@ class GenerationSettings(BaseModel):
     size: int = Field(gt=0)
     geometry_profile: Literal["legacy", "realistic"]
     traffic_enabled: bool
+    signals_enabled: bool = False
     physics_dt: float = Field(gt=0)
     npc_route_geometry: Literal["legacy", "fillet_v1", "fillet_v2"]
     npc_fillet_target_radius_m: float = Field(gt=0)
@@ -80,8 +81,8 @@ class SceneGenerationConfig(BaseModel):
         names = (
             f"{town}/{town}-{settings.size}-sem.png",
             f"{town}/{town}-1024-sem.png",
-            f"{town}/{prefix}-canonical-vehicle.pkl",
-            f"{town}/{prefix}.pkl",
+            f"{town}/{prefix}-lanes.json",
+            f"{town}/{prefix}-lights.json",
         )
         return cls(
             environment=settings,

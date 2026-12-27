@@ -19,13 +19,10 @@ from __future__ import annotations
 from dataclasses import dataclass
 from functools import lru_cache
 import math
-import os
-import pickle
 
 import numpy as np
 
 from CarlaBEV.envs.geometry import MetricFrame
-from CarlaBEV.envs.utils import asset_path
 
 
 @dataclass(frozen=True)
@@ -171,9 +168,9 @@ def junction_geometry(graph) -> dict[str, tuple[float, float, tuple[str, ...]]]:
 def junction_geometry_raw(
     town_name: str,
 ) -> dict[str, tuple[float, float, tuple[str, ...]]]:
-    path = os.path.join(
-        asset_path, town_name, f"{town_name.lower()}-canonical-vehicle.pkl"
+    from CarlaBEV.src.planning.town01_canonical_graph import (
+        load_canonical_vehicle_graph,
     )
-    with open(path, "rb") as handle:
-        graph = pickle.load(handle)
+
+    graph = load_canonical_vehicle_graph(town_name)
     return junction_geometry(graph)

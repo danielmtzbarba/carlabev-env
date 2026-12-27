@@ -28,6 +28,7 @@ class RandomNavigationReset(BaseModel):
     route_extent: RouteExtentId | None = None
     traffic_density: TrafficDensityId | None = None
     speed_profile: SpeedProfileId | None = None
+    signals_enabled: bool | None = None
     num_vehicles: int | None = None
     num_vehicles_near_ego: int | None = None
     route_dist_range: tuple[int, int] | None = None
@@ -187,6 +188,8 @@ def build_random_navigation_options(
             if request.speed_profile is not None
             else resolved.speed_profile
         )
+    if request.signals_enabled is not None:
+        options["signals_enabled"] = bool(request.signals_enabled)
 
     route_dist_range = (
         tuple(request.route_dist_range)

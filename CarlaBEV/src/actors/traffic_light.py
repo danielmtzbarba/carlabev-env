@@ -123,6 +123,10 @@ class TrafficLight(Actor):
         units=None,
         controls_heading=None,
         cycle=None,
+        light_id=None,
+        group_id=None,
+        junction_id=None,
+        lane=None,
     ):
         """
         pos_x, pos_y: Center position of the semantic stop-line strip (surface px).
@@ -138,6 +142,10 @@ class TrafficLight(Actor):
         self.y = pos_y
         self._map_size = map_size
         self.orientation = orientation
+        self.light_id = None if light_id is None else str(light_id)
+        self.group_id = None if group_id is None else str(group_id)
+        self.junction_id = None if junction_id is None else str(junction_id)
+        self.lane = None if lane is None else str(lane)
         self.controls_heading = (
             None if controls_heading is None else str(controls_heading)
         )
@@ -170,7 +178,7 @@ class TrafficLight(Actor):
     # --- spec (scene cache / replay) --------------------------------------------
     def to_spec(self) -> dict:
         """Serializable description; :meth:`from_spec` rebuilds an identical light."""
-        return {
+        spec = {
             "pos_x": float(self.x),
             "pos_y": float(self.y),
             "orientation": str(self.orientation),
@@ -180,6 +188,15 @@ class TrafficLight(Actor):
             "controls_heading": self.controls_heading,
             "cycle": None if self.cycle is None else self.cycle.to_spec(),
         }
+        if self.light_id is not None:
+            spec["light_id"] = self.light_id
+        if self.group_id is not None:
+            spec["group_id"] = self.group_id
+        if self.junction_id is not None:
+            spec["junction_id"] = self.junction_id
+        if self.lane is not None:
+            spec["lane"] = self.lane
+        return spec
 
     @classmethod
     def from_spec(cls, spec: dict, *, map_size=128, units=None) -> "TrafficLight":
@@ -194,6 +211,10 @@ class TrafficLight(Actor):
             units=units,
             controls_heading=spec.get("controls_heading"),
             cycle=spec.get("cycle"),
+            light_id=spec.get("light_id"),
+            group_id=spec.get("group_id"),
+            junction_id=spec.get("junction_id"),
+            lane=spec.get("lane"),
         )
 
     @property

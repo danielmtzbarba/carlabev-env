@@ -30,6 +30,8 @@ class RNGBundle:
     route_np_rng: np.random.Generator
     traffic_np_rng: np.random.Generator
     scenario_np_rng: np.random.Generator
+    signals_seed: int = 0
+    signals_np_rng: np.random.Generator | None = None
 
 
 def build_rng_bundle(
@@ -38,6 +40,7 @@ def build_rng_bundle(
     route_seed: int | None = None,
     traffic_seed: int | None = None,
     scenario_seed: int | None = None,
+    signals_seed: int | None = None,
 ) -> RNGBundle:
     scene_seed = int(scene_seed)
     route_seed = (
@@ -53,11 +56,17 @@ def build_rng_bundle(
         if scenario_seed is None
         else int(scenario_seed)
     )
+    signals_seed = (
+        derive_seed(scene_seed, "signals")
+        if signals_seed is None
+        else int(signals_seed)
+    )
     return RNGBundle(
         scene_seed=scene_seed,
         route_seed=route_seed,
         traffic_seed=traffic_seed,
         scenario_seed=scenario_seed,
+        signals_seed=signals_seed,
         scene_rng=random.Random(scene_seed),
         route_rng=random.Random(route_seed),
         traffic_rng=random.Random(traffic_seed),
@@ -66,4 +75,5 @@ def build_rng_bundle(
         route_np_rng=np.random.default_rng(route_seed),
         traffic_np_rng=np.random.default_rng(traffic_seed),
         scenario_np_rng=np.random.default_rng(scenario_seed),
+        signals_np_rng=np.random.default_rng(signals_seed),
     )

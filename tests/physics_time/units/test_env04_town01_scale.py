@@ -315,7 +315,8 @@ def test_scripted_scenarios_reach_critical_interaction_at_calibrated_scale():
                 "level": 1,
                 "ego_speed": 10.0,
                 "adv_speed": 14.0,
-                "intersection_index": 8,
+                "junction_id": "332",
+                "launch_delay": 0.0,
             },
         )
         adv = env.map.actor_manager.actors["vehicle"][0]
@@ -325,6 +326,7 @@ def test_scripted_scenarios_reach_critical_interaction_at_calibrated_scale():
             if t.state_name == "red"
         )
         line_x = red.stop_line_m()[0]
+        assert adv._controller.x_m < line_x
         crossed = False
         for _ in range(60):
             _, _, term, trunc, _ = env.step(np.array([0.0, 0.0, 1.0], dtype=np.float32))

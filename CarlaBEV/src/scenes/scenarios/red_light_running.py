@@ -215,6 +215,7 @@ def _measure_vehicle_eta_s(
     )
     probe.obeys_signals = False
     probe.yields_at_junctions = False
+    probe.spawn_jitter_m = (0.0, 0.0)
     probe.reset()
     cx, cy = conflict_m
     best_d = float("inf")
@@ -239,7 +240,7 @@ class RedLightRunningScenario(Scenario):
     lane graph and exported traffic-light data.
     """
 
-    _TEMPLATE_CACHE: dict[tuple[str, int, float], list[_JunctionTemplate]] = {}
+    _TEMPLATE_CACHE: dict[tuple[object, ...], list[_JunctionTemplate]] = {}
 
     def __init__(self, map_size=None, map_name="Town01", units=None):
         super().__init__("red_light_runner", map_size, units=units)
@@ -272,10 +273,14 @@ class RedLightRunningScenario(Scenario):
         return rx, ry
 
     def _junction_templates(self) -> list[_JunctionTemplate]:
+        npc_motion = self.units.npc_motion
         cache_key = (
             str(self.map_name),
             int(self.metric.surface_size),
             float(self.metric.visible_meters),
+            str(npc_motion.route_geometry),
+            float(npc_motion.fillet_target_radius_m),
+            float(npc_motion.curve_lat_accel_mps2),
         )
         cached = self._TEMPLATE_CACHE.get(cache_key)
         if cached is not None:

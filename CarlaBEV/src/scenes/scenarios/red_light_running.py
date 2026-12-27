@@ -2,13 +2,9 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 import math
-import os
-import pickle
 
-import networkx as nx
 import numpy as np
 
-from CarlaBEV.envs.utils import asset_path
 from CarlaBEV.src.actors.behavior.framework import (
     AnyOf,
     EgoNearLineM,
@@ -17,30 +13,58 @@ from CarlaBEV.src.actors.behavior.framework import (
     trigger_from_spec,
 )
 from CarlaBEV.src.actors.behavior.red_light_runner import RedLightRunnerBehavior
+from CarlaBEV.src.actors.junctions import junction_geometry
 from CarlaBEV.src.actors.traffic_light import TrafficLight, TrafficLightState
 from CarlaBEV.src.actors.vehicle import Vehicle
+from CarlaBEV.src.planning.town01_canonical_graph import load_canonical_vehicle_graph
 from CarlaBEV.src.scenes.scenarios import Scenario, validate_trigger_mode
+from CarlaBEV.src.scenes.signals import SignalStopSpec, load_map_signals
 from CarlaBEV.src.scenes.utils import compute_total_dist_m
 
-_DIRS = ("north", "south", "east", "west")
-_OPPOSITE = {"north": "south", "south": "north", "east": "west", "west": "east"}
+_HEADING_TO_START_DIR = {
+    "north": "south",
+    "south": "north",
+    "east": "west",
+    "west": "east",
+}
+_OPPOSITE_HEADING = {
+    "north": "south",
+    "south": "north",
+    "east": "west",
+    "west": "east",
+}
+_PERP_HEADINGS = {
+    "north": ("east", "west"),
+    "south": ("east", "west"),
+    "east": ("north", "south"),
+    "west": ("north", "south"),
+}
+_PREFERRED_EGO_HEADINGS = ("north", "south", "east", "west")
 
 
 @dataclass(frozen=True)
 class _JunctionTemplate:
     index: int
+    junction_id: str
     center_raw: tuple[float, float]
     center_surface: tuple[float, float]
+    conflict_m: tuple[float, float]
     ego_start_dir: str
     ego_end_dir: str
     adv_start_dir: str
     adv_end_dir: str
+    ego_stop: SignalStopSpec
+    adv_stop: SignalStopSpec
     ego_rx: tuple[float, ...]
     ego_ry: tuple[float, ...]
     adv_rx: tuple[float, ...]
     adv_ry: tuple[float, ...]
-    ego_to_junction_m: float
-    adv_to_junction_m: float
+    adv_wait_rx: tuple[float, ...]
+    adv_wait_ry: tuple[float, ...]
+    ego_to_conflict_m: float
+    adv_to_conflict_m: float
+    adv_wait_to_conflict_m: float
+    adv_wait_eta_s: float
 
 
 def _polyline_arc_lengths(rx, ry, mpp: float) -> np.ndarray:
@@ -58,19 +82,18 @@ def _polyline_arc_lengths(rx, ry, mpp: float) -> np.ndarray:
 def _trim_route_start_to_distance(
     rx: tuple[float, ...] | list[float],
     ry: tuple[float, ...] | list[float],
-    junction_idx: int,
+    target_idx: int,
     target_dist_m: float,
     mpp: float,
 ) -> tuple[list[float], list[float], float]:
-    """Keep the adversary starting ``target_dist_m`` upstream of ``junction_idx``."""
+    """Keep the adversary starting ``target_dist_m`` upstream of ``target_idx``."""
     arc = _polyline_arc_lengths(rx, ry, mpp)
-    j_dist = float(arc[junction_idx])
-    if j_dist <= target_dist_m + 1.0 or junction_idx < 2:
+    j_dist = float(arc[target_idx])
+    if j_dist <= target_dist_m + 1.0 or target_idx < 2:
         return list(rx), list(ry), j_dist
     cut_s = j_dist - target_dist_m
-    # Find the segment containing cut_s and interpolate the exact start point.
     seg_idx = int(np.searchsorted(arc, cut_s, side="right")) - 1
-    seg_idx = max(0, min(seg_idx, junction_idx - 1))
+    seg_idx = max(0, min(seg_idx, target_idx - 1))
     s0, s1 = float(arc[seg_idx]), float(arc[seg_idx + 1])
     frac = 0.0 if s1 <= s0 + 1e-9 else (cut_s - s0) / (s1 - s0)
     x0 = float(rx[seg_idx]) + frac * (float(rx[seg_idx + 1]) - float(rx[seg_idx]))
@@ -80,172 +103,173 @@ def _trim_route_start_to_distance(
     return new_rx, new_ry, float(target_dist_m)
 
 
-def _time_from_rest_m(distance_m: float, cruise_mps: float, accel_mps2: float = 2.6):
-    """Approximate travel time from v=0 to ``distance_m`` under constant accel + cruise."""
-    v = max(float(cruise_mps), 0.5)
-    a = max(float(accel_mps2), 0.5)
-    t_ramp = v / a
-    d_ramp = 0.5 * a * t_ramp * t_ramp
-    if distance_m <= d_ramp:
-        return math.sqrt(max(0.0, 2.0 * distance_m / a))
-    return t_ramp + (distance_m - d_ramp) / v
+def _walk_upstream(graph, start_node: str, target_m: float) -> list[str]:
+    """Walk upstream along the straight approach road (stops before curves or prior junctions)."""
+    nodes = [start_node]
+    visited = {start_node}
+    ref_heading = float(graph.nodes[start_node]["heading_rad"])
+    dist = 0.0
+    cur = start_node
+    while dist < target_m:
+        preds = [
+            p
+            for p in graph.predecessors(cur)
+            if p not in visited and graph.edges[p, cur].get("edge_kind") == "forward"
+        ]
+        if not preds:
+            break
+        nxt = preds[0]
+        h = float(graph.nodes[nxt]["heading_rad"])
+        dh = abs((h - ref_heading + math.pi) % (2.0 * math.pi) - math.pi)
+        if dh > math.radians(15.0) and dist >= 20.0:
+            break
+        dist += float(graph.edges[nxt, cur].get("length_m", 0.0))
+        nodes.append(nxt)
+        visited.add(nxt)
+        cur = nxt
+    nodes.reverse()
+    return nodes
+
+
+def _walk_downstream(graph, start_node: str, target_m: float) -> list[str]:
+    nodes = [start_node]
+    visited = {start_node}
+    dist = 0.0
+    cur = start_node
+    while dist < target_m:
+        succs = [
+            s
+            for s in graph.successors(cur)
+            if s not in visited and graph.edges[cur, s].get("edge_kind") == "forward"
+        ]
+        if not succs:
+            succs = [
+                s
+                for s in graph.successors(cur)
+                if s not in visited
+                and graph.edges[cur, s].get("turn_class") == "straight"
+            ]
+        if not succs:
+            succs = [s for s in graph.successors(cur) if s not in visited]
+        if not succs:
+            break
+        nxt = succs[0]
+        dist += float(graph.edges[cur, nxt].get("length_m", 0.0))
+        nodes.append(nxt)
+        visited.add(nxt)
+        cur = nxt
+    return nodes
+
+
+def _connector_chains(graph, entry_node: str) -> list[tuple[str, list[str]]]:
+    chains: list[tuple[str, list[str]]] = []
+    for nxt in graph.successors(entry_node):
+        ed = graph.edges[entry_node, nxt]
+        if ed.get("edge_kind") != "junction_connector":
+            continue
+        cid = ed.get("connector_id")
+        turn = str(ed.get("turn_class", "straight"))
+        chain = [entry_node, nxt]
+        cur = nxt
+        while graph.nodes[cur].get("node_kind") == "junction_internal":
+            nxts = [
+                s
+                for s in graph.successors(cur)
+                if graph.edges[cur, s].get("connector_id") == cid
+            ]
+            if not nxts:
+                break
+            cur = nxts[0]
+            chain.append(cur)
+        chains.append((turn, chain))
+    return chains
+
+
+def _heading_name_from_rad(yaw_rad: float) -> str:
+    dx, dy = math.cos(yaw_rad), math.sin(yaw_rad)
+    if abs(dx) >= abs(dy):
+        return "east" if dx >= 0.0 else "west"
+    return "south" if dy >= 0.0 else "north"
+
+
+def _measure_vehicle_eta_s(
+    rx: list[float],
+    ry: list[float],
+    conflict_m: tuple[float, float],
+    *,
+    map_size: int,
+    units,
+    target_speed: float = 12.0,
+    dt_s: float = 0.1,
+    max_s: float = 12.0,
+) -> float:
+    """Measure exact simulated standing-start launch-to-conflict time for the adversary."""
+    delay_s = dt_s
+    probe = Vehicle(
+        map_size=map_size,
+        routeX=list(rx),
+        routeY=list(ry),
+        target_speed=float(target_speed),
+        behavior=RedLightRunnerBehavior(start_delay=delay_s),
+        units=units,
+    )
+    probe.obeys_signals = False
+    probe.yields_at_junctions = False
+    probe.reset()
+    cx, cy = conflict_m
+    best_d = float("inf")
+    best_t = 4.0
+    steps = int(round(max_s / dt_s))
+    for step in range(1, steps + 1):
+        t = step * dt_s
+        probe.step(t, dt_s, other_actors=None)
+        d = math.hypot(probe._controller.x_m - cx, probe._controller.y_m - cy)
+        if d < best_d:
+            best_d = d
+            best_t = max(dt_s, t - delay_s)
+        elif d > best_d + 2.0 and t > delay_s + 0.5:
+            break
+    return float(best_t)
 
 
 class RedLightRunningScenario(Scenario):
     """
-    Scenario where a perpendicular adversary runs a red light at a Town01
-    signalized junction while the ego has green.
+    Scenario where a perpendicular adversary runs a red light at a signalised
+    junction while the ego has green, built directly from the canonical CARLA
+    lane graph and exported traffic-light data.
     """
 
     _TEMPLATE_CACHE: dict[tuple[str, int, float], list[_JunctionTemplate]] = {}
-    _GRAPH_CACHE: dict[str, object] = {}
 
     def __init__(self, map_size=None, map_name="Town01", units=None):
         super().__init__("red_light_runner", map_size, units=units)
         self.map_name = map_name
-
-        # Intersection coordinates (y, x) in the raw 1024-px asset frame.
-        self.intersections = [
-            (8642, 1564),
-            (8654, 6755),
-            (7250, 1552),
-            (7241, 2446),
-            (7242, 3652),
-            (7242, 4704),
-            (7257, 6773),
-            (6199, 1552),
-            (6197, 2439),
-            (3349, 1545),
-            (3350, 2456),
-            (3350, 3639),
-            (3335, 4714),
-            (3315, 6773),
-            (2456, 1563),
-            (2446, 6757),
-        ]
-        self._graph = None
-        planner_prefix = self.map_name.lower()
-        self._graph_path = os.path.join(
-            asset_path, self.map_name, f"{planner_prefix}-vehicles-2lanes-100.pkl"
+        graph = load_canonical_vehicle_graph(self.map_name)
+        geom = junction_geometry(graph)
+        signals = load_map_signals(self.map_name)
+        self._junction_ids = sorted(
+            (jid for jid in signals.by_junction if jid in geom),
+            key=lambda j: int(j) if j.isdigit() else j,
         )
-
-    def _load_graph(self):
-        if self._graph is None:
-            cached = self._GRAPH_CACHE.get(self._graph_path)
-            if cached is None:
-                with open(self._graph_path, "rb") as handle:
-                    cached = pickle.load(handle)
-                self._GRAPH_CACHE[self._graph_path] = cached
-            self._graph = cached
-        return self._graph
+        # Intersection centres as (raw_y, raw_x) in the raw 1024-px frame.
+        self.intersections = [
+            (float(geom[jid][1]), float(geom[jid][0])) for jid in self._junction_ids
+        ]
 
     def _raw_xy(self, intersection):
         raw_y, raw_x = intersection
         return np.array([float(raw_x), float(raw_y)], dtype=float)
 
-    def _direction_key(self, delta):
-        dx, dy = float(delta[0]), float(delta[1])
-        if abs(dx) > abs(dy):
-            return "east" if dx > 0 else "west"
-        return "south" if dy > 0 else "north"
-
-    def _m_to_raw(self, meters: float) -> float:
-        return float(meters) / self.metric.raw_meters_per_pixel
-
-    def _directional_counts(self, center_raw, search_radius=1200.0):
-        counts = {"north": 0, "south": 0, "east": 0, "west": 0}
-        graph = self._load_graph()
-        for _, data in graph.nodes(data=True):
-            pos = np.array(data["pos"], dtype=float)
-            delta = pos - center_raw
-            if np.linalg.norm(delta) >= search_radius:
-                continue
-            counts[self._direction_key(delta)] += 1
-        return counts
-
-    def _candidate_nodes(
-        self,
-        center_raw,
-        direction,
-        min_dist=150.0,
-        max_dist=1500.0,
-        target_dist_m=37.5,
-    ):
-        graph = self._load_graph()
-        target_dist = self._m_to_raw(target_dist_m)
-        corridor_bonus = 0.2
-        candidates = []
-        for node, data in graph.nodes(data=True):
-            pos = np.array(data["pos"], dtype=float)
-            delta = pos - center_raw
-            dist = np.linalg.norm(delta)
-            if not (min_dist <= dist <= max_dist):
-                continue
-            node_direction = self._direction_key(delta)
-            if node_direction != direction:
-                continue
-            lateral = (
-                abs(delta[0]) if direction in {"north", "south"} else abs(delta[1])
-            )
-            score = abs(dist - target_dist) + corridor_bonus * lateral
-            candidates.append((score, node, pos))
-        candidates.sort(key=lambda item: item[0])
-        return candidates
-
-    def _path_via_intersection(
-        self, start_node, end_node, center_raw, center_threshold=180.0
-    ):
-        graph = self._load_graph()
-        path = nx.shortest_path(
-            graph, source=start_node, target=end_node, weight="cost"
-        )
-        coords = [np.array(graph.nodes[node]["pos"], dtype=float) for node in path]
-        min_center_dist = min(np.linalg.norm(pos - center_raw) for pos in coords)
-        if min_center_dist > center_threshold:
-            return None
-        return path, coords
-
-    def _sample_straight_route(
-        self,
-        center_raw,
-        start_dir,
-        end_dir,
-        *,
-        start_target_m: float = 37.5,
-        end_target_m: float = 37.5,
-    ):
-        start_candidates = self._candidate_nodes(
-            center_raw, start_dir, target_dist_m=start_target_m
-        )
-        end_candidates = self._candidate_nodes(
-            center_raw,
-            end_dir,
-            max_dist=max(1500.0, self._m_to_raw(end_target_m + 30.0)),
-            target_dist_m=end_target_m,
-        )
-        for _, start_node, _ in start_candidates[:25]:
-            for _, end_node, _ in end_candidates[:25]:
-                try:
-                    result = self._path_via_intersection(
-                        start_node, end_node, center_raw
-                    )
-                except nx.NetworkXNoPath:
-                    continue
-                if result is None:
-                    continue
-                _, coords = result
-                if len(coords) < 6:
-                    continue
-                rx = []
-                ry = []
-                for pos in coords:
-                    pos_surface = self.metric.raw_to_surface(pos)
-                    rx.append(float(pos_surface[0]))
-                    ry.append(float(pos_surface[1]))
-                return rx, ry
-        raise RuntimeError(
-            f"Unable to build a valid {start_dir}->{end_dir} route through the selected intersection."
-        )
+    def _nodes_to_surface_xy(
+        self, graph, nodes: list[str]
+    ) -> tuple[list[float], list[float]]:
+        rx: list[float] = []
+        ry: list[float] = []
+        for node_id in nodes:
+            sx, sy = self.metric.raw_to_surface(graph.nodes[node_id]["pos_raw"])
+            rx.append(float(sx))
+            ry.append(float(sy))
+        return rx, ry
 
     def _junction_templates(self) -> list[_JunctionTemplate]:
         cache_key = (
@@ -257,127 +281,188 @@ class RedLightRunningScenario(Scenario):
         if cached is not None:
             return cached
 
+        graph = load_canonical_vehicle_graph(self.map_name)
+        geom = junction_geometry(graph)
+        signals = load_map_signals(self.map_name)
         mpp = float(self.metric.meters_per_pixel)
-        templates: list[_JunctionTemplate] = []
-        for idx, intersection in enumerate(self.intersections):
-            center_raw = self._raw_xy(intersection)
-            center_surface = self.metric.raw_to_surface(center_raw)
-            cm = np.array([center_surface[0] * mpp, center_surface[1] * mpp])
-            short_routes: dict[tuple[str, str], tuple[list[float], list[float]]] = {}
-            for d1 in _DIRS:
-                for d2 in _DIRS:
-                    if d1 == d2:
-                        continue
-                    try:
-                        rx, ry = self._sample_straight_route(center_raw, d1, d2)
-                    except RuntimeError:
-                        continue
-                    length_m = compute_total_dist_m(
-                        np.array([rx, ry]), metric=self.metric
-                    )
-                    if length_m < 120.0:
-                        short_routes[(d1, d2)] = (rx, ry)
 
-            # Pick the clean straight ego + perpendicular crossing adversary pair
-            # whose paths intersect at the junction (minimum separation < 3.0 m).
-            chosen = None
-            for d1 in ("south", "north", "west", "east"):
-                d2 = _OPPOSITE[d1]
-                if (d1, d2) not in short_routes:
-                    continue
-                erx, ery = short_routes[(d1, d2)]
-                epts = np.column_stack([np.asarray(erx) * mpp, np.asarray(ery) * mpp])
-                e_j = epts[np.linalg.norm(epts - cm, axis=1) < 12.0]
-                if len(e_j) == 0:
-                    continue
-                for a1 in ("west", "east", "south", "north"):
-                    if a1 in (d1, d2):
+        entries_by_junc: dict[str, dict[str, str]] = {}
+        for node_id, data in graph.nodes(data=True):
+            if data.get("node_kind") != "junction_entry":
+                continue
+            jid = data.get("junction_id")
+            if jid is None:
+                continue
+            lane_key = f"{data['canonical_road_id']}:{data['canonical_lane_id']}"
+            entries_by_junc.setdefault(str(jid), {})[lane_key] = node_id
+
+        templates: list[_JunctionTemplate] = []
+        for idx, jid in enumerate(self._junction_ids):
+            stops = {s.lane: s for s in signals.by_junction.get(jid, ())}
+            entries = entries_by_junc.get(jid, {})
+            if not stops or not entries:
+                continue
+
+            cx_raw, cy_raw, _ = geom[jid]
+            center_raw = (float(cx_raw), float(cy_raw))
+            center_surface_arr = self.metric.raw_to_surface(center_raw)
+            center_surface = (
+                float(center_surface_arr[0]),
+                float(center_surface_arr[1]),
+            )
+
+            ordered_stops = sorted(
+                (s for lane, s in stops.items() if lane in entries),
+                key=lambda s: (
+                    _PREFERRED_EGO_HEADINGS.index(s.controls_heading)
+                    if s.controls_heading in _PREFERRED_EGO_HEADINGS
+                    else 99,
+                    s.lane,
+                ),
+            )
+
+            # Evaluate all intersecting straight-ego + perpendicular-adversary pairs
+            # and prefer true cross-lane cut-ins (adversary exiting opposite or
+            # perpendicular to ego) over same-direction trailing merges.
+            best_pair = None
+            best_rank = None
+            for e_order, e_stop in enumerate(ordered_stops):
+                e_entry = entries[e_stop.lane]
+                for e_turn, e_chain in _connector_chains(graph, e_entry):
+                    if e_turn != "straight":
                         continue
-                    for a2 in (d1, d2):
-                        if (a1, a2) not in short_routes:
+                    e_chain_pts = np.array(
+                        [
+                            self.metric.raw_to_meters(graph.nodes[n]["pos_raw"])
+                            for n in e_chain
+                        ],
+                        dtype=float,
+                    )
+                    for a_stop in ordered_stops:
+                        if a_stop.controls_heading not in _PERP_HEADINGS.get(
+                            e_stop.controls_heading, ()
+                        ):
                             continue
-                        arx, ary = short_routes[(a1, a2)]
-                        apts = np.column_stack(
-                            [np.asarray(arx) * mpp, np.asarray(ary) * mpp]
-                        )
-                        a_j = apts[np.linalg.norm(apts - cm, axis=1) < 12.0]
-                        if len(a_j) == 0:
-                            continue
-                        sep = float(
-                            np.linalg.norm(
-                                e_j[:, None, :] - a_j[None, :, :], axis=-1
-                            ).min()
-                        )
-                        if sep < 3.0:
-                            e_idx = int(np.argmin(np.linalg.norm(epts - cm, axis=1)))
-                            a_idx = int(np.argmin(np.linalg.norm(apts - cm, axis=1)))
-                            earc = _polyline_arc_lengths(erx, ery, mpp)
-                            aarc = _polyline_arc_lengths(arx, ary, mpp)
-                            chosen = _JunctionTemplate(
-                                index=idx,
-                                center_raw=(float(center_raw[0]), float(center_raw[1])),
-                                center_surface=(
-                                    float(center_surface[0]),
-                                    float(center_surface[1]),
-                                ),
-                                ego_start_dir=d1,
-                                ego_end_dir=d2,
-                                adv_start_dir=a1,
-                                adv_end_dir=a2,
-                                ego_rx=tuple(erx),
-                                ego_ry=tuple(ery),
-                                adv_rx=tuple(arx),
-                                adv_ry=tuple(ary),
-                                ego_to_junction_m=float(earc[e_idx]),
-                                adv_to_junction_m=float(aarc[a_idx]),
+                        a_entry = entries[a_stop.lane]
+                        for a_turn, a_chain in _connector_chains(graph, a_entry):
+                            a_chain_pts = np.array(
+                                [
+                                    self.metric.raw_to_meters(graph.nodes[n]["pos_raw"])
+                                    for n in a_chain
+                                ],
+                                dtype=float,
                             )
-                            break
-                    if chosen is not None:
-                        break
-                if chosen is not None:
-                    break
-            # Extend the adversary's exit leg slightly on the graph so it does not
-            # brake for route-end immediately after crossing the junction.
-            if chosen is not None:
-                try:
-                    ext_rx, ext_ry = self._sample_straight_route(
-                        center_raw,
-                        chosen.adv_start_dir,
-                        chosen.adv_end_dir,
-                        start_target_m=37.5,
-                        end_target_m=80.0,
-                    )
-                    ext_len = compute_total_dist_m(
-                        np.array([ext_rx, ext_ry]), metric=self.metric
-                    )
-                    if ext_len < 180.0:
-                        ext_pts = np.column_stack(
-                            [np.asarray(ext_rx) * mpp, np.asarray(ext_ry) * mpp]
-                        )
-                        ext_j = int(np.argmin(np.linalg.norm(ext_pts - cm, axis=1)))
-                        ext_arc = _polyline_arc_lengths(ext_rx, ext_ry, mpp)
-                        chosen = _JunctionTemplate(
-                            index=chosen.index,
-                            center_raw=chosen.center_raw,
-                            center_surface=chosen.center_surface,
-                            ego_start_dir=chosen.ego_start_dir,
-                            ego_end_dir=chosen.ego_end_dir,
-                            adv_start_dir=chosen.adv_start_dir,
-                            adv_end_dir=chosen.adv_end_dir,
-                            ego_rx=chosen.ego_rx,
-                            ego_ry=chosen.ego_ry,
-                            adv_rx=tuple(ext_rx),
-                            adv_ry=tuple(ext_ry),
-                            ego_to_junction_m=chosen.ego_to_junction_m,
-                            adv_to_junction_m=float(ext_arc[ext_j]),
-                        )
-                except RuntimeError:
-                    pass
-                templates.append(chosen)
+                            dists = np.linalg.norm(
+                                e_chain_pts[:, None, :] - a_chain_pts[None, :, :],
+                                axis=-1,
+                            )
+                            flat_min = int(np.argmin(dists))
+                            ei, ai = divmod(flat_min, dists.shape[1])
+                            sep = float(dists[ei, ai])
+                            if sep >= 3.0:
+                                continue
+                            adv_exit_dir = _heading_name_from_rad(
+                                float(graph.nodes[a_chain[-1]]["heading_rad"])
+                            )
+                            # True perpendicular / opposite crossing beats trailing merge.
+                            is_true_crossing = adv_exit_dir != e_stop.controls_heading
+                            rank = (
+                                0 if is_true_crossing else 1,
+                                e_order,
+                                round(sep, 2),
+                            )
+                            if best_rank is None or rank < best_rank:
+                                best_rank = rank
+                                conflict_pt = 0.5 * (e_chain_pts[ei] + a_chain_pts[ai])
+                                best_pair = (
+                                    e_stop,
+                                    e_entry,
+                                    e_chain,
+                                    a_stop,
+                                    a_entry,
+                                    a_chain,
+                                    adv_exit_dir,
+                                    (float(conflict_pt[0]), float(conflict_pt[1])),
+                                )
+
+            if best_pair is None:
+                continue
+
+            (
+                e_stop,
+                e_entry,
+                e_chain,
+                a_stop,
+                a_entry,
+                a_chain,
+                adv_exit_dir,
+                conflict_m,
+            ) = best_pair
+
+            ego_up = _walk_upstream(graph, e_entry, target_m=46.0)
+            ego_down = _walk_downstream(graph, e_chain[-1], target_m=36.0)
+            ego_nodes = ego_up[:-1] + e_chain + ego_down[1:]
+
+            adv_up = _walk_upstream(graph, a_entry, target_m=36.0)
+            adv_down = _walk_downstream(graph, a_chain[-1], target_m=80.0)
+            adv_nodes = adv_up[:-1] + a_chain + adv_down[1:]
+
+            erx, ery = self._nodes_to_surface_xy(graph, ego_nodes)
+            arx, ary = self._nodes_to_surface_xy(graph, adv_nodes)
+            epts = np.column_stack([np.asarray(erx) * mpp, np.asarray(ery) * mpp])
+            apts = np.column_stack([np.asarray(arx) * mpp, np.asarray(ary) * mpp])
+            c_arr = np.asarray(conflict_m, dtype=float)
+            e_idx = int(np.argmin(np.linalg.norm(epts - c_arr, axis=1)))
+            a_idx = int(np.argmin(np.linalg.norm(apts - c_arr, axis=1)))
+            earc = _polyline_arc_lengths(erx, ery, mpp)
+            aarc = _polyline_arc_lengths(arx, ary, mpp)
+
+            # Place waiting adversary near its stop line (capped at 13.0 m from
+            # the conflict point so launch-to-conflict stays brisk <= ~3.8 s).
+            stop_arr = np.array([a_stop.sim_x_m, a_stop.sim_y_m], dtype=float)
+            stop_idx = int(np.argmin(np.linalg.norm(apts - stop_arr, axis=1)))
+            stop_to_conflict_m = max(0.0, float(aarc[a_idx] - aarc[stop_idx]))
+            wait_dist_m = min(max(stop_to_conflict_m + 0.5, 9.0), 13.0)
+            wait_rx, wait_ry, wait_actual_m = _trim_route_start_to_distance(
+                arx, ary, a_idx, target_dist_m=wait_dist_m, mpp=mpp
+            )
+            adv_wait_eta_s = _measure_vehicle_eta_s(
+                wait_rx,
+                wait_ry,
+                conflict_m,
+                map_size=self.map_size,
+                units=self.units,
+            )
+
+            templates.append(
+                _JunctionTemplate(
+                    index=idx,
+                    junction_id=str(jid),
+                    center_raw=center_raw,
+                    center_surface=center_surface,
+                    conflict_m=conflict_m,
+                    ego_start_dir=_HEADING_TO_START_DIR[e_stop.controls_heading],
+                    ego_end_dir=e_stop.controls_heading,
+                    adv_start_dir=_HEADING_TO_START_DIR[a_stop.controls_heading],
+                    adv_end_dir=adv_exit_dir,
+                    ego_stop=e_stop,
+                    adv_stop=a_stop,
+                    ego_rx=tuple(erx),
+                    ego_ry=tuple(ery),
+                    adv_rx=tuple(arx),
+                    adv_ry=tuple(ary),
+                    adv_wait_rx=tuple(wait_rx),
+                    adv_wait_ry=tuple(wait_ry),
+                    ego_to_conflict_m=float(earc[e_idx]),
+                    adv_to_conflict_m=float(aarc[a_idx]),
+                    adv_wait_to_conflict_m=float(wait_actual_m),
+                    adv_wait_eta_s=float(adv_wait_eta_s),
+                )
+            )
 
         if not templates:
             raise RuntimeError(
-                "No valid signalized junction templates found for red_light_runner."
+                f"No valid signalized junction templates found for red_light_runner on {self.map_name}."
             )
         self._TEMPLATE_CACHE[cache_key] = templates
         return templates
@@ -386,6 +471,7 @@ class RedLightRunningScenario(Scenario):
         self,
         *,
         intersection_index=None,
+        junction_id=None,
         anchor_x=None,
         anchor_y=None,
         anchor_frame_size=None,
@@ -393,6 +479,14 @@ class RedLightRunningScenario(Scenario):
     ) -> _JunctionTemplate:
         templates = self._junction_templates()
         by_idx = {tpl.index: tpl for tpl in templates}
+        by_jid = {tpl.junction_id: tpl for tpl in templates}
+        if junction_id is not None:
+            key = str(junction_id)
+            if key not in by_jid:
+                raise KeyError(
+                    f"Unknown junction_id {junction_id!r} for red_light_runner on {self.map_name}."
+                )
+            return by_jid[key]
         if intersection_index is not None:
             requested_idx = int(intersection_index)
             if not (0 <= requested_idx < len(self.intersections)):
@@ -424,54 +518,34 @@ class RedLightRunningScenario(Scenario):
             )
         if np_rng is not None:
             return templates[int(np_rng.integers(0, len(templates)))]
-        return by_idx.get(8, templates[0])
+        return templates[0]
 
-    def _build_stop_line(self, center_surface, direction, signal_state, cycle=None):
-        strip_offset = self.m_to_px(4.0)
-        strip_length = self.m_to_px(8.0)
-        strip_width = self.m_to_px(0.45) + 1.0
-
-        if direction == "south":
-            pos_x = center_surface[0]
-            pos_y = center_surface[1] + strip_offset
-            orientation = "horizontal"
-        elif direction == "north":
-            pos_x = center_surface[0]
-            pos_y = center_surface[1] - strip_offset
-            orientation = "horizontal"
-        elif direction == "west":
-            pos_x = center_surface[0] - strip_offset
-            pos_y = center_surface[1]
-            orientation = "vertical"
-        else:
-            pos_x = center_surface[0] + strip_offset
-            pos_y = center_surface[1]
-            orientation = "vertical"
-
-        # A strip on the <direction> side of the junction controls traffic
-        # travelling *towards* the centre, i.e. heading the opposite way.
-        controls = {"south": "north", "north": "south", "west": "east", "east": "west"}[
-            direction
-        ]
+    def _build_stop_line_from_spec(
+        self, stop: SignalStopSpec, signal_state: int, cycle=None
+    ) -> TrafficLight:
+        pos_x, pos_y = self.metric.meters_to_surface((stop.sim_x_m, stop.sim_y_m))
+        length_px = max(2.0, self.metric.distance_meters_to_surface(stop.width_m))
         return TrafficLight(
-            pos_x=pos_x,
-            pos_y=pos_y,
+            pos_x=float(pos_x),
+            pos_y=float(pos_y),
             map_size=self.map_size,
-            orientation=orientation,
+            orientation=stop.orientation,
             signal_state=signal_state,
-            width=strip_width,
-            length=strip_length,
+            length=length_px,
             units=self.units,
-            controls_heading=controls,
+            controls_heading=stop.controls_heading,
             cycle=cycle,
+            light_id=stop.light_id,
+            group_id=stop.group_id,
+            junction_id=stop.junction_id,
+            lane=stop.lane,
         )
 
     def _crossing_line_m(
         self, template: _JunctionTemplate, half_width_m: float = 5.5
     ) -> tuple[tuple[float, float], tuple[float, float]]:
-        """World-fixed crossing line segment spanning the ego's road at the junction."""
-        cx, cy = self.metric.surface_to_meters(template.center_surface)
-        cx, cy = float(cx), float(cy)
+        """World-fixed crossing line segment spanning the ego's road at the conflict point."""
+        cx, cy = template.conflict_m
         if template.ego_start_dir in ("south", "north"):
             return (cx - half_width_m, cy), (cx + half_width_m, cy)
         return (cx, cy - half_width_m), (cx, cy + half_width_m)
@@ -485,9 +559,11 @@ class RedLightRunningScenario(Scenario):
         anchor_y = kwargs.get("anchor_y", None)
         anchor_x = kwargs.get("anchor_x", None)
         intersection_index = kwargs.get("intersection_index", None)
+        junction_id = kwargs.get("junction_id", None)
 
         template = self._select_template(
             intersection_index=intersection_index,
+            junction_id=junction_id,
             anchor_x=anchor_x,
             anchor_y=anchor_y,
             anchor_frame_size=kwargs.get("anchor_frame_size"),
@@ -512,19 +588,6 @@ class RedLightRunningScenario(Scenario):
 
         len_route = compute_total_dist_m(np.array([ego_rx, ego_ry]), metric=self.metric)
 
-        mpp = float(self.metric.meters_per_pixel)
-        cm = np.array(
-            [template.center_surface[0] * mpp, template.center_surface[1] * mpp]
-        )
-        apts = np.column_stack(
-            [np.asarray(template.adv_rx) * mpp, np.asarray(template.adv_ry) * mpp]
-        )
-        adv_j_idx = int(np.argmin(np.linalg.norm(apts - cm, axis=1)))
-
-        # In reactive mode (and timed non-reactive runs with moving ego), place
-        # the waiting adversary ~12 m upstream of the junction centre (still ~8 m
-        # behind its 4 m red stop line) so its launch time matches the ego's ETA
-        # even under the curve speed cap through the T-junction turn.
         explicit_immediate = trigger_mode == "non_reactive" and (
             ego_speed <= 0.1
             or (
@@ -537,20 +600,12 @@ class RedLightRunningScenario(Scenario):
         if explicit_immediate:
             adv_rx = list(template.adv_rx)
             adv_ry = list(template.adv_ry)
-            adv_dist_m = template.adv_to_junction_m
         else:
-            adv_rx, adv_ry, adv_dist_m = _trim_route_start_to_distance(
-                template.adv_rx,
-                template.adv_ry,
-                adv_j_idx,
-                target_dist_m=13.0,
-                mpp=mpp,
-            )
+            adv_rx = list(template.adv_wait_rx)
+            adv_ry = list(template.adv_wait_ry)
 
-        # Effective speed into the junction reflects fillet_v2's curve cap (~3.8 m/s).
-        eff_adv_speed = min(adv_speed, 3.8)
-        t_adv_from_rest = _time_from_rest_m(adv_dist_m, eff_adv_speed, accel_mps2=2.2)
-        ego_eta_s = template.ego_to_junction_m / max(ego_speed, 1.0)
+        t_adv_from_rest = template.adv_wait_eta_s
+        ego_eta_s = template.ego_to_conflict_m / max(ego_speed, 1.0)
 
         launch_trigger: Trigger | None = None
         launch_delay = 0.0
@@ -563,11 +618,12 @@ class RedLightRunningScenario(Scenario):
             )
         elif trigger_mode == "reactive":
             p0_m, p1_m = self._crossing_line_m(template)
-            default_trigger_t = min(t_adv_from_rest, max(0.8, 0.78 * ego_eta_s))
+            default_trigger_t = min(t_adv_from_rest + 0.25, max(1.0, 0.96 * ego_eta_s))
             trigger_time_s = float(kwargs.get("trigger_time_s", default_trigger_t))
             trigger_distance_m = float(
                 kwargs.get(
-                    "trigger_distance_m", min(10.0, 0.45 * template.ego_to_junction_m)
+                    "trigger_distance_m",
+                    min(16.0, 0.45 * template.ego_to_conflict_m),
                 )
             )
             launch_trigger = AnyOf(
@@ -576,7 +632,7 @@ class RedLightRunningScenario(Scenario):
                         p0_m=p0_m,
                         p1_m=p1_m,
                         seconds=trigger_time_s,
-                        max_distance_m=32.0,
+                        max_distance_m=max(60.0, template.ego_to_conflict_m),
                     ),
                     EgoNearLineM(
                         p0_m=p0_m,
@@ -592,7 +648,7 @@ class RedLightRunningScenario(Scenario):
                 launch_delay = 0.0
             else:
                 # Matched-criticality fixed timer for nominal ego speed.
-                launch_delay = max(0.2, ego_eta_s - t_adv_from_rest)
+                launch_delay = max(0.1, ego_eta_s - t_adv_from_rest)
 
         adv_behavior = RedLightRunnerBehavior(
             start_delay=launch_delay,
@@ -607,7 +663,6 @@ class RedLightRunningScenario(Scenario):
             np_rng=np_rng,
             units=self.units,
         )
-        # The red-light runner ignores its (red) signal and junction priority.
         adversary.obeys_signals = False
         adversary.yields_at_junctions = False
         adversary.traffic_role = "hazard"
@@ -615,20 +670,17 @@ class RedLightRunningScenario(Scenario):
             kwargs.get("background_reacts_to_ego", trigger_mode == "reactive")
         )
 
-        tl_ego = self._build_stop_line(
-            center_surface=template.center_surface,
-            direction=template.ego_start_dir,
-            signal_state=TrafficLightState.GREEN,
+        tl_ego = self._build_stop_line_from_spec(
+            template.ego_stop, signal_state=TrafficLightState.GREEN
         )
-        tl_adv = self._build_stop_line(
-            center_surface=template.center_surface,
-            direction=template.adv_start_dir,
-            signal_state=TrafficLightState.RED,
+        tl_adv = self._build_stop_line_from_spec(
+            template.adv_stop, signal_state=TrafficLightState.RED
         )
 
         self.last_loaded_context = {
             "trigger_mode": trigger_mode,
             "intersection_index": int(template.index),
+            "junction_id": str(template.junction_id),
             "ego_direction": f"{template.ego_start_dir}->{template.ego_end_dir}",
             "adv_direction": f"{template.adv_start_dir}->{template.adv_end_dir}",
         }

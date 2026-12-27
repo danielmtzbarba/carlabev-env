@@ -465,7 +465,7 @@ def _traffic_rules_rows(dt: float) -> list[dict]:
         np.random.seed(1)
         scenario = RedLightRunningScenario(map_size=128, map_name="Town01", units=u)
         actors, _ = scenario.sample(
-            level=1, ego_speed=0.0, adv_speed=12.0, intersection_index=8
+            level=1, ego_speed=0.0, adv_speed=12.0, junction_id="332"
         )
         actors["agent"] = ([5.0, 6.0, 7.0], [5.0, 5.0, 5.0], 0.0, 0.0)
         scene = Scene(size=128, action_space="continuous", units=u)
@@ -494,22 +494,67 @@ def _traffic_rules_rows(dt: float) -> list[dict]:
         }
     )
 
-    # right of way: two NPCs crossing at a T-junction
+    # right of way: two NPCs merging at T-junction 332 (south->north vs west->north)
     def crossing(u):
+        from CarlaBEV.src.planning.town01_canonical_graph import (
+            load_canonical_vehicle_graph,
+        )
+        from CarlaBEV.src.scenes.scenarios.red_light_running import (
+            _connector_chains,
+            _walk_downstream,
+            _walk_upstream,
+        )
+
         random.seed(1)
         np.random.seed(1)
-        scenario = RedLightRunningScenario(map_size=128, map_name="Town01", units=u)
-        actors, _ = scenario.sample(
-            level=1, ego_speed=10.0, adv_speed=12.0, intersection_index=8
+        graph = load_canonical_vehicle_graph("Town01")
+        entries = {
+            f"{d['canonical_road_id']}:{d['canonical_lane_id']}": n
+            for n, d in graph.nodes(data=True)
+            if d.get("node_kind") == "junction_entry"
+            and str(d.get("junction_id")) == "332"
+        }
+        e_chain = next(
+            c for t, c in _connector_chains(graph, entries["9:-1"]) if t == "straight"
         )
-        ego_rx, ego_ry, _, _ = actors["agent"]
-        a = Vehicle(128, routeX=ego_rx, routeY=ego_ry, target_speed=10.0, units=u)
-        b = actors["vehicle"][0]
+        b_chain = next(
+            c for t, c in _connector_chains(graph, entries["25:-1"]) if t == "left"
+        )
+        e_nodes = (
+            _walk_upstream(graph, entries["9:-1"], 36.0)[:-1]
+            + e_chain
+            + _walk_downstream(graph, e_chain[-1], 36.0)[1:]
+        )
+        b_nodes = (
+            _walk_upstream(graph, entries["25:-1"], 36.0)[:-1]
+            + b_chain
+            + _walk_downstream(graph, b_chain[-1], 80.0)[1:]
+        )
+        e_xy = [u.metric.raw_to_surface(graph.nodes[n]["pos_raw"]) for n in e_nodes]
+        b_xy = [u.metric.raw_to_surface(graph.nodes[n]["pos_raw"]) for n in b_nodes]
+        a = Vehicle(
+            128,
+            routeX=[float(p[0]) for p in e_xy],
+            routeY=[float(p[1]) for p in e_xy],
+            target_speed=10.0,
+            units=u,
+        )
+        b = Vehicle(
+            128,
+            routeX=[float(p[0]) for p in b_xy],
+            routeY=[float(p[1]) for p in b_xy],
+            target_speed=12.0,
+            units=u,
+        )
         b.obeys_signals = True
         b.yields_at_junctions = True
-        actors["vehicle"] = [a, b]
-        actors["agent"] = ([5.0, 6.0, 7.0], [5.0, 5.0, 5.0], 0.0, 0.0)
-        actors["traffic_light"] = []
+        actors = {
+            "agent": ([5.0, 6.0, 7.0], [5.0, 5.0, 5.0], 0.0, 0.0),
+            "vehicle": [a, b],
+            "pedestrian": [],
+            "target": [],
+            "traffic_light": [],
+        }
         scene = Scene(size=128, action_space="continuous", units=u)
         scene.reset_scene(actors)
         a, b = scene.actor_manager.actors["vehicle"]

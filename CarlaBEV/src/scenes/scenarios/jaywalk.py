@@ -2,7 +2,7 @@ import math
 
 import numpy as np
 
-from CarlaBEV.envs.geometry import DEFAULT_MAP_NAME
+from CarlaBEV.envs.geometry import MetricFrame
 from CarlaBEV.src.actors.behavior.framework import (
     AnyOf,
     EgoNearLineM,
@@ -47,7 +47,9 @@ class JaywalkScenario(Scenario):
         4: Adds rear vehicle behind ego
     """
 
-    def __init__(self, map_size=None, map_name: str = DEFAULT_MAP_NAME, units=None):
+    def __init__(
+        self, map_size=None, map_name: str = MetricFrame.DEFAULT_MAP_NAME, units=None
+    ):
         super().__init__("jaywalk", map_size, units=units)
         self.map_name = str(map_name)
 

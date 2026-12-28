@@ -19,10 +19,10 @@ from pathlib import Path
 import networkx as nx
 import numpy as np
 
-from CarlaBEV.envs.geometry import DEFAULT_MAP_NAME, MetricFrame
+from CarlaBEV.envs.geometry import MetricFrame
 from CarlaBEV.envs.utils import asset_path
 
-DEFAULT_TOWN_NAME = DEFAULT_MAP_NAME
+DEFAULT_TOWN_NAME = MetricFrame.DEFAULT_MAP_NAME
 ROAD_SPACING_M = 4.0
 CURVE_SPACING_M = 2.0
 

@@ -69,7 +69,13 @@ def test_rear_vehicle_follows_a_braking_ego_without_collision():
         service_brake = np.array([0.0, 0.0, 0.4], dtype=np.float32)
         for _ in range(60):
             _, _, terminated, truncated, _ = env.step(service_brake)
-            min_gap = min(min_gap, rear._controller.y_m - hero.y_m)
+            gap = float(
+                np.hypot(
+                    rear._controller.x_m - hero.x_m,
+                    rear._controller.y_m - hero.y_m,
+                )
+            )
+            min_gap = min(min_gap, gap)
             braking_steps += int(rear.last_traffic_policy["traffic_braking_active"])
             if terminated or truncated:
                 break

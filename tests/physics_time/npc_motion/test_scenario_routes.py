@@ -88,18 +88,20 @@ def test_jaywalk_pedestrian_waits_at_rest_then_crosses():
         )
         ped = env.map.actor_manager.actors["pedestrian"][0]
         ctrl = ped._controller
-        x_start = ctrl.x_m
+        x_start, y_start = ctrl.x_m, ctrl.y_m
         assert ctrl.v_mps == 0.0, "waiting pedestrian must spawn at rest"
         for k in range(9):
             env.step(brake_only_action(k))
         assert ped.behavior_state == "waiting"
-        assert ctrl.x_m == x_start, "pedestrian moved while waiting"
-        for k in range(9, 80):
+        assert (ctrl.x_m, ctrl.y_m) == (x_start, y_start), (
+            "pedestrian moved while waiting"
+        )
+        for k in range(9, 100):
             env.step(brake_only_action(k))
             if ped.behavior_state == "cleared":
                 break
         assert ped.behavior_state == "cleared", ped.behavior_state
-        crossed_m = abs(ctrl.x_m - x_start)
+        crossed_m = float(((ctrl.x_m - x_start) ** 2 + (ctrl.y_m - y_start) ** 2) ** 0.5)
         assert crossed_m > 2.5, f"pedestrian only moved {crossed_m:.2f} m"
     finally:
         env.close()

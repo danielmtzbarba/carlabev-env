@@ -16,7 +16,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-from CarlaBEV.envs.geometry import DEFAULT_MAP_NAME, MetricFrame
+from CarlaBEV.envs.geometry import MetricFrame
 from CarlaBEV.envs.utils import asset_path
 from CarlaBEV.src.planning.lane_graph import load_lane_graph
 
@@ -115,7 +115,7 @@ def _detect_left_lane(
 
 @lru_cache(maxsize=32)
 def find_straight_corridors(
-    town_name: str = DEFAULT_MAP_NAME,
+    town_name: str = MetricFrame.DEFAULT_MAP_NAME,
     *,
     min_length_m: float = 100.0,
     max_yaw_dev_rad: float = 0.14,

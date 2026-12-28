@@ -102,7 +102,9 @@ def _detect_left_lane(
     cand_left = left[mask]
     cand_h = node_headings[mask]
     # Prefer an opposing lane (pi diff), else same-direction adjacent left lane.
-    opp_diff = np.abs(((cand_h - (heading_rad + math.pi) + math.pi) % (2 * math.pi)) - math.pi)
+    opp_diff = np.abs(
+        ((cand_h - (heading_rad + math.pi) + math.pi) % (2 * math.pi)) - math.pi
+    )
     same_diff = np.abs(((cand_h - heading_rad + math.pi) % (2 * math.pi)) - math.pi)
     opp_mask = opp_diff <= 0.35
     if np.any(opp_mask):
@@ -140,8 +142,7 @@ def find_straight_corridors(
     def _is_straight_edge(u: str, v: str) -> bool:
         edge = graph.edges[u, v]
         return (
-            edge.get("edge_kind") == "forward"
-            or edge.get("turn_class") == "straight"
+            edge.get("edge_kind") == "forward" or edge.get("turn_class") == "straight"
         )
 
     def _xy(n: str) -> np.ndarray:

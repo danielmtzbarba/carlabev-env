@@ -48,9 +48,7 @@ FLOW_ARROW_STYLES = {
 }
 
 
-def _load_or_build_graph(
-    town_name: str = DEFAULT_TOWN_NAME, *, rebuild: bool = False
-):
+def _load_or_build_graph(town_name: str = DEFAULT_TOWN_NAME, *, rebuild: bool = False):
     if rebuild:
         return build_lane_graph(town_name)
     return load_lane_graph(town_name)

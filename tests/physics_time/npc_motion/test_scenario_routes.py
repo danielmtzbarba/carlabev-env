@@ -101,7 +101,9 @@ def test_jaywalk_pedestrian_waits_at_rest_then_crosses():
             if ped.behavior_state == "cleared":
                 break
         assert ped.behavior_state == "cleared", ped.behavior_state
-        crossed_m = float(((ctrl.x_m - x_start) ** 2 + (ctrl.y_m - y_start) ** 2) ** 0.5)
+        crossed_m = float(
+            ((ctrl.x_m - x_start) ** 2 + (ctrl.y_m - y_start) ** 2) ** 0.5
+        )
         assert crossed_m > 2.5, f"pedestrian only moved {crossed_m:.2f} m"
     finally:
         env.close()

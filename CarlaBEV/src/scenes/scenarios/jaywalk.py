@@ -58,9 +58,7 @@ class JaywalkScenario(Scenario):
             kwargs.get(k) is not None for k in ("anchor", "anchor_x", "anchor_y")
         )
 
-    def _select_corridor(
-        self, kwargs: dict, np_rng
-    ) -> StraightCorridor:
+    def _select_corridor(self, kwargs: dict, np_rng) -> StraightCorridor:
         corridors = find_straight_corridors(self.map_name, min_length_m=95.0)
         if not corridors:
             raise RuntimeError(

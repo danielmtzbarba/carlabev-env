@@ -46,7 +46,9 @@ def test_red_light_runner_templates_per_town(town: str):
 
 def test_explicit_anchor_preserves_northbound_orientation():
     jw = JaywalkScenario(map_size=128, map_name="Town01")
-    jw_actors, _ = jw.sample(level=1, anchor=(6820.0, 7600.0), np_rng=np.random.default_rng(0))
+    jw_actors, _ = jw.sample(
+        level=1, anchor=(6820.0, 7600.0), np_rng=np.random.default_rng(0)
+    )
     assert jw.last_loaded_context["heading_rad"] == pytest.approx(-math.pi / 2.0)
     assert jw.last_loaded_context["corridor_id"] is None
     ego_rx, ego_ry, _, _ = jw_actors["agent"]
@@ -54,7 +56,9 @@ def test_explicit_anchor_preserves_northbound_orientation():
     assert ego_ry[-1] < ego_ry[0]
 
     lb = LeadBrakeScenario(map_size=128, map_name="Town01")
-    lb_actors, _ = lb.sample(level=2, anchor=(6820.0, 7600.0), np_rng=np.random.default_rng(0))
+    lb_actors, _ = lb.sample(
+        level=2, anchor=(6820.0, 7600.0), np_rng=np.random.default_rng(0)
+    )
     assert lb.last_loaded_context["heading_rad"] == pytest.approx(-math.pi / 2.0)
     assert lb.last_loaded_context["corridor_id"] is None
     ego_rx, ego_ry, _, _ = lb_actors["agent"]
@@ -62,7 +66,9 @@ def test_explicit_anchor_preserves_northbound_orientation():
     assert ego_ry[-1] < ego_ry[0]
 
 
-def _rollout_hazard_trace(env: CarlaBEV, opts: dict, seed: int, action: np.ndarray, steps: int = 35):
+def _rollout_hazard_trace(
+    env: CarlaBEV, opts: dict, seed: int, action: np.ndarray, steps: int = 35
+):
     env.reset(seed=seed, options=opts)
     trace = []
     for _ in range(steps):
@@ -159,7 +165,11 @@ def test_multi_town_scenario_firing_and_high_levels(town: str):
         # Firing check across all 3 families in reactive mode
         fired_total = 0
         total_runs = 0
-        for family, level in (("jaywalk", 1), ("lead_brake", 1), ("red_light_runner", 1)):
+        for family, level in (
+            ("jaywalk", 1),
+            ("lead_brake", 1),
+            ("red_light_runner", 1),
+        ):
             for seed in range(2):
                 opts = build_scenario_config_options(
                     ScenarioConfigReset(
@@ -172,7 +182,9 @@ def test_multi_town_scenario_firing_and_high_levels(town: str):
                 info = {}
                 while not done:
                     ap = pol.act(env)
-                    v = float(getattr(env.map.hero, "v_mps", getattr(env.map.hero, "v", 0.0)))
+                    v = float(
+                        getattr(env.map.hero, "v_mps", getattr(env.map.hero, "v", 0.0))
+                    )
                     gas = 0.7 if v < 10.0 else 0.0
                     _, _, term, trunc, info = env.step(
                         np.array([gas, float(ap[1]), 0.0], dtype=np.float32)

@@ -82,9 +82,7 @@ def _filter_to_main_scc(
 ) -> dict[str, dict]:
     """Filter excluded roads and restrict to the largest strongly connected component."""
     candidates = {
-        lane["id"]: lane
-        for lane in raw_lanes
-        if lane["road_id"] not in excluded_roads
+        lane["id"]: lane for lane in raw_lanes if lane["road_id"] not in excluded_roads
     }
     if not candidates:
         return {}

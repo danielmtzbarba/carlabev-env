@@ -3,7 +3,7 @@ import pygame
 import numpy as np
 from PIL import Image
 
-from CarlaBEV.envs.geometry import DEFAULT_METRIC_FRAME
+from CarlaBEV.envs.geometry import DEFAULT_METRIC_FRAME, MetricFrame
 from CarlaBEV.semantics import MAP_LABEL_TO_CLASS, semantic_color_array
 
 # Dynamically resolve asset path relative to this file's location (CarlaBEV/envs/utils.py -> CarlaBEV/assets)
@@ -53,7 +53,11 @@ def load_map(map_name, size, metric=None, *, return_labels=False):
     Returns ``(semantic_rgb, rgb_surface, planning_map)`` and, with
     ``return_labels=True``, additionally the raw semantic label array (0/127/255).
     """
-    metric = metric if metric is not None else DEFAULT_METRIC_FRAME
+    if metric is None:
+        try:
+            metric = MetricFrame.for_map(map_name, size)
+        except ValueError:
+            metric = DEFAULT_METRIC_FRAME
     map_path = os.path.join(asset_path, map_name, f"{map_name}-{size}-sem.png")
     labels = np.array(Image.open(map_path))
     arr = map_to_rgb(labels)
@@ -61,14 +65,23 @@ def load_map(map_name, size, metric=None, *, return_labels=False):
     map_path = os.path.join(asset_path, map_name, f"{map_name}-{size}-rgb.png")
     map_img = pygame.image.load(map_path)
 
-    # Planning Map
-    map_path = os.path.join(asset_path, map_name, f"{map_name}-1024-sem.png")
-    planning_map = Image.open(map_path)
-    x, y = planning_map.size
-    scale = metric.raw_to_surface_scale
-    pmap = np.array(
-        planning_map.resize((int(x / scale), int(y / scale))), dtype=np.uint8
-    )
+    # Planning Map (prefer 1024-sem.png when present; otherwise use the
+    # surface-scale semantic raster directly so towns without 1024 assets work).
+    raw_sem_path = os.path.join(asset_path, map_name, f"{map_name}-1024-sem.png")
+    if os.path.isfile(raw_sem_path):
+        planning_map = Image.open(raw_sem_path)
+        x, y = planning_map.size
+        scale = metric.raw_to_surface_scale
+        pmap = np.array(
+            planning_map.resize((int(x / scale), int(y / scale))), dtype=np.uint8
+        )
+    elif int(size) == int(metric.surface_size):
+        pmap = np.array(labels, dtype=np.uint8, copy=True)
+    else:
+        surf_sem_path = os.path.join(
+            asset_path, map_name, f"{map_name}-{metric.surface_size}-sem.png"
+        )
+        pmap = np.array(Image.open(surf_sem_path), dtype=np.uint8)
     if return_labels:
         return arr, map_img, pmap, labels
     return arr, map_img, pmap

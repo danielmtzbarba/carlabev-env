@@ -1,0 +1,1666 @@
+{
+  "schema_version": 1,
+  "town": "Town02",
+  "resolved_map": "Town02_Opt",
+  "carla_server": "1.0",
+  "carla_client": "1.0",
+  "frame": {
+    "units": "m",
+    "offset_x_m": 32.0,
+    "offset_y_m": 288.0,
+    "sim_x": "carla_y + 32.0",
+    "sim_y": "288.0 - carla_x"
+  },
+  "groups": [
+    {
+      "id": "group_00",
+      "junction_id": 20,
+      "light_ids": [
+        "group_00:p0:14:1",
+        "group_00:p1:10:1",
+        "group_00:p2:13:-1"
+      ],
+      "size": 3,
+      "cycle_period_s": 45.0
+    },
+    {
+      "id": "group_01",
+      "junction_id": 76,
+      "light_ids": [
+        "group_01:p0:7:-1",
+        "group_01:p1:11:-1",
+        "group_01:p2:8:1"
+      ],
+      "size": 3,
+      "cycle_period_s": 45.0
+    },
+    {
+      "id": "group_02",
+      "junction_id": 132,
+      "light_ids": [
+        "group_02:p0:10:-1",
+        "group_02:p1:9:1",
+        "group_02:p2:11:1"
+      ],
+      "size": 3,
+      "cycle_period_s": 45.0
+    },
+    {
+      "id": "group_03",
+      "junction_id": 188,
+      "light_ids": [
+        "group_03:p0:4:-1",
+        "group_03:p1:8:-1",
+        "group_03:p2:5:1"
+      ],
+      "size": 3,
+      "cycle_period_s": 45.0
+    },
+    {
+      "id": "group_04",
+      "junction_id": 242,
+      "light_ids": [
+        "group_04:p0:15:1",
+        "group_04:p1:6:-1",
+        "group_04:p2:14:-1"
+      ],
+      "size": 3,
+      "cycle_period_s": 45.0
+    },
+    {
+      "id": "group_05",
+      "junction_id": 298,
+      "light_ids": [
+        "group_05:p0:5:-1",
+        "group_05:p1:9:-1",
+        "group_05:p2:6:1"
+      ],
+      "size": 3,
+      "cycle_period_s": 45.0
+    },
+    {
+      "id": "group_06",
+      "junction_id": 349,
+      "light_ids": [
+        "group_06:p0:19:1",
+        "group_06:p1:7:1",
+        "group_06:p2:18:-1"
+      ],
+      "size": 3,
+      "cycle_period_s": 45.0
+    },
+    {
+      "id": "group_07",
+      "junction_id": 400,
+      "light_ids": [
+        "group_07:p0:0:-1",
+        "group_07:p1:4:1",
+        "group_07:p2:1:1"
+      ],
+      "size": 3,
+      "cycle_period_s": 45.0
+    }
+  ],
+  "lights": [
+    {
+      "id": "group_00:p0:14:1",
+      "group_id": "group_00",
+      "cycle": {
+        "green_s": 10.0,
+        "yellow_s": 3.0,
+        "all_red_clearance_s": 2.0,
+        "effective_red_s": 32.0,
+        "period_s": 45.0,
+        "phase_offset_s": 0.0
+      },
+      "opendrive_id": "458",
+      "pole_index": 0,
+      "junction_id": 20,
+      "pole_sim_xy": [
+        258.18,
+        101.05
+      ],
+      "pole_heading_rad": 1.5708,
+      "trigger_volume": {
+        "sim_x": 250.877,
+        "sim_y": 98.35,
+        "extent_x_m": 1.0,
+        "extent_y_m": 0.5,
+        "extent_z_m": 1.0
+      },
+      "green_time_s": 10.0,
+      "yellow_time_s": 3.0,
+      "red_time_s": 2.0,
+      "initial_state": "yellow",
+      "stop_waypoints": [
+        {
+          "lane": "14:1",
+          "road_id": 14,
+          "section_id": 0,
+          "lane_id": 1,
+          "s": 11.473,
+          "width_m": 4.0,
+          "junction_id": null,
+          "sim_x": 250.878,
+          "sim_y": 98.307,
+          "heading_rad": -0.0002,
+          "controls_heading": "east",
+          "orientation": "vertical"
+        }
+      ],
+      "affected_lanes": [
+        {
+          "lane": "31:1",
+          "road_id": 31,
+          "lane_id": 1,
+          "s_min": 15.7,
+          "s_max": 15.7,
+          "waypoint_count": 1
+        },
+        {
+          "lane": "68:1",
+          "road_id": 68,
+          "lane_id": 1,
+          "s_min": 13.335,
+          "s_max": 13.335,
+          "waypoint_count": 1
+        }
+      ]
+    },
+    {
+      "id": "group_00:p1:10:1",
+      "group_id": "group_00",
+      "cycle": {
+        "green_s": 10.0,
+        "yellow_s": 3.0,
+        "all_red_clearance_s": 2.0,
+        "effective_red_s": 32.0,
+        "period_s": 45.0,
+        "phase_offset_s": 15.0
+      },
+      "opendrive_id": "457",
+      "pole_index": 1,
+      "junction_id": 20,
+      "pole_sim_xy": [
+        275.74,
+        108.78
+      ],
+      "pole_heading_rad": 0.0,
+      "trigger_volume": {
+        "sim_x": 273.04,
+        "sim_y": 116.043,
+        "extent_x_m": 1.0,
+        "extent_y_m": 0.5,
+        "extent_z_m": 1.0
+      },
+      "green_time_s": 10.0,
+      "yellow_time_s": 3.0,
+      "red_time_s": 2.0,
+      "initial_state": "red",
+      "stop_waypoints": [
+        {
+          "lane": "10:1",
+          "road_id": 10,
+          "section_id": 0,
+          "lane_id": 1,
+          "s": 10.562,
+          "width_m": 4.0,
+          "junction_id": null,
+          "sim_x": 272.948,
+          "sim_y": 116.043,
+          "heading_rad": -1.5702,
+          "controls_heading": "north",
+          "orientation": "horizontal"
+        }
+      ],
+      "affected_lanes": [
+        {
+          "lane": "55:1",
+          "road_id": 55,
+          "lane_id": 1,
+          "s_min": 14.137,
+          "s_max": 14.137,
+          "waypoint_count": 1
+        },
+        {
+          "lane": "62:1",
+          "road_id": 62,
+          "lane_id": 1,
+          "s_min": 14.051,
+          "s_max": 14.051,
+          "waypoint_count": 1
+        }
+      ]
+    },
+    {
+      "id": "group_00:p2:13:-1",
+      "group_id": "group_00",
+      "cycle": {
+        "green_s": 10.0,
+        "yellow_s": 3.0,
+        "all_red_clearance_s": 2.0,
+        "effective_red_s": 32.0,
+        "period_s": 45.0,
+        "phase_offset_s": 30.0
+      },
+      "opendrive_id": "456",
+      "pole_index": 2,
+      "junction_id": 20,
+      "pole_sim_xy": [
+        282.81,
+        91.79
+      ],
+      "pole_heading_rad": -1.5708,
+      "trigger_volume": {
+        "sim_x": 290.476,
+        "sim_y": 94.19,
+        "extent_x_m": 1.0,
+        "extent_y_m": 0.5,
+        "extent_z_m": 1.0
+      },
+      "green_time_s": 10.0,
+      "yellow_time_s": 3.0,
+      "red_time_s": 2.0,
+      "initial_state": "red",
+      "stop_waypoints": [
+        {
+          "lane": "13:-1",
+          "road_id": 13,
+          "section_id": 0,
+          "lane_id": -1,
+          "s": 36.105,
+          "width_m": 4.0,
+          "junction_id": null,
+          "sim_x": 290.476,
+          "sim_y": 94.305,
+          "heading_rad": -3.1409,
+          "controls_heading": "west",
+          "orientation": "vertical"
+        }
+      ],
+      "affected_lanes": [
+        {
+          "lane": "32:-1",
+          "road_id": 32,
+          "lane_id": -1,
+          "s_min": 1.23,
+          "s_max": 1.23,
+          "waypoint_count": 1
+        },
+        {
+          "lane": "47:-1",
+          "road_id": 47,
+          "lane_id": -1,
+          "s_min": 1.6,
+          "s_max": 1.6,
+          "waypoint_count": 1
+        }
+      ]
+    },
+    {
+      "id": "group_01:p0:7:-1",
+      "group_id": "group_01",
+      "cycle": {
+        "green_s": 10.0,
+        "yellow_s": 3.0,
+        "all_red_clearance_s": 2.0,
+        "effective_red_s": 32.0,
+        "period_s": 45.0,
+        "phase_offset_s": 0.0
+      },
+      "opendrive_id": "459",
+      "pole_index": 0,
+      "junction_id": 76,
+      "pole_sim_xy": [
+        283.76,
+        239.47
+      ],
+      "pole_heading_rad": -1.5708,
+      "trigger_volume": {
+        "sim_x": 291.148,
+        "sim_y": 242.07,
+        "extent_x_m": 1.0,
+        "extent_y_m": 0.5,
+        "extent_z_m": 1.0
+      },
+      "green_time_s": 10.0,
+      "yellow_time_s": 3.0,
+      "red_time_s": 2.0,
+      "initial_state": "yellow",
+      "stop_waypoints": [
+        {
+          "lane": "7:-1",
+          "road_id": 7,
+          "section_id": 0,
+          "lane_id": -1,
+          "s": 36.812,
+          "width_m": 4.0,
+          "junction_id": null,
+          "sim_x": 291.148,
+          "sim_y": 242.144,
+          "heading_rad": 3.1415,
+          "controls_heading": "west",
+          "orientation": "vertical"
+        }
+      ],
+      "affected_lanes": [
+        {
+          "lane": "107:-1",
+          "road_id": 107,
+          "lane_id": -1,
+          "s_min": 1.35,
+          "s_max": 1.35,
+          "waypoint_count": 1
+        },
+        {
+          "lane": "93:-1",
+          "road_id": 93,
+          "lane_id": -1,
+          "s_min": 1.12,
+          "s_max": 1.12,
+          "waypoint_count": 1
+        }
+      ]
+    },
+    {
+      "id": "group_01:p1:11:-1",
+      "group_id": "group_01",
+      "cycle": {
+        "green_s": 10.0,
+        "yellow_s": 3.0,
+        "all_red_clearance_s": 2.0,
+        "effective_red_s": 32.0,
+        "period_s": 45.0,
+        "phase_offset_s": 15.0
+      },
+      "opendrive_id": "460",
+      "pole_index": 1,
+      "junction_id": 76,
+      "pole_sim_xy": [
+        266.2,
+        231.74
+      ],
+      "pole_heading_rad": -3.1416,
+      "trigger_volume": {
+        "sim_x": 268.799,
+        "sim_y": 224.367,
+        "extent_x_m": 1.0,
+        "extent_y_m": 0.5,
+        "extent_z_m": 1.0
+      },
+      "green_time_s": 10.0,
+      "yellow_time_s": 3.0,
+      "red_time_s": 2.0,
+      "initial_state": "red",
+      "stop_waypoints": [
+        {
+          "lane": "11:-1",
+          "road_id": 11,
+          "section_id": 0,
+          "lane_id": -1,
+          "s": 61.348,
+          "width_m": 4.0,
+          "junction_id": null,
+          "sim_x": 268.882,
+          "sim_y": 224.366,
+          "heading_rad": 1.5714,
+          "controls_heading": "south",
+          "orientation": "horizontal"
+        }
+      ],
+      "affected_lanes": [
+        {
+          "lane": "118:-1",
+          "road_id": 118,
+          "lane_id": -1,
+          "s_min": 3.348,
+          "s_max": 3.348,
+          "waypoint_count": 1
+        },
+        {
+          "lane": "99:-1",
+          "road_id": 99,
+          "lane_id": -1,
+          "s_min": 2.74,
+          "s_max": 2.74,
+          "waypoint_count": 1
+        }
+      ]
+    },
+    {
+      "id": "group_01:p2:8:1",
+      "group_id": "group_01",
+      "cycle": {
+        "green_s": 10.0,
+        "yellow_s": 3.0,
+        "all_red_clearance_s": 2.0,
+        "effective_red_s": 32.0,
+        "period_s": 45.0,
+        "phase_offset_s": 30.0
+      },
+      "opendrive_id": "461",
+      "pole_index": 2,
+      "junction_id": 76,
+      "pole_sim_xy": [
+        259.13,
+        248.73
+      ],
+      "pole_heading_rad": 1.5708,
+      "trigger_volume": {
+        "sim_x": 251.928,
+        "sim_y": 246.23,
+        "extent_x_m": 1.0,
+        "extent_y_m": 0.5,
+        "extent_z_m": 1.0
+      },
+      "green_time_s": 10.0,
+      "yellow_time_s": 3.0,
+      "red_time_s": 2.0,
+      "initial_state": "red",
+      "stop_waypoints": [
+        {
+          "lane": "8:1",
+          "road_id": 8,
+          "section_id": 0,
+          "lane_id": 1,
+          "s": 7.662,
+          "width_m": 4.0,
+          "junction_id": null,
+          "sim_x": 251.928,
+          "sim_y": 246.147,
+          "heading_rad": -0.0001,
+          "controls_heading": "east",
+          "orientation": "vertical"
+        }
+      ],
+      "affected_lanes": [
+        {
+          "lane": "131:1",
+          "road_id": 131,
+          "lane_id": 1,
+          "s_min": 17.482,
+          "s_max": 17.482,
+          "waypoint_count": 1
+        },
+        {
+          "lane": "92:1",
+          "road_id": 92,
+          "lane_id": 1,
+          "s_min": 16.32,
+          "s_max": 16.32,
+          "waypoint_count": 1
+        }
+      ]
+    },
+    {
+      "id": "group_02:p0:10:-1",
+      "group_id": "group_02",
+      "cycle": {
+        "green_s": 10.0,
+        "yellow_s": 3.0,
+        "all_red_clearance_s": 2.0,
+        "effective_red_s": 32.0,
+        "period_s": 45.0,
+        "phase_offset_s": 0.0
+      },
+      "opendrive_id": "464",
+      "pole_index": 0,
+      "junction_id": 132,
+      "pole_sim_xy": [
+        266.222,
+        140.89
+      ],
+      "pole_heading_rad": -3.1416,
+      "trigger_volume": {
+        "sim_x": 268.722,
+        "sim_y": 133.299,
+        "extent_x_m": 1.0,
+        "extent_y_m": 0.5,
+        "extent_z_m": 1.0
+      },
+      "green_time_s": 10.0,
+      "yellow_time_s": 3.0,
+      "red_time_s": 2.0,
+      "initial_state": "yellow",
+      "stop_waypoints": [
+        {
+          "lane": "10:-1",
+          "road_id": 10,
+          "section_id": 0,
+          "lane_id": -1,
+          "s": 27.82,
+          "width_m": 4.0,
+          "junction_id": null,
+          "sim_x": 268.938,
+          "sim_y": 133.299,
+          "heading_rad": 1.5714,
+          "controls_heading": "south",
+          "orientation": "horizontal"
+        }
+      ],
+      "affected_lanes": [
+        {
+          "lane": "157:-1",
+          "road_id": 157,
+          "lane_id": -1,
+          "s_min": 1.37,
+          "s_max": 1.37,
+          "waypoint_count": 1
+        },
+        {
+          "lane": "177:-1",
+          "road_id": 177,
+          "lane_id": -1,
+          "s_min": 1.16,
+          "s_max": 1.16,
+          "waypoint_count": 1
+        }
+      ]
+    },
+    {
+      "id": "group_02:p1:9:1",
+      "group_id": "group_02",
+      "cycle": {
+        "green_s": 10.0,
+        "yellow_s": 3.0,
+        "all_red_clearance_s": 2.0,
+        "effective_red_s": 32.0,
+        "period_s": 45.0,
+        "phase_offset_s": 15.0
+      },
+      "opendrive_id": "463",
+      "pole_index": 1,
+      "junction_id": 132,
+      "pole_sim_xy": [
+        258.56,
+        158.45
+      ],
+      "pole_heading_rad": 1.5708,
+      "trigger_volume": {
+        "sim_x": 251.193,
+        "sim_y": 155.95,
+        "extent_x_m": 1.0,
+        "extent_y_m": 0.5,
+        "extent_z_m": 1.0
+      },
+      "green_time_s": 10.0,
+      "yellow_time_s": 3.0,
+      "red_time_s": 2.0,
+      "initial_state": "red",
+      "stop_waypoints": [
+        {
+          "lane": "9:1",
+          "road_id": 9,
+          "section_id": 0,
+          "lane_id": 1,
+          "s": 10.985,
+          "width_m": 4.0,
+          "junction_id": null,
+          "sim_x": 251.193,
+          "sim_y": 155.87,
+          "heading_rad": 0.001,
+          "controls_heading": "east",
+          "orientation": "vertical"
+        }
+      ],
+      "affected_lanes": [
+        {
+          "lane": "142:1",
+          "road_id": 142,
+          "lane_id": 1,
+          "s_min": 13.602,
+          "s_max": 13.602,
+          "waypoint_count": 1
+        },
+        {
+          "lane": "148:1",
+          "road_id": 148,
+          "lane_id": 1,
+          "s_min": 13.261,
+          "s_max": 13.261,
+          "waypoint_count": 1
+        }
+      ]
+    },
+    {
+      "id": "group_02:p2:11:1",
+      "group_id": "group_02",
+      "cycle": {
+        "green_s": 10.0,
+        "yellow_s": 3.0,
+        "all_red_clearance_s": 2.0,
+        "effective_red_s": 32.0,
+        "period_s": 45.0,
+        "phase_offset_s": 30.0
+      },
+      "opendrive_id": "462",
+      "pole_index": 2,
+      "junction_id": 132,
+      "pole_sim_xy": [
+        275.817,
+        165.52
+      ],
+      "pole_heading_rad": -0.0,
+      "trigger_volume": {
+        "sim_x": 273.118,
+        "sim_y": 172.918,
+        "extent_x_m": 1.0,
+        "extent_y_m": 0.5,
+        "extent_z_m": 1.0
+      },
+      "green_time_s": 10.0,
+      "yellow_time_s": 3.0,
+      "red_time_s": 2.0,
+      "initial_state": "red",
+      "stop_waypoints": [
+        {
+          "lane": "11:1",
+          "road_id": 11,
+          "section_id": 0,
+          "lane_id": 1,
+          "s": 9.897,
+          "width_m": 4.0,
+          "junction_id": null,
+          "sim_x": 272.913,
+          "sim_y": 172.918,
+          "heading_rad": -1.5702,
+          "controls_heading": "north",
+          "orientation": "horizontal"
+        }
+      ],
+      "affected_lanes": [
+        {
+          "lane": "134:1",
+          "road_id": 134,
+          "lane_id": 1,
+          "s_min": 13.925,
+          "s_max": 13.925,
+          "waypoint_count": 1
+        },
+        {
+          "lane": "178:1",
+          "road_id": 178,
+          "lane_id": 1,
+          "s_min": 16.72,
+          "s_max": 16.72,
+          "waypoint_count": 1
+        }
+      ]
+    },
+    {
+      "id": "group_03:p0:4:-1",
+      "group_id": "group_03",
+      "cycle": {
+        "green_s": 10.0,
+        "yellow_s": 3.0,
+        "all_red_clearance_s": 2.0,
+        "effective_red_s": 32.0,
+        "period_s": 45.0,
+        "phase_offset_s": 0.0
+      },
+      "opendrive_id": "465",
+      "pole_index": 0,
+      "junction_id": 188,
+      "pole_sim_xy": [
+        226.29,
+        257.04
+      ],
+      "pole_heading_rad": 0.0,
+      "trigger_volume": {
+        "sim_x": 223.69,
+        "sim_y": 264.308,
+        "extent_x_m": 1.0,
+        "extent_y_m": 0.5,
+        "extent_z_m": 1.0
+      },
+      "green_time_s": 10.0,
+      "yellow_time_s": 3.0,
+      "red_time_s": 2.0,
+      "initial_state": "yellow",
+      "stop_waypoints": [
+        {
+          "lane": "4:-1",
+          "road_id": 4,
+          "section_id": 0,
+          "lane_id": -1,
+          "s": 20.292,
+          "width_m": 4.0,
+          "junction_id": null,
+          "sim_x": 223.563,
+          "sim_y": 264.309,
+          "heading_rad": -1.5703,
+          "controls_heading": "north",
+          "orientation": "horizontal"
+        }
+      ],
+      "affected_lanes": [
+        {
+          "lane": "199:-1",
+          "road_id": 199,
+          "lane_id": -1,
+          "s_min": 1.85,
+          "s_max": 1.85,
+          "waypoint_count": 1
+        },
+        {
+          "lane": "232:-1",
+          "road_id": 232,
+          "lane_id": -1,
+          "s_min": 1.61,
+          "s_max": 1.61,
+          "waypoint_count": 1
+        }
+      ]
+    },
+    {
+      "id": "group_03:p1:8:-1",
+      "group_id": "group_03",
+      "cycle": {
+        "green_s": 10.0,
+        "yellow_s": 3.0,
+        "all_red_clearance_s": 2.0,
+        "effective_red_s": 32.0,
+        "period_s": 45.0,
+        "phase_offset_s": 15.0
+      },
+      "opendrive_id": "466",
+      "pole_index": 1,
+      "junction_id": 188,
+      "pole_sim_xy": [
+        235.28,
+        239.48
+      ],
+      "pole_heading_rad": -1.5708,
+      "trigger_volume": {
+        "sim_x": 242.794,
+        "sim_y": 241.98,
+        "extent_x_m": 1.0,
+        "extent_y_m": 0.5,
+        "extent_z_m": 1.0
+      },
+      "green_time_s": 10.0,
+      "yellow_time_s": 3.0,
+      "red_time_s": 2.0,
+      "initial_state": "red",
+      "stop_waypoints": [
+        {
+          "lane": "8:-1",
+          "road_id": 8,
+          "section_id": 0,
+          "lane_id": -1,
+          "s": 16.796,
+          "width_m": 4.0,
+          "junction_id": null,
+          "sim_x": 242.794,
+          "sim_y": 242.148,
+          "heading_rad": 3.1415,
+          "controls_heading": "west",
+          "orientation": "vertical"
+        }
+      ],
+      "affected_lanes": [
+        {
+          "lane": "216:-1",
+          "road_id": 216,
+          "lane_id": -1,
+          "s_min": 1.297,
+          "s_max": 1.297,
+          "waypoint_count": 1
+        },
+        {
+          "lane": "236:-1",
+          "road_id": 236,
+          "lane_id": -1,
+          "s_min": 1.14,
+          "s_max": 1.14,
+          "waypoint_count": 1
+        }
+      ]
+    },
+    {
+      "id": "group_03:p2:5:1",
+      "group_id": "group_03",
+      "cycle": {
+        "green_s": 10.0,
+        "yellow_s": 3.0,
+        "all_red_clearance_s": 2.0,
+        "effective_red_s": 32.0,
+        "period_s": 45.0,
+        "phase_offset_s": 30.0
+      },
+      "opendrive_id": "467",
+      "pole_index": 2,
+      "junction_id": 188,
+      "pole_sim_xy": [
+        217.03,
+        229.95
+      ],
+      "pole_heading_rad": 3.1416,
+      "trigger_volume": {
+        "sim_x": 219.63,
+        "sim_y": 222.618,
+        "extent_x_m": 1.0,
+        "extent_y_m": 0.5,
+        "extent_z_m": 1.0
+      },
+      "green_time_s": 10.0,
+      "yellow_time_s": 3.0,
+      "red_time_s": 2.0,
+      "initial_state": "red",
+      "stop_waypoints": [
+        {
+          "lane": "5:1",
+          "road_id": 5,
+          "section_id": 0,
+          "lane_id": 1,
+          "s": 12.682,
+          "width_m": 4.0,
+          "junction_id": null,
+          "sim_x": 219.582,
+          "sim_y": 222.617,
+          "heading_rad": 1.5713,
+          "controls_heading": "south",
+          "orientation": "horizontal"
+        }
+      ],
+      "affected_lanes": [
+        {
+          "lane": "200:1",
+          "road_id": 200,
+          "lane_id": 1,
+          "s_min": 16.33,
+          "s_max": 16.33,
+          "waypoint_count": 1
+        },
+        {
+          "lane": "224:1",
+          "road_id": 224,
+          "lane_id": 1,
+          "s_min": 13.609,
+          "s_max": 13.609,
+          "waypoint_count": 1
+        }
+      ]
+    },
+    {
+      "id": "group_04:p0:15:1",
+      "group_id": "group_04",
+      "cycle": {
+        "green_s": 10.0,
+        "yellow_s": 3.0,
+        "all_red_clearance_s": 2.0,
+        "effective_red_s": 32.0,
+        "period_s": 45.0,
+        "phase_offset_s": 0.0
+      },
+      "opendrive_id": "470",
+      "pole_index": 0,
+      "junction_id": 242,
+      "pole_sim_xy": [
+        208.77,
+        101.05
+      ],
+      "pole_heading_rad": 1.5708,
+      "trigger_volume": {
+        "sim_x": 201.372,
+        "sim_y": 98.45,
+        "extent_x_m": 1.0,
+        "extent_y_m": 0.5,
+        "extent_z_m": 1.0
+      },
+      "green_time_s": 10.0,
+      "yellow_time_s": 3.0,
+      "red_time_s": 2.0,
+      "initial_state": "yellow",
+      "stop_waypoints": [
+        {
+          "lane": "15:1",
+          "road_id": 15,
+          "section_id": 0,
+          "lane_id": 1,
+          "s": 11.716,
+          "width_m": 4.0,
+          "junction_id": null,
+          "sim_x": 201.375,
+          "sim_y": 98.318,
+          "heading_rad": -0.0002,
+          "controls_heading": "east",
+          "orientation": "vertical"
+        }
+      ],
+      "affected_lanes": [
+        {
+          "lane": "245:1",
+          "road_id": 245,
+          "lane_id": 1,
+          "s_min": 13.093,
+          "s_max": 13.093,
+          "waypoint_count": 1
+        },
+        {
+          "lane": "277:1",
+          "road_id": 277,
+          "lane_id": 1,
+          "s_min": 16.47,
+          "s_max": 16.47,
+          "waypoint_count": 1
+        }
+      ]
+    },
+    {
+      "id": "group_04:p1:6:-1",
+      "group_id": "group_04",
+      "cycle": {
+        "green_s": 10.0,
+        "yellow_s": 3.0,
+        "all_red_clearance_s": 2.0,
+        "effective_red_s": 32.0,
+        "period_s": 45.0,
+        "phase_offset_s": 15.0
+      },
+      "opendrive_id": "469",
+      "pole_index": 1,
+      "junction_id": 242,
+      "pole_sim_xy": [
+        226.33,
+        108.78
+      ],
+      "pole_heading_rad": 0.0,
+      "trigger_volume": {
+        "sim_x": 223.829,
+        "sim_y": 115.931,
+        "extent_x_m": 1.0,
+        "extent_y_m": 0.5,
+        "extent_z_m": 1.0
+      },
+      "green_time_s": 10.0,
+      "yellow_time_s": 3.0,
+      "red_time_s": 2.0,
+      "initial_state": "red",
+      "stop_waypoints": [
+        {
+          "lane": "6:-1",
+          "road_id": 6,
+          "section_id": 0,
+          "lane_id": -1,
+          "s": 26.969,
+          "width_m": 4.0,
+          "junction_id": null,
+          "sim_x": 223.631,
+          "sim_y": 115.931,
+          "heading_rad": -1.5703,
+          "controls_heading": "north",
+          "orientation": "horizontal"
+        }
+      ],
+      "affected_lanes": [
+        {
+          "lane": "252:-1",
+          "road_id": 252,
+          "lane_id": -1,
+          "s_min": 1.93,
+          "s_max": 1.93,
+          "waypoint_count": 1
+        },
+        {
+          "lane": "283:-1",
+          "road_id": 283,
+          "lane_id": -1,
+          "s_min": 1.63,
+          "s_max": 1.63,
+          "waypoint_count": 1
+        }
+      ]
+    },
+    {
+      "id": "group_04:p2:14:-1",
+      "group_id": "group_04",
+      "cycle": {
+        "green_s": 10.0,
+        "yellow_s": 3.0,
+        "all_red_clearance_s": 2.0,
+        "effective_red_s": 32.0,
+        "period_s": 45.0,
+        "phase_offset_s": 30.0
+      },
+      "opendrive_id": "468",
+      "pole_index": 2,
+      "junction_id": 242,
+      "pole_sim_xy": [
+        233.4,
+        91.79
+      ],
+      "pole_heading_rad": -1.5708,
+      "trigger_volume": {
+        "sim_x": 240.789,
+        "sim_y": 94.29,
+        "extent_x_m": 1.0,
+        "extent_y_m": 0.5,
+        "extent_z_m": 1.0
+      },
+      "green_time_s": 10.0,
+      "yellow_time_s": 3.0,
+      "red_time_s": 2.0,
+      "initial_state": "red",
+      "stop_waypoints": [
+        {
+          "lane": "14:-1",
+          "road_id": 14,
+          "section_id": 0,
+          "lane_id": -1,
+          "s": 21.561,
+          "width_m": 4.0,
+          "junction_id": null,
+          "sim_x": 240.789,
+          "sim_y": 94.309,
+          "heading_rad": 3.1414,
+          "controls_heading": "west",
+          "orientation": "vertical"
+        }
+      ],
+      "affected_lanes": [
+        {
+          "lane": "276:-1",
+          "road_id": 276,
+          "lane_id": -1,
+          "s_min": 2.06,
+          "s_max": 2.06,
+          "waypoint_count": 1
+        },
+        {
+          "lane": "290:-1",
+          "road_id": 290,
+          "lane_id": -1,
+          "s_min": 2.18,
+          "s_max": 2.18,
+          "waypoint_count": 1
+        }
+      ]
+    },
+    {
+      "id": "group_05:p0:5:-1",
+      "group_id": "group_05",
+      "cycle": {
+        "green_s": 10.0,
+        "yellow_s": 3.0,
+        "all_red_clearance_s": 2.0,
+        "effective_red_s": 32.0,
+        "period_s": 45.0,
+        "phase_offset_s": 0.0
+      },
+      "opendrive_id": "472",
+      "pole_index": 0,
+      "junction_id": 298,
+      "pole_sim_xy": [
+        226.09,
+        166.63
+      ],
+      "pole_heading_rad": 0.0,
+      "trigger_volume": {
+        "sim_x": 223.69,
+        "sim_y": 173.917,
+        "extent_x_m": 1.0,
+        "extent_y_m": 0.5,
+        "extent_z_m": 1.0
+      },
+      "green_time_s": 10.0,
+      "yellow_time_s": 3.0,
+      "red_time_s": 2.0,
+      "initial_state": "yellow",
+      "stop_waypoints": [
+        {
+          "lane": "5:-1",
+          "road_id": 5,
+          "section_id": 0,
+          "lane_id": -1,
+          "s": 61.384,
+          "width_m": 4.0,
+          "junction_id": null,
+          "sim_x": 223.605,
+          "sim_y": 173.917,
+          "heading_rad": -1.5703,
+          "controls_heading": "north",
+          "orientation": "horizontal"
+        }
+      ],
+      "affected_lanes": [
+        {
+          "lane": "301:-1",
+          "road_id": 301,
+          "lane_id": -1,
+          "s_min": 3.774,
+          "s_max": 3.774,
+          "waypoint_count": 1
+        },
+        {
+          "lane": "342:-1",
+          "road_id": 342,
+          "lane_id": -1,
+          "s_min": 0.0,
+          "s_max": 0.0,
+          "waypoint_count": 1
+        }
+      ]
+    },
+    {
+      "id": "group_05:p1:9:-1",
+      "group_id": "group_05",
+      "cycle": {
+        "green_s": 10.0,
+        "yellow_s": 3.0,
+        "all_red_clearance_s": 2.0,
+        "effective_red_s": 32.0,
+        "period_s": 45.0,
+        "phase_offset_s": 15.0
+      },
+      "opendrive_id": "471",
+      "pole_index": 1,
+      "junction_id": 298,
+      "pole_sim_xy": [
+        233.82,
+        149.07
+      ],
+      "pole_heading_rad": -1.5708,
+      "trigger_volume": {
+        "sim_x": 241.329,
+        "sim_y": 151.67,
+        "extent_x_m": 1.0,
+        "extent_y_m": 0.5,
+        "extent_z_m": 1.0
+      },
+      "green_time_s": 10.0,
+      "yellow_time_s": 3.0,
+      "red_time_s": 2.0,
+      "initial_state": "red",
+      "stop_waypoints": [
+        {
+          "lane": "9:-1",
+          "road_id": 9,
+          "section_id": 0,
+          "lane_id": -1,
+          "s": 20.852,
+          "width_m": 4.0,
+          "junction_id": null,
+          "sim_x": 241.33,
+          "sim_y": 151.86,
+          "heading_rad": -3.1406,
+          "controls_heading": "west",
+          "orientation": "vertical"
+        }
+      ],
+      "affected_lanes": [
+        {
+          "lane": "308:-1",
+          "road_id": 308,
+          "lane_id": -1,
+          "s_min": 1.834,
+          "s_max": 1.834,
+          "waypoint_count": 1
+        },
+        {
+          "lane": "322:-1",
+          "road_id": 322,
+          "lane_id": -1,
+          "s_min": 1.47,
+          "s_max": 1.47,
+          "waypoint_count": 1
+        }
+      ]
+    },
+    {
+      "id": "group_05:p2:6:1",
+      "group_id": "group_05",
+      "cycle": {
+        "green_s": 10.0,
+        "yellow_s": 3.0,
+        "all_red_clearance_s": 2.0,
+        "effective_red_s": 32.0,
+        "period_s": 45.0,
+        "phase_offset_s": 30.0
+      },
+      "opendrive_id": "473",
+      "pole_index": 2,
+      "junction_id": 298,
+      "pole_sim_xy": [
+        216.83,
+        142.0
+      ],
+      "pole_heading_rad": 3.1416,
+      "trigger_volume": {
+        "sim_x": 219.531,
+        "sim_y": 134.466,
+        "extent_x_m": 1.0,
+        "extent_y_m": 0.5,
+        "extent_z_m": 1.0
+      },
+      "green_time_s": 10.0,
+      "yellow_time_s": 3.0,
+      "red_time_s": 2.0,
+      "initial_state": "red",
+      "stop_waypoints": [
+        {
+          "lane": "6:1",
+          "road_id": 6,
+          "section_id": 0,
+          "lane_id": 1,
+          "s": 8.433,
+          "width_m": 4.0,
+          "junction_id": null,
+          "sim_x": 219.623,
+          "sim_y": 134.466,
+          "heading_rad": 1.5713,
+          "controls_heading": "south",
+          "orientation": "horizontal"
+        }
+      ],
+      "affected_lanes": [
+        {
+          "lane": "317:1",
+          "road_id": 317,
+          "lane_id": 1,
+          "s_min": 13.151,
+          "s_max": 13.151,
+          "waypoint_count": 1
+        },
+        {
+          "lane": "341:1",
+          "road_id": 341,
+          "lane_id": 1,
+          "s_min": 17.9,
+          "s_max": 17.9,
+          "waypoint_count": 1
+        }
+      ]
+    },
+    {
+      "id": "group_06:p0:19:1",
+      "group_id": "group_06",
+      "cycle": {
+        "green_s": 10.0,
+        "yellow_s": 3.0,
+        "all_red_clearance_s": 2.0,
+        "effective_red_s": 32.0,
+        "period_s": 45.0,
+        "phase_offset_s": 0.0
+      },
+      "opendrive_id": "476",
+      "pole_index": 0,
+      "junction_id": 349,
+      "pole_sim_xy": [
+        331.989,
+        231.31
+      ],
+      "pole_heading_rad": -3.1416,
+      "trigger_volume": {
+        "sim_x": 334.49,
+        "sim_y": 223.872,
+        "extent_x_m": 1.0,
+        "extent_y_m": 0.5,
+        "extent_z_m": 1.0
+      },
+      "green_time_s": 10.0,
+      "yellow_time_s": 3.0,
+      "red_time_s": 2.0,
+      "initial_state": "yellow",
+      "stop_waypoints": [
+        {
+          "lane": "19:1",
+          "road_id": 19,
+          "section_id": 0,
+          "lane_id": 1,
+          "s": 11.468,
+          "width_m": 4.0,
+          "junction_id": null,
+          "sim_x": 334.535,
+          "sim_y": 223.871,
+          "heading_rad": 1.5711,
+          "controls_heading": "south",
+          "orientation": "horizontal"
+        }
+      ],
+      "affected_lanes": [
+        {
+          "lane": "358:1",
+          "road_id": 358,
+          "lane_id": 1,
+          "s_min": 13.751,
+          "s_max": 13.751,
+          "waypoint_count": 1
+        },
+        {
+          "lane": "384:1",
+          "road_id": 384,
+          "lane_id": 1,
+          "s_min": 16.94,
+          "s_max": 16.94,
+          "waypoint_count": 1
+        }
+      ]
+    },
+    {
+      "id": "group_06:p1:7:1",
+      "group_id": "group_06",
+      "cycle": {
+        "green_s": 10.0,
+        "yellow_s": 3.0,
+        "all_red_clearance_s": 2.0,
+        "effective_red_s": 32.0,
+        "period_s": 45.0,
+        "phase_offset_s": 15.0
+      },
+      "opendrive_id": "475",
+      "pole_index": 1,
+      "junction_id": 349,
+      "pole_sim_xy": [
+        321.53,
+        248.87
+      ],
+      "pole_heading_rad": 1.5708,
+      "trigger_volume": {
+        "sim_x": 314.19,
+        "sim_y": 246.17,
+        "extent_x_m": 1.0,
+        "extent_y_m": 0.5,
+        "extent_z_m": 1.0
+      },
+      "green_time_s": 10.0,
+      "yellow_time_s": 3.0,
+      "red_time_s": 2.0,
+      "initial_state": "red",
+      "stop_waypoints": [
+        {
+          "lane": "7:1",
+          "road_id": 7,
+          "section_id": 0,
+          "lane_id": 1,
+          "s": 13.77,
+          "width_m": 4.0,
+          "junction_id": null,
+          "sim_x": 314.19,
+          "sim_y": 246.142,
+          "heading_rad": -0.0001,
+          "controls_heading": "east",
+          "orientation": "vertical"
+        }
+      ],
+      "affected_lanes": [
+        {
+          "lane": "351:1",
+          "road_id": 351,
+          "lane_id": 1,
+          "s_min": 13.347,
+          "s_max": 13.347,
+          "waypoint_count": 1
+        },
+        {
+          "lane": "385:1",
+          "road_id": 385,
+          "lane_id": 1,
+          "s_min": 13.795,
+          "s_max": 13.795,
+          "waypoint_count": 1
+        }
+      ]
+    },
+    {
+      "id": "group_06:p2:18:-1",
+      "group_id": "group_06",
+      "cycle": {
+        "green_s": 10.0,
+        "yellow_s": 3.0,
+        "all_red_clearance_s": 2.0,
+        "effective_red_s": 32.0,
+        "period_s": 45.0,
+        "phase_offset_s": 30.0
+      },
+      "opendrive_id": "474",
+      "pole_index": 2,
+      "junction_id": 349,
+      "pole_sim_xy": [
+        341.41,
+        255.94
+      ],
+      "pole_heading_rad": -0.0,
+      "trigger_volume": {
+        "sim_x": 338.911,
+        "sim_y": 263.384,
+        "extent_x_m": 1.0,
+        "extent_y_m": 0.5,
+        "extent_z_m": 1.0
+      },
+      "green_time_s": 10.0,
+      "yellow_time_s": 3.0,
+      "red_time_s": 2.0,
+      "initial_state": "red",
+      "stop_waypoints": [
+        {
+          "lane": "18:-1",
+          "road_id": 18,
+          "section_id": 0,
+          "lane_id": -1,
+          "s": 19.995,
+          "width_m": 4.0,
+          "junction_id": null,
+          "sim_x": 338.546,
+          "sim_y": 263.384,
+          "heading_rad": -1.5715,
+          "controls_heading": "north",
+          "orientation": "horizontal"
+        }
+      ],
+      "affected_lanes": [
+        {
+          "lane": "383:-1",
+          "road_id": 383,
+          "lane_id": -1,
+          "s_min": 3.3,
+          "s_max": 3.3,
+          "waypoint_count": 1
+        },
+        {
+          "lane": "390:-1",
+          "road_id": 390,
+          "lane_id": -1,
+          "s_min": 2.22,
+          "s_max": 2.22,
+          "waypoint_count": 1
+        }
+      ]
+    },
+    {
+      "id": "group_07:p0:0:-1",
+      "group_id": "group_07",
+      "cycle": {
+        "green_s": 10.0,
+        "yellow_s": 3.0,
+        "all_red_clearance_s": 2.0,
+        "effective_red_s": 32.0,
+        "period_s": 45.0,
+        "phase_offset_s": 0.0
+      },
+      "opendrive_id": "479",
+      "pole_index": 0,
+      "junction_id": 400,
+      "pole_sim_xy": [
+        234.52,
+        288.82
+      ],
+      "pole_heading_rad": -1.5708,
+      "trigger_volume": {
+        "sim_x": 241.863,
+        "sim_y": 291.42,
+        "extent_x_m": 1.0,
+        "extent_y_m": 0.5,
+        "extent_z_m": 1.0
+      },
+      "green_time_s": 10.0,
+      "yellow_time_s": 3.0,
+      "red_time_s": 2.0,
+      "initial_state": "yellow",
+      "stop_waypoints": [
+        {
+          "lane": "0:-1",
+          "road_id": 0,
+          "section_id": 0,
+          "lane_id": -1,
+          "s": 84.835,
+          "width_m": 4.0,
+          "junction_id": null,
+          "sim_x": 241.865,
+          "sim_y": 291.449,
+          "heading_rad": 3.1414,
+          "controls_heading": "west",
+          "orientation": "vertical"
+        }
+      ],
+      "affected_lanes": [
+        {
+          "lane": "412:-1",
+          "road_id": 412,
+          "lane_id": -1,
+          "s_min": 1.61,
+          "s_max": 1.61,
+          "waypoint_count": 1
+        },
+        {
+          "lane": "426:-1",
+          "road_id": 426,
+          "lane_id": -1,
+          "s_min": 1.983,
+          "s_max": 1.983,
+          "waypoint_count": 1
+        }
+      ]
+    },
+    {
+      "id": "group_07:p1:4:1",
+      "group_id": "group_07",
+      "cycle": {
+        "green_s": 10.0,
+        "yellow_s": 3.0,
+        "all_red_clearance_s": 2.0,
+        "effective_red_s": 32.0,
+        "period_s": 45.0,
+        "phase_offset_s": 15.0
+      },
+      "opendrive_id": "477",
+      "pole_index": 1,
+      "junction_id": 400,
+      "pole_sim_xy": [
+        216.96,
+        281.09
+      ],
+      "pole_heading_rad": -3.1416,
+      "trigger_volume": {
+        "sim_x": 219.56,
+        "sim_y": 273.936,
+        "extent_x_m": 1.0,
+        "extent_y_m": 0.5,
+        "extent_z_m": 1.0
+      },
+      "green_time_s": 10.0,
+      "yellow_time_s": 3.0,
+      "red_time_s": 2.0,
+      "initial_state": "red",
+      "stop_waypoints": [
+        {
+          "lane": "4:1",
+          "road_id": 4,
+          "section_id": 0,
+          "lane_id": 1,
+          "s": 10.664,
+          "width_m": 4.0,
+          "junction_id": null,
+          "sim_x": 219.559,
+          "sim_y": 273.935,
+          "heading_rad": 1.5713,
+          "controls_heading": "south",
+          "orientation": "horizontal"
+        }
+      ],
+      "affected_lanes": [
+        {
+          "lane": "433:1",
+          "road_id": 433,
+          "lane_id": 1,
+          "s_min": 15.364,
+          "s_max": 15.364,
+          "waypoint_count": 1
+        },
+        {
+          "lane": "447:1",
+          "road_id": 447,
+          "lane_id": 1,
+          "s_min": 14.242,
+          "s_max": 14.242,
+          "waypoint_count": 1
+        }
+      ]
+    },
+    {
+      "id": "group_07:p2:1:1",
+      "group_id": "group_07",
+      "cycle": {
+        "green_s": 10.0,
+        "yellow_s": 3.0,
+        "all_red_clearance_s": 2.0,
+        "effective_red_s": 32.0,
+        "period_s": 45.0,
+        "phase_offset_s": 30.0
+      },
+      "opendrive_id": "478",
+      "pole_index": 2,
+      "junction_id": 400,
+      "pole_sim_xy": [
+        209.89,
+        298.08
+      ],
+      "pole_heading_rad": 1.5708,
+      "trigger_volume": {
+        "sim_x": 202.686,
+        "sim_y": 295.48,
+        "extent_x_m": 1.0,
+        "extent_y_m": 0.5,
+        "extent_z_m": 1.0
+      },
+      "green_time_s": 10.0,
+      "yellow_time_s": 3.0,
+      "red_time_s": 2.0,
+      "initial_state": "red",
+      "stop_waypoints": [
+        {
+          "lane": "1:1",
+          "road_id": 1,
+          "section_id": 0,
+          "lane_id": 1,
+          "s": 10.551,
+          "width_m": 4.0,
+          "junction_id": null,
+          "sim_x": 202.689,
+          "sim_y": 295.458,
+          "heading_rad": -0.0002,
+          "controls_heading": "east",
+          "orientation": "vertical"
+        }
+      ],
+      "affected_lanes": [
+        {
+          "lane": "411:1",
+          "road_id": 411,
+          "lane_id": 1,
+          "s_min": 16.62,
+          "s_max": 16.62,
+          "waypoint_count": 1
+        },
+        {
+          "lane": "437:1",
+          "road_id": 437,
+          "lane_id": 1,
+          "s_min": 13.021,
+          "s_max": 13.021,
+          "waypoint_count": 1
+        }
+      ]
+    }
+  ]
+}

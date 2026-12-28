@@ -306,12 +306,14 @@ class EnvConfig(BaseModel):
             )
 
         map_dir = Path(asset_path) / self.map_name
+        prefix = self.map_name.lower()
         sem_path = map_dir / f"{self.map_name}-{self.size}-sem.png"
         rgb_path = map_dir / f"{self.map_name}-{self.size}-rgb.png"
-        planning_path = map_dir / f"{self.map_name}-1024-sem.png"
+        lanes_path = map_dir / f"{prefix}-lanes.json"
+        lights_path = map_dir / f"{prefix}-lights.json"
         missing = [
             str(path)
-            for path in (sem_path, rgb_path, planning_path)
+            for path in (sem_path, rgb_path, lanes_path, lights_path)
             if not path.exists()
         ]
         if missing:

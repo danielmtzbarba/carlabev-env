@@ -28,8 +28,15 @@ DEFAULT_MAP_NAME = "Town01"
 
 MAP_VISIBLE_METERS: dict[str, float] = {
     "Town01": 64.0,
+    "Town02": 64.0,
+    "Town05": 64.0,
+    "Town07": 64.0,
+    "Town10HD": 64.0,
 }
 """Per-map physical extent (m) spanned by ``surface_size`` pixels (the BEV FOV)."""
+
+SUPPORTED_MAPS: tuple[str, ...] = tuple(MAP_VISIBLE_METERS.keys())
+"""Calibrated CARLA towns shipped with CarlaBEV."""
 
 
 def visible_meters_for_map(map_name: str) -> float:

@@ -1,0 +1,32 @@
+CARLA-derived Town07 map assets
+
+Upstream work: CARLA Simulator, Town07 environment
+Upstream credit: CARLA Team and contributors; Computer Vision Center (CVC),
+Universitat Autonoma de Barcelona (UAB)
+Project: https://carla.org/
+Source: https://github.com/carla-simulator/carla
+Upstream licensing statement:
+https://github.com/carla-simulator/carla#licenses
+CARLA's asset license announcement:
+https://carla.org/2019/04/03/release-0.9.5/#open-source-assets
+Asset license: Creative Commons Attribution 4.0 International (CC BY 4.0).
+https://creativecommons.org/licenses/by/4.0/
+
+The CarlaBEV maintainer confirmed that the images and graph files in this
+directory were created by the maintainer and derived from CARLA 1.0 (Town07_Opt).
+Local changes include exported/processed BEV RGB and semantic raster maps,
+multiple raster resolutions, extracted lane centrelines, and signal metadata.
+These changes do not imply endorsement by the CARLA Team.
+
+The root Apache-2.0 license covers CarlaBEV's original software and
+documentation. The CARLA-derived assets retain the CC BY 4.0 terms above.
+
+town07-lanes.json holds lane centrelines and junction movements derived from the
+Town07_Opt.xodr file of CARLA 1.0,
+SHA-256 be730652769e993e27f748ba5793dba9e49d299205146a7a8db0bcd17af877bf,
+converted to the CarlaBEV metric frame. It is under the same CC BY 4.0 terms.
+
+town07-lights.json holds the 17 Town07 traffic lights, 5 junction signal groups,
+stop-line positions, and cycle timings exported from CARLA 1.0 Town07_Opt,
+SHA-256 82dc9f028ef53b79018702d51cb875ec50b00d71aba31e1d9fc353eeeba6f070,
+converted to the CarlaBEV metric frame. It is under the same CC BY 4.0 terms.

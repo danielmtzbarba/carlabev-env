@@ -78,12 +78,21 @@ class SceneGenerationConfig(BaseModel):
         prefix = town.lower()
         # These are the rasters and graphs actually loaded by BaseMap,
         # SceneGenerator and PlannerManager. RGB artwork is presentation only.
-        names = (
-            f"{town}/{town}-{settings.size}-sem.png",
-            f"{town}/{town}-1024-sem.png",
-            f"{town}/{prefix}-lanes.json",
-            f"{town}/{prefix}-lights.json",
+        raw_sem_name = f"{town}/{town}-1024-sem.png"
+        names_list = [f"{town}/{town}-{settings.size}-sem.png"]
+        if (root / raw_sem_name).is_file():
+            names_list.append(raw_sem_name)
+        else:
+            surf_sem_name = f"{town}/{town}-{units.metric.surface_size}-sem.png"
+            if surf_sem_name not in names_list and (root / surf_sem_name).is_file():
+                names_list.append(surf_sem_name)
+        names_list.extend(
+            (
+                f"{town}/{prefix}-lanes.json",
+                f"{town}/{prefix}-lights.json",
+            )
         )
+        names = tuple(names_list)
         return cls(
             environment=settings,
             resolved_units=normalize_jsonable(

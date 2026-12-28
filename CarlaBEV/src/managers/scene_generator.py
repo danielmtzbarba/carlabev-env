@@ -107,27 +107,25 @@ class PlannerManager:
     """Centralized manager for map-specific route planners."""
 
     def __init__(self, town_name: str = "Town01", metric=None):
-        from CarlaBEV.src.planning.town01_canonical_graph import (
-            load_canonical_vehicle_graph,
-        )
+        from CarlaBEV.src.planning.lane_graph import load_lane_graph
 
         self.town_name = town_name
         # Graph assets are stored in the raw frame; ``metric`` maps them to the
         # active surface scale.
         self.metric = metric if metric is not None else DEFAULT_UNIT_CONTRACT.metric
-        canonical_vehicle_planner = GraphPlanner(
-            load_canonical_vehicle_graph(town_name), metric=self.metric
+        vehicle_lane_planner = GraphPlanner(
+            load_lane_graph(town_name), metric=self.metric
         )
 
         # --- Load all graph planners ---
         self.graphs = {
-            "vehicle-full": canonical_vehicle_planner,
-            "vehicle": canonical_vehicle_planner,
-            "vehicle-R": canonical_vehicle_planner,
-            "vehicle-L": canonical_vehicle_planner,
-            "vehicle-canonical": canonical_vehicle_planner,
-            "vehicle-flow-a": canonical_vehicle_planner,
-            "vehicle-flow-b": canonical_vehicle_planner,
+            "vehicle-full": vehicle_lane_planner,
+            "vehicle": vehicle_lane_planner,
+            "vehicle-R": vehicle_lane_planner,
+            "vehicle-L": vehicle_lane_planner,
+            "vehicle-canonical": vehicle_lane_planner,
+            "vehicle-flow-a": vehicle_lane_planner,
+            "vehicle-flow-b": vehicle_lane_planner,
         }
 
     def get(self, key: str):
@@ -173,8 +171,12 @@ class SceneGenerator:
         self.planners = PlannerManager(self.map_name, metric=self.metric)
 
         self.scenarios = {
-            "lead_brake": LeadBrakeScenario(map_size=self.size, units=self.units),
-            "jaywalk": JaywalkScenario(map_size=self.size, units=self.units),
+            "lead_brake": LeadBrakeScenario(
+                map_size=self.size, map_name=self.map_name, units=self.units
+            ),
+            "jaywalk": JaywalkScenario(
+                map_size=self.size, map_name=self.map_name, units=self.units
+            ),
             "red_light_runner": RedLightRunningScenario(
                 map_size=self.size, map_name=self.map_name, units=self.units
             ),

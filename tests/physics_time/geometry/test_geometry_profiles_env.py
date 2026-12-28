@@ -50,9 +50,12 @@ def test_profile_selects_footprints_and_sprite_sizes():
         overlay = env.map.fov_renderer.ego_overlay_rect
         assert overlay.centerx == anchor[0]
         assert overlay.centery == anchor[1] - round(1.45 / 0.5)
-        # surface rect encloses the oriented body (northbound car: taller than wide)
+        # surface rect encloses the oriented body (longer along travel axis)
         rect = hero.surface_rect()
-        assert rect.height > rect.width
+        if abs(np.cos(hero.yaw)) >= abs(np.sin(hero.yaw)):
+            assert rect.width > rect.height
+        else:
+            assert rect.height > rect.width
     finally:
         env.close()
     env = make_env(geometry_profile="legacy")

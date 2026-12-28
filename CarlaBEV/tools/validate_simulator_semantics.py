@@ -29,10 +29,11 @@ from CarlaBEV.src.actors.hero import ContinuousAgent
 from CarlaBEV.src.managers.actor_manager import ActorManager
 from CarlaBEV.src.control.stanley_controller import Controller
 from CarlaBEV.src.deeprl.carl_reward_fn import CaRLRewardFn
-from CarlaBEV.src.planning.town01_canonical_graph import (
-    build_town01_canonical_vehicle_graph,
-    summarize_canonical_graph,
-    validate_town01_canonical_vehicle_graph,
+from CarlaBEV.envs.geometry import SUPPORTED_MAPS
+from CarlaBEV.src.planning.lane_graph import (
+    build_lane_graph,
+    summarize_lane_graph,
+    validate_lane_graph,
 )
 from CarlaBEV.wrappers.rgb_to_semantic import semantic_mask_channels
 
@@ -549,27 +550,34 @@ def check_scenario_spawn_validity() -> CheckResult:
     )
 
 
-def check_town01_canonical_graph() -> CheckResult:
-    graph = build_town01_canonical_vehicle_graph()
-    problems = validate_town01_canonical_vehicle_graph(graph)
-    summary = summarize_canonical_graph(graph)
+def check_lane_graphs() -> CheckResult:
+    summaries = []
+    all_problems: dict[str, list[str]] = {}
+    for town in SUPPORTED_MAPS:
+        graph = build_lane_graph(town)
+        problems = validate_lane_graph(graph)
+        if problems:
+            all_problems[town] = problems
+            continue
+        summary = summarize_lane_graph(graph)
+        summaries.append(
+            f"{town}(n={summary.node_count},e={summary.edge_count},j={summary.junction_count})"
+        )
 
-    if problems:
+    if all_problems:
         return fail_result(
-            "town01_canonical_graph",
-            f"Canonical graph validation failed: {problems}",
+            "lane_graphs",
+            f"Lane graph validation failed: {all_problems}",
         )
 
     return pass_result(
-        "town01_canonical_graph",
-        (
-            "Canonical Town01 graph is structurally valid. "
-            f"nodes={summary.node_count}, edges={summary.edge_count}, "
-            f"weak_components={summary.weak_component_count}, "
-            f"junctions={summary.junction_count}, "
-            f"junction_connectors={summary.junction_connector_count}"
-        ),
+        "lane_graphs",
+        f"All {len(SUPPORTED_MAPS)} town lane graphs are structurally valid: "
+        + ", ".join(summaries),
     )
+
+
+check_town01_canonical_graph = check_lane_graphs
 
 
 # ---------------------------------------------------------------------------
@@ -1253,7 +1261,7 @@ def main() -> int:
         run_check("fov_anchor_stability", check_fov_anchor_stability),
         run_check("geometry_roundtrip", check_geometry_roundtrip),
         run_check("scenario_spawn_validity", check_scenario_spawn_validity),
-        run_check("town01_canonical_graph", check_town01_canonical_graph),
+        run_check("lane_graphs", check_lane_graphs),
         run_check("sim_clock_contract", check_sim_clock_contract),
         run_check("render_fps_independence", check_render_fps_independence),
         run_check("unit_contract", check_unit_contract),

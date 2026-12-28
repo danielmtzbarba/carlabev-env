@@ -122,6 +122,7 @@ class TrafficLight(Actor):
         length=None,
         units=None,
         controls_heading=None,
+        controls_yaw=None,
         cycle=None,
         light_id=None,
         group_id=None,
@@ -131,7 +132,9 @@ class TrafficLight(Actor):
         """
         pos_x, pos_y: Center position of the semantic stop-line strip (surface px).
         controls_heading: travel direction the light applies to ("north"/"south"/
-            "east"/"west") or None for a decorative light.
+            "east"/"west") or None.
+        controls_yaw: optional explicit surface yaw [rad] for non-cardinal roads
+            when ``controls_heading`` is None.
         cycle: optional SignalCycle (or its dict spec); the state then follows the clock.
         """
         super().__init__(id="traffic_light", actor_size=1)
@@ -149,6 +152,7 @@ class TrafficLight(Actor):
         self.controls_heading = (
             None if controls_heading is None else str(controls_heading)
         )
+        self.controls_yaw = None if controls_yaw is None else float(controls_yaw)
         if (
             self.controls_heading is not None
             and self.controls_heading not in HEADING_YAW
@@ -188,6 +192,8 @@ class TrafficLight(Actor):
             "controls_heading": self.controls_heading,
             "cycle": None if self.cycle is None else self.cycle.to_spec(),
         }
+        if self.controls_yaw is not None:
+            spec["controls_yaw"] = float(self.controls_yaw)
         if self.light_id is not None:
             spec["light_id"] = self.light_id
         if self.group_id is not None:
@@ -210,6 +216,7 @@ class TrafficLight(Actor):
             length=spec.get("length"),
             units=units,
             controls_heading=spec.get("controls_heading"),
+            controls_yaw=spec.get("controls_yaw"),
             cycle=spec.get("cycle"),
             light_id=spec.get("light_id"),
             group_id=spec.get("group_id"),
@@ -258,6 +265,8 @@ class TrafficLight(Actor):
     @property
     def controlled_yaw(self) -> float | None:
         """Surface yaw of the controlled travel direction, or None (decorative)."""
+        if self.controls_yaw is not None:
+            return self.controls_yaw
         if self.controls_heading is None:
             return None
         return HEADING_YAW[self.controls_heading]

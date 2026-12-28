@@ -262,14 +262,14 @@ def run(profile: dict) -> Section:
             },
         )
         ped = env.map.actor_manager.actors["pedestrian"][0]
-        x0 = ped._controller.x_m
+        x0, y0 = ped._controller.x_m, ped._controller.y_m
         t_cleared = None
         for _ in range(int(10.0 / profile["physics_dt"])):
             env.step(BRAKE)
             if ped.behavior_state == "cleared":
                 t_cleared = env.sim_time_s
                 break
-        crossed = abs(ped._controller.x_m - x0)
+        crossed = math.hypot(ped._controller.x_m - x0, ped._controller.y_m - y0)
         sec.add(
             Metric.info(
                 "pedestrian_crossing_time",
@@ -496,9 +496,7 @@ def _traffic_rules_rows(dt: float) -> list[dict]:
 
     # right of way: two NPCs merging at T-junction 332 (south->north vs west->north)
     def crossing(u):
-        from CarlaBEV.src.planning.town01_canonical_graph import (
-            load_canonical_vehicle_graph,
-        )
+        from CarlaBEV.src.planning.lane_graph import load_lane_graph
         from CarlaBEV.src.scenes.scenarios.red_light_running import (
             _connector_chains,
             _walk_downstream,
@@ -507,7 +505,7 @@ def _traffic_rules_rows(dt: float) -> list[dict]:
 
         random.seed(1)
         np.random.seed(1)
-        graph = load_canonical_vehicle_graph("Town01")
+        graph = load_lane_graph("Town01")
         entries = {
             f"{d['canonical_road_id']}:{d['canonical_lane_id']}": n
             for n, d in graph.nodes(data=True)

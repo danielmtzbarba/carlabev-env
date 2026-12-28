@@ -57,12 +57,13 @@ def build_scene_library(
     ego_route_graph: str = "canonical",
     render_mode: str = "rgb_array",
     size: int = 128,
+    map_name: str = "Town01",
 ) -> dict:
     # Scene payloads are cached at the surface scale of ``size`` (the library key
     # includes it), so a library must be built for the size it will serve.
     env = CarlaBEV(
         EnvConfig(
-            map_name="Town01",
+            map_name=map_name,
             render_mode=render_mode,
             obs_mode="bev_rgb",
             action_mode="discrete",
@@ -177,6 +178,7 @@ def build_scene_library(
 
     summary = {
         "episodes": int(episodes),
+        "map_name": map_name,
         "scene_benchmark_id": scene_benchmark_id,
         "scene_profile_id": scene_profile_id,
         "scene_split": scene_split,
@@ -213,6 +215,13 @@ def _build_parser() -> argparse.ArgumentParser:
         description="Build the SQLite scene library without stepping episodes."
     )
     parser.add_argument("--episodes", type=int, default=100)
+    parser.add_argument(
+        "--map-name",
+        "--town",
+        dest="map_name",
+        default="Town01",
+        help="CARLA town name to build scenes for (default: Town01).",
+    )
     parser.add_argument(
         "--size",
         type=int,
@@ -279,6 +288,7 @@ def main() -> int:
         guaranteed_candidate_role=args.guaranteed_candidate_role,
         ego_route_graph=args.ego_route_graph,
         size=args.size,
+        map_name=args.map_name,
     )
     if args.as_json:
         print(json.dumps(summary, indent=2, sort_keys=True))

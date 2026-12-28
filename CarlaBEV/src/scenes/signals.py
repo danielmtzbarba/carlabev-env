@@ -5,10 +5,12 @@ from __future__ import annotations
 from dataclasses import dataclass
 from functools import lru_cache
 import json
+import math
 from pathlib import Path
 
 from CarlaBEV.envs.utils import asset_path
 from CarlaBEV.src.actors.traffic_light import SignalCycle, TrafficLight
+from CarlaBEV.src.planning.lane_graph import EXCLUDED_ROAD_IDS_BY_TOWN
 from CarlaBEV.src.units import DEFAULT_UNIT_CONTRACT, UnitContract
 
 
@@ -26,7 +28,8 @@ class SignalStopSpec:
     sim_y_m: float
     width_m: float
     orientation: str
-    controls_heading: str
+    controls_heading: str | None
+    heading_rad: float
     green_s: float
     yellow_s: float
     red_s: float
@@ -90,21 +93,38 @@ def load_map_signals(town_name: str = "Town01") -> MapSignalData:
         affected = tuple(str(item["lane"]) for item in light.get("affected_lanes", ()))
         stop_wps = list(light.get("stop_waypoints", ()))
         multi = len(stop_wps) > 1
+        excluded_roads = EXCLUDED_ROAD_IDS_BY_TOWN.get(town_name, frozenset())
         for wp in stop_wps:
+            road_id = int(wp["road_id"])
+            if road_id in excluded_roads:
+                continue
             lane_key = str(wp["lane"])
             stop_id = f"{light['id']}@{lane_key}" if multi else str(light["id"])
+            heading_rad = float(wp.get("heading_rad", 0.0))
+            raw_heading = wp.get("controls_heading")
+            controls_heading = None if raw_heading is None else str(raw_heading)
+            raw_orientation = wp.get("orientation")
+            if raw_orientation is None:
+                orientation = (
+                    "vertical"
+                    if abs(math.cos(heading_rad)) >= abs(math.sin(heading_rad))
+                    else "horizontal"
+                )
+            else:
+                orientation = str(raw_orientation)
             spec = SignalStopSpec(
                 light_id=stop_id,
                 group_id=str(light["group_id"]),
                 junction_id=str(light["junction_id"]),
                 lane=lane_key,
-                road_id=int(wp["road_id"]),
+                road_id=road_id,
                 lane_id=int(wp["lane_id"]),
                 sim_x_m=float(wp["sim_x"]),
                 sim_y_m=float(wp["sim_y"]),
                 width_m=float(wp.get("width_m", 4.0)),
-                orientation=str(wp["orientation"]),
-                controls_heading=str(wp["controls_heading"]),
+                orientation=orientation,
+                controls_heading=controls_heading,
+                heading_rad=heading_rad,
                 green_s=green_s,
                 yellow_s=yellow_s,
                 red_s=red_s,
@@ -179,6 +199,9 @@ def build_map_traffic_lights(
                 length=length_px,
                 units=active_units,
                 controls_heading=stop.controls_heading,
+                controls_yaw=(
+                    None if stop.controls_heading is not None else stop.heading_rad
+                ),
                 cycle=cycle,
                 light_id=stop.light_id,
                 group_id=stop.group_id,

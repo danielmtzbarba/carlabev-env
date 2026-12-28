@@ -1,0 +1,319 @@
+{
+ "case": "red_light_runner_reactive",
+ "digest": "18b7bd762c80dc857f484645176aa451256fd1526c090b6235412738969b507a",
+ "steps": [
+  {
+   "hero": {
+    "v_mps": 10.2125,
+    "x_m": 403.66995257602673,
+    "y_m": 367.7678527469908,
+    "yaw": -1.5056928756866719
+   },
+   "pedestrians": [],
+   "reward": 0.1,
+   "sim_t": 0.1,
+   "step": 0,
+   "terminated": false,
+   "truncated": false,
+   "vehicles": [
+    {
+     "behavior_state": "waiting",
+     "target_speed_mps": 0.0,
+     "v_mps": 0.0,
+     "x_m": 392.610326522457,
+     "y_m": 327.0191055900379,
+     "yaw": 0.06169330423089825
+    }
+   ]
+  },
+  {
+   "hero": {
+    "v_mps": 10.530820484375,
+    "x_m": 403.73639251842,
+    "y_m": 366.74876624597397,
+    "yaw": -1.5056928756866719
+   },
+   "pedestrians": [],
+   "reward": 0.0,
+   "sim_t": 0.2,
+   "step": 1,
+   "terminated": false,
+   "truncated": false,
+   "vehicles": [
+    {
+     "behavior_state": "waiting",
+     "target_speed_mps": 0.0,
+     "v_mps": 0.0,
+     "x_m": 392.610326522457,
+     "y_m": 327.0191055900379,
+     "yaw": 0.06169330423089825
+    }
+   ]
+  },
+  {
+   "hero": {
+    "v_mps": 10.901390908555088,
+    "x_m": 403.80490337338557,
+    "y_m": 365.6979151321176,
+    "yaw": -1.5056928756866719
+   },
+   "pedestrians": [],
+   "reward": 0.6692415457243122,
+   "sim_t": 0.30000000000000004,
+   "step": 2,
+   "terminated": false,
+   "truncated": false,
+   "vehicles": [
+    {
+     "behavior_state": "running",
+     "target_speed_mps": 14.0,
+     "v_mps": 0.25,
+     "x_m": 392.610326522457,
+     "y_m": 327.0191055900379,
+     "yaw": 0.06169330423089825
+    }
+   ]
+  },
+  {
+   "hero": {
+    "v_mps": 11.29729208827102,
+    "x_m": 403.87582506581845,
+    "y_m": 364.610085480493,
+    "yaw": -1.5056928756866719
+   },
+   "pedestrians": [],
+   "reward": 0.1,
+   "sim_t": 0.4,
+   "step": 3,
+   "terminated": false,
+   "truncated": false,
+   "vehicles": [
+    {
+     "behavior_state": "running",
+     "target_speed_mps": 14.0,
+     "v_mps": 0.4949875,
+     "x_m": 392.6352789617475,
+     "y_m": 327.02064694446045,
+     "yaw": 0.06381931033098986
+    }
+   ]
+  },
+  {
+   "hero": {
+    "v_mps": 11.704979797276213,
+    "x_m": 403.9493223912084,
+    "y_m": 363.4827495818197,
+    "yaw": -1.5056928756866719
+   },
+   "pedestrians": [],
+   "reward": 0.6420196727213712,
+   "sim_t": 0.5,
+   "step": 4,
+   "terminated": false,
+   "truncated": false,
+   "vehicles": [
+    {
+     "behavior_state": "running",
+     "target_speed_mps": 14.0,
+     "v_mps": 0.7399384974749688,
+     "x_m": 392.6846769441182,
+     "y_m": 327.02380377661643,
+     "yaw": 0.06541273852021057
+    }
+   ]
+  },
+  {
+   "hero": {
+    "v_mps": 12.117622996573346,
+    "x_m": 404.02547202973426,
+    "y_m": 362.3147312801228,
+    "yaw": -1.5056928756866719
+   },
+   "pedestrians": [],
+   "reward": 0.6070994562175478,
+   "sim_t": 0.6000000000000001,
+   "step": 5,
+   "terminated": false,
+   "truncated": false,
+   "vehicles": [
+    {
+     "behavior_state": "running",
+     "target_speed_mps": 14.0,
+     "v_mps": 0.9848289956789597,
+     "x_m": 392.7585125468863,
+     "y_m": 327.02864046601377,
+     "yaw": 0.06658137130089337
+    }
+   ]
+  },
+  {
+   "hero": {
+    "v_mps": 12.531760917513203,
+    "x_m": 404.1043062205627,
+    "y_m": 361.1055360761846,
+    "yaw": -1.5056928756866719
+   },
+   "pedestrians": [],
+   "reward": 0.5439868937915011,
+   "sim_t": 0.7000000000000001,
+   "step": 6,
+   "terminated": false,
+   "truncated": false,
+   "vehicles": [
+    {
+     "behavior_state": "running",
+     "target_speed_mps": 14.0,
+     "v_mps": 1.2296350180488136,
+     "x_m": 392.856777235847,
+     "y_m": 327.03519274888043,
+     "yaw": 0.06741632513368057
+    }
+   ]
+  },
+  {
+   "hero": {
+    "v_mps": 12.945625374813762,
+    "x_m": 404.18583468797476,
+    "y_m": 359.85501481449467,
+    "yaw": -1.5056928756866719
+   },
+   "pedestrians": [],
+   "reward": 0.1,
+   "sim_t": 0.8,
+   "step": 7,
+   "terminated": false,
+   "truncated": false,
+   "vehicles": [
+    {
+     "behavior_state": "running",
+     "target_speed_mps": 14.0,
+     "v_mps": 1.4743326175932912,
+     "x_m": 392.97946141131627,
+     "y_m": 327.04347621829487,
+     "yaw": 0.06799266253480862
+    }
+   ]
+  },
+  {
+   "hero": {
+    "v_mps": 13.358298681829538,
+    "x_m": 404.27005565288516,
+    "y_m": 358.5631947834842,
+    "yaw": -1.5056928756866719
+   },
+   "pedestrians": [],
+   "reward": 0.4325393119222289,
+   "sim_t": 0.9,
+   "step": 8,
+   "terminated": false,
+   "truncated": false,
+   "vehicles": [
+    {
+     "behavior_state": "running",
+     "target_speed_mps": 14.0,
+     "v_mps": 1.7188978862598312,
+     "x_m": 393.1265540122019,
+     "y_m": 327.0534928763048,
+     "yaw": 0.06837069440053511
+    }
+   ]
+  },
+  {
+   "hero": {
+    "v_mps": 13.76929092097013,
+    "x_m": 404.35696136597136,
+    "y_m": 357.2301948458388,
+    "yaw": -1.5056928756866719
+   },
+   "pedestrians": [],
+   "reward": 0.1,
+   "sim_t": 1.0,
+   "step": 9,
+   "terminated": false,
+   "truncated": false,
+   "vehicles": [
+    {
+     "behavior_state": "running",
+     "target_speed_mps": 14.0,
+     "v_mps": 1.9633069642711536,
+     "x_m": 393.29804220344016,
+     "y_m": 327.0652359465897,
+     "yaw": 0.06859785501687776
+    }
+   ]
+  },
+  {
+   "hero": {
+    "v_mps": 14.110827696141238,
+    "x_m": 404.4465408906309,
+    "y_m": 355.85618275221486,
+    "yaw": -1.4808094967833207
+   },
+   "pedestrians": [],
+   "reward": 0.21803628195442604,
+   "sim_t": 1.1,
+   "step": 10,
+   "terminated": false,
+   "truncated": false,
+   "vehicles": [
+    {
+     "behavior_state": "running",
+     "target_speed_mps": 14.0,
+     "v_mps": 2.2075360494239624,
+     "x_m": 393.4939111476676,
+     "y_m": 327.07869325117866,
+     "yaw": 0.06871077974656092
+    }
+   ]
+  },
+  {
+   "hero": {
+    "v_mps": 14.416684530747215,
+    "x_m": 404.5733484540216,
+    "y_m": 354.45080934113554,
+    "yaw": -1.4425147978624395
+   },
+   "pedestrians": [],
+   "reward": 0.19028659590934552,
+   "sim_t": 1.2000000000000002,
+   "step": 11,
+   "terminated": false,
+   "truncated": false,
+   "vehicles": [
+    {
+     "behavior_state": "running",
+     "target_speed_mps": 14.0,
+     "v_mps": 2.451561406342061,
+     "x_m": 393.71414384981074,
+     "y_m": 327.0938494710824,
+     "yaw": 0.06873732209900396
+    }
+   ]
+  },
+  {
+   "hero": {
+    "v_mps": 14.703828861611738,
+    "x_m": 404.75778107272316,
+    "y_m": 353.02098678649816,
+    "yaw": -1.3968352369673036
+   },
+   "pedestrians": [],
+   "reward": -1.0,
+   "sim_t": 1.3,
+   "step": 12,
+   "terminated": true,
+   "truncated": false,
+   "vehicles": [
+    {
+     "behavior_state": "running",
+     "target_speed_mps": 14.0,
+     "v_mps": 2.695359375676248,
+     "x_m": 393.9587210591936,
+     "y_m": 327.11068758086833,
+     "yaw": 0.06822390769797071
+    }
+   ]
+  }
+ ],
+ "town": "Town07"
+}

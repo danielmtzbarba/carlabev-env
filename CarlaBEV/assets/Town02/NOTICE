@@ -1,0 +1,37 @@
+CARLA-derived Town02 map assets
+
+Upstream work: CARLA Simulator, Town02 environment
+Upstream credit: CARLA Team and contributors; Computer Vision Center (CVC),
+Universitat Autonoma de Barcelona (UAB)
+Project: https://carla.org/
+Source: https://github.com/carla-simulator/carla
+Upstream licensing statement:
+https://github.com/carla-simulator/carla#licenses
+CARLA's asset license announcement:
+https://carla.org/2019/04/03/release-0.9.5/#open-source-assets
+Asset license: Creative Commons Attribution 4.0 International (CC BY 4.0).
+https://creativecommons.org/licenses/by/4.0/
+
+The CarlaBEV maintainer confirmed that the images and graph files in this
+directory were created by the maintainer and derived from CARLA 1.0 (Town02_Opt).
+Local changes include exported/processed BEV RGB and semantic raster maps,
+multiple raster resolutions, extracted lane centrelines, and signal metadata.
+These changes do not imply endorsement by the CARLA Team.
+
+The root Apache-2.0 license covers CarlaBEV's original software and
+documentation. The CARLA-derived assets retain the CC BY 4.0 terms above.
+
+town02-lanes.json holds lane centrelines and junction movements derived from the
+Town02_Opt.xodr file of CARLA 1.0,
+SHA-256 953c05f17def231239ffcadba3307628a82d0d335b67b4e29c3098f7aed1dd7d,
+converted to the CarlaBEV metric frame. It is under the same CC BY 4.0 terms.
+
+town02-lights.json holds the 24 Town02 traffic lights, 8 junction signal groups,
+stop-line positions, and cycle timings exported from CARLA 1.0 Town02_Opt,
+SHA-256 9e061fdd346b290e760734caba34bed939a66f77d8907d962a313098e6fed29a,
+converted to the CarlaBEV metric frame. It is under the same CC BY 4.0 terms.
+
+Town02-{64,128,256,512,1024}-{rgb,sem}.png hold tiled orthographic BEV RGB and
+semantic rasters exported from CARLA 1.0 Town02_Opt at 64.0 m FOV per tile
+(camera z=32.0 m absolute, layers MapLayer.Ground and MapLayer.Walls) and
+downsampled to each surface scale. They are under the same CC BY 4.0 terms.

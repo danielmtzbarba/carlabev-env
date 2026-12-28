@@ -1,7 +1,7 @@
-"""Build per-town vehicle graphs from CARLA lane data in ``<town>-lanes.json``.
+"""Build per-town directed vehicle lane graphs from ``<town>-lanes.json``.
 
 Road lanes own the nodes on junction boundaries; a junction connector adds only
-its interior points, so no two nodes share a position. Any planar-overpass
+its interior points, so no two nodes share a position. Planar overpass
 exclusions (such as Town05's elevated outer ring-road bridge) and dead-end
 stubs are pruned at the lane level before retaining the largest strongly
 connected component.
@@ -26,7 +26,7 @@ DEFAULT_TOWN_NAME = DEFAULT_MAP_NAME
 ROAD_SPACING_M = 4.0
 CURVE_SPACING_M = 2.0
 
-# Roads excluded from the 2D planar vehicle graph per town.
+# Roads excluded from the 2D planar lane graph per town.
 # Town05 road 37 is the elevated outer ring-road highway bridge (z = +10.03 m)
 # crossing over ground-level streets 3, 9, and 24.
 EXCLUDED_ROAD_IDS_BY_TOWN: dict[str, frozenset[int]] = {
@@ -35,7 +35,7 @@ EXCLUDED_ROAD_IDS_BY_TOWN: dict[str, frozenset[int]] = {
 
 
 @dataclass(frozen=True)
-class CanonicalGraphSummary:
+class LaneGraphSummary:
     node_count: int
     edge_count: int
     weak_component_count: int
@@ -48,8 +48,8 @@ def _town_asset_dir(town_name: str) -> Path:
     return Path(asset_path) / town_name
 
 
-def default_graph_filename(town_name: str = DEFAULT_TOWN_NAME) -> str:
-    return f"{town_name.lower()}-canonical-vehicle.pkl"
+def default_lane_graph_filename(town_name: str = DEFAULT_TOWN_NAME) -> str:
+    return f"{town_name.lower()}-lane-graph.pkl"
 
 
 def _resample(points: list, spacing: float) -> list[tuple]:
@@ -121,10 +121,8 @@ def _filter_to_main_scc(
     }
 
 
-def build_canonical_vehicle_graph(
-    town_name: str = DEFAULT_TOWN_NAME,
-) -> nx.DiGraph:
-    """Build the strongly connected directed vehicle graph for ``town_name``."""
+def build_lane_graph(town_name: str = DEFAULT_TOWN_NAME) -> nx.DiGraph:
+    """Build the strongly connected directed vehicle lane graph for ``town_name``."""
     metric = MetricFrame.for_map(town_name)
     path = _town_asset_dir(town_name) / f"{town_name.lower()}-lanes.json"
     raw_lanes = json.loads(path.read_text(encoding="utf-8"))["lanes"]
@@ -217,7 +215,7 @@ def build_canonical_vehicle_graph(
     return graph
 
 
-def summarize_canonical_graph(graph: nx.DiGraph) -> CanonicalGraphSummary:
+def summarize_lane_graph(graph: nx.DiGraph) -> LaneGraphSummary:
     flow_groups: dict[str, int] = {}
     junctions = set()
     for _, data in graph.nodes(data=True):
@@ -225,7 +223,7 @@ def summarize_canonical_graph(graph: nx.DiGraph) -> CanonicalGraphSummary:
         flow_groups[flow_group] = flow_groups.get(flow_group, 0) + 1
         if data.get("junction_id") is not None:
             junctions.add(data["junction_id"])
-    return CanonicalGraphSummary(
+    return LaneGraphSummary(
         node_count=graph.number_of_nodes(),
         edge_count=graph.number_of_edges(),
         weak_component_count=nx.number_weakly_connected_components(graph),
@@ -237,11 +235,11 @@ def summarize_canonical_graph(graph: nx.DiGraph) -> CanonicalGraphSummary:
     )
 
 
-def validate_canonical_vehicle_graph(graph: nx.DiGraph) -> list[str]:
+def validate_lane_graph(graph: nx.DiGraph) -> list[str]:
     if not isinstance(graph, nx.DiGraph):
         return [f"Graph must be a DiGraph, got {type(graph).__name__}"]
     if graph.number_of_edges() == 0:
-        return ["Canonical graph is empty."]
+        return ["Lane graph is empty."]
 
     problems = []
     required_node_fields = {
@@ -268,28 +266,27 @@ def validate_canonical_vehicle_graph(graph: nx.DiGraph) -> list[str]:
             )
             break
     if not nx.is_strongly_connected(graph):
-        problems.append("Canonical graph is not strongly connected.")
+        problems.append("Lane graph is not strongly connected.")
     return problems
 
 
 @lru_cache(maxsize=16)
-def load_canonical_vehicle_graph(
-    town_name: str = DEFAULT_TOWN_NAME,
-) -> nx.DiGraph:
-    """Build and cache the directed vehicle graph in memory from ``<town>-lanes.json``."""
-    return build_canonical_vehicle_graph(town_name)
+def load_lane_graph(town_name: str = DEFAULT_TOWN_NAME) -> nx.DiGraph:
+    """Build and cache the directed vehicle lane graph from ``<town>-lanes.json``."""
+    return build_lane_graph(town_name)
 
 
-def save_canonical_vehicle_graph(
+def save_lane_graph(
     *,
     town_name: str = DEFAULT_TOWN_NAME,
     output_path: str | Path | None = None,
 ) -> Path:
-    graph = build_canonical_vehicle_graph(town_name)
-    if problems := validate_canonical_vehicle_graph(graph):
-        raise ValueError(f"Canonical {town_name} graph validation failed: {problems}")
+    graph = build_lane_graph(town_name)
+    if problems := validate_lane_graph(graph):
+        raise ValueError(f"{town_name} lane graph validation failed: {problems}")
     output = Path(
-        output_path or _town_asset_dir(town_name) / default_graph_filename(town_name)
+        output_path
+        or _town_asset_dir(town_name) / default_lane_graph_filename(town_name)
     )
     with output.open("wb") as handle:
         pickle.dump(graph, handle)

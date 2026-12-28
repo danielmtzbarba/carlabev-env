@@ -171,7 +171,10 @@ def point_to_segment_distance(px, py, x1, y1, x2, y2, signed=False):
     AP = P - A
 
     # Projection of AP onto AB, normalized
-    t = np.dot(AP, AB) / np.dot(AB, AB)
+    denom = float(np.dot(AB, AB))
+    if denom <= 1e-12:
+        return float(np.linalg.norm(AP))
+    t = np.dot(AP, AB) / denom
     t = np.clip(t, 0.0, 1.0)  # constrain to segment
 
     # Closest point on segment

@@ -20,10 +20,10 @@ from CarlaBEV.envs.utils import asset_path, load_map
 from CarlaBEV.src.managers.scene_generator import SceneGenerator
 from CarlaBEV.src.planning import (
     EXCLUDED_ROAD_IDS_BY_TOWN,
-    build_canonical_vehicle_graph,
-    load_canonical_vehicle_graph,
-    summarize_canonical_graph,
-    validate_canonical_vehicle_graph,
+    build_lane_graph,
+    load_lane_graph,
+    summarize_lane_graph,
+    validate_lane_graph,
 )
 from CarlaBEV.src.planning.town01_canonical_graph import (
     build_town01_canonical_vehicle_graph,
@@ -76,12 +76,12 @@ def test_town_assets_and_load_map(town: str):
 
 
 @pytest.mark.parametrize("town", EXPECTED_TOWNS)
-def test_canonical_vehicle_graph_valid_per_town(town: str):
-    graph = load_canonical_vehicle_graph(town)
-    assert validate_canonical_vehicle_graph(graph) == []
+def test_lane_graph_valid_per_town(town: str):
+    graph = load_lane_graph(town)
+    assert validate_lane_graph(graph) == []
     assert nx.is_strongly_connected(graph)
 
-    summary = summarize_canonical_graph(graph)
+    summary = summarize_lane_graph(graph)
     assert summary.node_count > 500
     assert summary.edge_count > 500
     assert summary.weak_component_count == 1
@@ -97,7 +97,7 @@ def test_canonical_vehicle_graph_valid_per_town(town: str):
 
 
 def test_town01_backward_compat_aliases_match_generalized_builder():
-    g_new = build_canonical_vehicle_graph("Town01")
+    g_new = build_lane_graph("Town01")
     g_old = build_town01_canonical_vehicle_graph("Town01")
     assert validate_town01_canonical_vehicle_graph(g_old) == []
     assert list(g_new.nodes()) == list(g_old.nodes())

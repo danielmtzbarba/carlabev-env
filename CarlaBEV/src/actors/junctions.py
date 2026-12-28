@@ -164,13 +164,11 @@ def junction_geometry(graph) -> dict[str, tuple[float, float, tuple[str, ...]]]:
     return out
 
 
-@lru_cache(maxsize=4)
+@lru_cache(maxsize=16)
 def junction_geometry_raw(
     town_name: str,
 ) -> dict[str, tuple[float, float, tuple[str, ...]]]:
-    from CarlaBEV.src.planning.town01_canonical_graph import (
-        load_canonical_vehicle_graph,
-    )
+    from CarlaBEV.src.planning.lane_graph import load_lane_graph
 
-    graph = load_canonical_vehicle_graph(town_name)
+    graph = load_lane_graph(town_name)
     return junction_geometry(graph)

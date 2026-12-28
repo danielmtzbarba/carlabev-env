@@ -16,7 +16,7 @@ from CarlaBEV.src.actors.behavior.red_light_runner import RedLightRunnerBehavior
 from CarlaBEV.src.actors.junctions import junction_geometry
 from CarlaBEV.src.actors.traffic_light import TrafficLight, TrafficLightState
 from CarlaBEV.src.actors.vehicle import Vehicle
-from CarlaBEV.src.planning.town01_canonical_graph import load_canonical_vehicle_graph
+from CarlaBEV.src.planning.lane_graph import load_lane_graph
 from CarlaBEV.src.scenes.scenarios import Scenario, validate_trigger_mode
 from CarlaBEV.src.scenes.signals import SignalStopSpec, load_map_signals
 from CarlaBEV.src.scenes.utils import compute_total_dist_m
@@ -245,7 +245,7 @@ class RedLightRunningScenario(Scenario):
     def __init__(self, map_size=None, map_name="Town01", units=None):
         super().__init__("red_light_runner", map_size, units=units)
         self.map_name = map_name
-        graph = load_canonical_vehicle_graph(self.map_name)
+        graph = load_lane_graph(self.map_name)
         geom = junction_geometry(graph)
         signals = load_map_signals(self.map_name)
         self._junction_ids = sorted(
@@ -286,7 +286,7 @@ class RedLightRunningScenario(Scenario):
         if cached is not None:
             return cached
 
-        graph = load_canonical_vehicle_graph(self.map_name)
+        graph = load_lane_graph(self.map_name)
         geom = junction_geometry(graph)
         signals = load_map_signals(self.map_name)
         mpp = float(self.metric.meters_per_pixel)

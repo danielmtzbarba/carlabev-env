@@ -30,3 +30,9 @@ town07-lights.json holds the 17 Town07 traffic lights, 5 junction signal groups,
 stop-line positions, and cycle timings exported from CARLA 1.0 Town07_Opt,
 SHA-256 82dc9f028ef53b79018702d51cb875ec50b00d71aba31e1d9fc353eeeba6f070,
 converted to the CarlaBEV metric frame. It is under the same CC BY 4.0 terms.
+
+Town07-{64,128,256,512,1024}-{rgb,sem}.png hold tiled orthographic BEV RGB and
+semantic rasters exported from CARLA 1.0 Town07_Opt at 64.0 m FOV per tile
+(camera z=32.0 m road-relative, layers MapLayer.Ground and MapLayer.Walls with
+overhead Poles, TrafficLight, TrafficSigns, and Bridge hidden) and downsampled
+to each surface scale. They are under the same CC BY 4.0 terms.

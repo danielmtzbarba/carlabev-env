@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import argparse
 from pathlib import Path
+import warnings
 
 import plotly.graph_objects as go
 from PIL import Image
@@ -61,8 +62,8 @@ def _background_image_array(
     max_dim: int = 1400,
 ) -> tuple[np.ndarray, float, float, float, float] | None:
     image_path = None
-    asset_scale = 1024
-    for candidate_scale in (1024, 512, 256, 128):
+    asset_scale = 512
+    for candidate_scale in (512, 256, 128, 1024):
         p = Path(asset_path) / town_name / f"{town_name}-{candidate_scale}-rgb.png"
         if p.exists():
             image_path = p
@@ -70,7 +71,10 @@ def _background_image_array(
             break
     if image_path is None:
         return None
-    image = Image.open(image_path).convert("RGB")
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", Image.DecompressionBombWarning)
+        with Image.open(image_path) as raw_img:
+            image = raw_img.convert("RGB")
     width, height = image.size
     raw_factor = 1024.0 / float(asset_scale)
     raw_width = width * raw_factor

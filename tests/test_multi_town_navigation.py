@@ -61,9 +61,6 @@ def test_town07_non_cardinal_signal_roundtrip_and_town01_compat():
     assert all("controls_yaw" not in lt.to_spec() for lt in t1_lights)
 
 
-_CLEAN_RASTER_TOWNS = frozenset({"Town01", "Town02", "Town10HD"})
-
-
 @pytest.mark.parametrize("town", SUPPORTED_MAPS)
 def test_multi_town_navigation_signals_and_autopilot(town: str):
     cfg = EnvConfig(
@@ -101,17 +98,11 @@ def test_multi_town_navigation_signals_and_autopilot(town: str):
                 ep = info["episode_info"]
                 assert ep["spawned_num_vehicles"] == 0
                 assert ep["red_light_violations"] == 0
-                if town in _CLEAN_RASTER_TOWNS:
-                    assert ep["termination"] == "success", (
-                        town,
-                        seed,
-                        ep["termination"],
-                    )
-                else:
-                    # Town05/Town07 currently contain overhead gantry / bridge-shadow
-                    # pixels in the survey rasters; tighten to == "success" once clean
-                    # 64-1024 rasters are imported.
-                    assert ep["termination"] in {"success", "collision"}
+                assert ep["termination"] == "success", (
+                    town,
+                    seed,
+                    ep["termination"],
+                )
 
             # Traffic + signals smoke episode
             obs, info = env.reset(

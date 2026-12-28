@@ -30,3 +30,8 @@ town10hd-lights.json holds the 15 Town10HD traffic lights, 5 junction signal gro
 stop-line positions, and cycle timings exported from CARLA 1.0 Town10HD_Opt,
 SHA-256 d86ef7cdb8834bdd43ee899b1beae0f06c46a96422d608a646332cee769d468d,
 converted to the CarlaBEV metric frame. It is under the same CC BY 4.0 terms.
+
+Town10HD-{64,128,256,512,1024}-{rgb,sem}.png hold tiled orthographic BEV RGB
+and semantic rasters exported from CARLA 1.0 Town10HD_Opt at 64.0 m FOV per
+tile (camera z=32.0 m absolute, non-road static/dynamic/overhead layers hidden)
+and downsampled to each surface scale. They are under the same CC BY 4.0 terms.

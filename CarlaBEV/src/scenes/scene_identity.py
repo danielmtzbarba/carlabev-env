@@ -81,7 +81,8 @@ class SceneGenerationConfig(BaseModel):
         raw_sem_name = f"{town}/{town}-1024-sem.png"
         names_list = [f"{town}/{town}-{settings.size}-sem.png"]
         if (root / raw_sem_name).is_file():
-            names_list.append(raw_sem_name)
+            if raw_sem_name not in names_list:
+                names_list.append(raw_sem_name)
         else:
             surf_sem_name = f"{town}/{town}-{units.metric.surface_size}-sem.png"
             if surf_sem_name not in names_list and (root / surf_sem_name).is_file():

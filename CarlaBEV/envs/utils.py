@@ -1,4 +1,5 @@
 import os
+import warnings
 import pygame
 import numpy as np
 from PIL import Image
@@ -10,6 +11,15 @@ from CarlaBEV.semantics import MAP_LABEL_TO_CLASS, semantic_color_array
 _ENVS_DIR = os.path.dirname(os.path.abspath(__file__))
 _CARLABEV_DIR = os.path.dirname(_ENVS_DIR)
 asset_path = os.path.join(_CARLABEV_DIR, "assets")
+
+
+def _open_bundled_raster(path: str) -> Image.Image:
+    """Open a trusted bundled map raster without PIL decompression-bomb warnings."""
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", Image.DecompressionBombWarning)
+        img = Image.open(path)
+        img.load()
+        return img
 
 
 def get_tile_dict(id):
@@ -59,29 +69,36 @@ def load_map(map_name, size, metric=None, *, return_labels=False):
         except ValueError:
             metric = DEFAULT_METRIC_FRAME
     map_path = os.path.join(asset_path, map_name, f"{map_name}-{size}-sem.png")
-    labels = np.array(Image.open(map_path))
+    with _open_bundled_raster(map_path) as sem_img:
+        labels = np.array(sem_img)
     arr = map_to_rgb(labels)
     #    rgb_surface = pygame.surfarray.make_surface(arr)
     map_path = os.path.join(asset_path, map_name, f"{map_name}-{size}-rgb.png")
     map_img = pygame.image.load(map_path)
 
-    # Planning Map (prefer 1024-sem.png when present; otherwise use the
-    # surface-scale semantic raster directly so towns without 1024 assets work).
-    raw_sem_path = os.path.join(asset_path, map_name, f"{map_name}-1024-sem.png")
-    if os.path.isfile(raw_sem_path):
-        planning_map = Image.open(raw_sem_path)
-        x, y = planning_map.size
-        scale = metric.raw_to_surface_scale
-        pmap = np.array(
-            planning_map.resize((int(x / scale), int(y / scale))), dtype=np.uint8
-        )
-    elif int(size) == int(metric.surface_size):
+    # Planning Map at metric.surface_size: reuse the already-loaded semantic
+    # raster when it matches the surface scale to avoid decoding large 1024-px
+    # rasters (e.g. Town05 at 125.8M px) during 128-px environment startup.
+    if int(size) == int(metric.surface_size):
         pmap = np.array(labels, dtype=np.uint8, copy=True)
     else:
         surf_sem_path = os.path.join(
             asset_path, map_name, f"{map_name}-{metric.surface_size}-sem.png"
         )
-        pmap = np.array(Image.open(surf_sem_path), dtype=np.uint8)
+        if os.path.isfile(surf_sem_path):
+            with _open_bundled_raster(surf_sem_path) as surf_img:
+                pmap = np.array(surf_img, dtype=np.uint8)
+        else:
+            raw_sem_path = os.path.join(
+                asset_path, map_name, f"{map_name}-1024-sem.png"
+            )
+            with _open_bundled_raster(raw_sem_path) as planning_map:
+                x, y = planning_map.size
+                scale = metric.raw_to_surface_scale
+                pmap = np.array(
+                    planning_map.resize((int(x / scale), int(y / scale))),
+                    dtype=np.uint8,
+                )
     if return_labels:
         return arr, map_img, pmap, labels
     return arr, map_img, pmap

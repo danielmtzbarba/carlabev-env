@@ -4,15 +4,18 @@ from __future__ import annotations
 
 import os
 from pathlib import Path
+import warnings
 
 import networkx as nx
 import numpy as np
+from PIL import Image
 import pytest
 
-from CarlaBEV.config import EnvConfig
+from CarlaBEV.config import EnvConfig, get_env_capabilities
 from CarlaBEV.envs.geometry import (
     MAP_VISIBLE_METERS,
     SUPPORTED_MAPS,
+    SUPPORTED_SURFACE_SIZES,
     MetricFrame,
     visible_meters_for_map,
 )
@@ -34,7 +37,6 @@ from CarlaBEV.src.scenes.signals import load_map_signals
 from CarlaBEV.src.units import UnitContract
 
 EXPECTED_TOWNS = ("Town01", "Town02", "Town05", "Town07", "Town10HD")
-BASE_RASTER_SIZES = (64, 128, 256, 512)
 
 
 @pytest.fixture(scope="module", autouse=True)
@@ -47,6 +49,7 @@ def _headless_pygame():
 
 def test_supported_maps_and_metric_frames():
     assert SUPPORTED_MAPS == EXPECTED_TOWNS
+    assert set(EXPECTED_TOWNS).issubset(get_env_capabilities()["maps"])
     for town in EXPECTED_TOWNS:
         assert MAP_VISIBLE_METERS[town] == 64.0
         assert visible_meters_for_map(town) == 64.0
@@ -62,13 +65,16 @@ def test_town_assets_and_load_map(town: str):
     assert (town_dir / f"{prefix}-lanes.json").is_file()
     assert (town_dir / f"{prefix}-lights.json").is_file()
 
-    for size in BASE_RASTER_SIZES:
+    for size in SUPPORTED_SURFACE_SIZES:
         assert (town_dir / f"{town}-{size}-sem.png").is_file()
         assert (town_dir / f"{town}-{size}-rgb.png").is_file()
+        EnvConfig(map_name=town, size=size)
         metric = MetricFrame.for_map(town, size)
-        sem_rgb, rgb_surface, pmap, labels = load_map(
-            town, size, metric=metric, return_labels=True
-        )
+        with warnings.catch_warnings():
+            warnings.simplefilter("error", Image.DecompressionBombWarning)
+            sem_rgb, rgb_surface, pmap, labels = load_map(
+                town, size, metric=metric, return_labels=True
+            )
         assert sem_rgb.ndim == 3 and sem_rgb.shape[2] == 3
         assert sem_rgb.shape[:2] == labels.shape == pmap.shape
         assert rgb_surface.get_size() == (labels.shape[1], labels.shape[0])
@@ -117,7 +123,6 @@ def test_town_signals_and_scene_identity(town: str):
 
     prefix = town.lower()
     assert f"{town}/{town}-128-sem.png" in ident.asset_sha256
+    assert f"{town}/{town}-1024-sem.png" in ident.asset_sha256
     assert f"{town}/{prefix}-lanes.json" in ident.asset_sha256
     assert f"{town}/{prefix}-lights.json" in ident.asset_sha256
-    if town == "Town01":
-        assert "Town01/Town01-1024-sem.png" in ident.asset_sha256

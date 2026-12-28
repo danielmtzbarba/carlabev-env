@@ -18,9 +18,9 @@ Discrete actions map to `[gas, steer, brake]` triplets.
 Examples for the default `discrete9_v1` profile (other profiles have different indices):
 
 - `1 -> [1, 0, 0]` gas
-- `3 -> [1, 1, 0]` gas + steer left
-- `4 -> [1, -1, 0]` gas + steer right
-- `7 -> [0, 1, 1]` brake + steer left
+- `3 -> [1, 1, 0]` gas + steer right
+- `4 -> [1, -1, 0]` gas + steer left
+- `7 -> [0, 1, 1]` brake + steer right
 
 Additional discrete profiles live in [action_profiles.py](../config/action_profiles.py):
 

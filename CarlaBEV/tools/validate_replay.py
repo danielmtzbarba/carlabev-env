@@ -863,6 +863,13 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     # --- env
     group = parser.add_argument_group("environment")
+    group.add_argument(
+        "--map-name",
+        "--town",
+        dest="map_name",
+        default="Town01",
+        help="CARLA town name (default: Town01).",
+    )
     group.add_argument("--size", type=int, default=128)
     group.add_argument("--physics-dt", type=float, default=0.1)
     group.add_argument("--action-repeat", type=int, default=1)
@@ -974,7 +981,7 @@ def _strip_reset_mask(options: dict[str, Any]) -> dict[str, Any]:
 
 def build_spec_from_args(args, *, scene_library_path: str | None) -> ReplaySpec:
     env_kwargs: dict[str, Any] = dict(
-        map_name="Town01",
+        map_name=str(args.map_name),
         render_mode="rgb_array",
         obs_mode=args.obs_mode,
         action_mode=args.action_mode,

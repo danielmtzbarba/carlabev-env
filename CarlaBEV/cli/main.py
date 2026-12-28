@@ -14,6 +14,8 @@ USAGE = """Usage:
   carlabev scene analyze-library [ARGS...]
   carlabev scene verify-library [ARGS...]   # regenerate cached scenes here, compare spec digests
   carlabev scene analyze-routes [ARGS...]
+  carlabev graph build [ARGS...]
+  carlabev graph visualize [ARGS...]
   carlabev graph build-town01-canonical [ARGS...]
   carlabev graph visualize-town01-canonical [ARGS...]
   carlabev validate simulator-semantics [ARGS...]
@@ -91,14 +93,11 @@ def main(argv: Sequence[str] | None = None) -> int:
             )
     elif group == "graph":
         command = _pop_command(tokens, "graph command")
-        if command == "build-town01-canonical":
+        if command in {"build", "build-town01-canonical"}:
             return int(
-                _invoke_module_main(
-                    "CarlaBEV.tools.build_town01_canonical_graph", tokens
-                )
-                or 0
+                _invoke_module_main("CarlaBEV.tools.build_lane_graph", tokens) or 0
             )
-        if command == "visualize-town01-canonical":
+        if command in {"visualize", "visualize-town01-canonical"}:
             return int(
                 _invoke_module_main(
                     "CarlaBEV.tools.visualize_town01_canonical_graph", tokens

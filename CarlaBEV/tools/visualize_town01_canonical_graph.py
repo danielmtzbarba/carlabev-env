@@ -7,13 +7,14 @@ import plotly.graph_objects as go
 from PIL import Image
 import numpy as np
 
+from CarlaBEV.envs.geometry import SUPPORTED_MAPS
 from CarlaBEV.envs.utils import asset_path
 from CarlaBEV.src.actors.junctions import junction_geometry
-from CarlaBEV.src.planning.town01_canonical_graph import (
+from CarlaBEV.src.planning.lane_graph import (
     DEFAULT_TOWN_NAME,
-    build_town01_canonical_vehicle_graph,
-    load_canonical_vehicle_graph,
-    summarize_canonical_graph,
+    build_lane_graph,
+    load_lane_graph,
+    summarize_lane_graph,
 )
 
 
@@ -46,28 +47,46 @@ FLOW_ARROW_STYLES = {
 }
 
 
-def _load_or_build_graph(*, rebuild: bool = False):
+def _load_or_build_graph(
+    town_name: str = DEFAULT_TOWN_NAME, *, rebuild: bool = False
+):
     if rebuild:
-        return build_town01_canonical_vehicle_graph()
-    return load_canonical_vehicle_graph()
+        return build_lane_graph(town_name)
+    return load_lane_graph(town_name)
 
 
 def _background_image_array(
     town_name: str = DEFAULT_TOWN_NAME,
     *,
     max_dim: int = 1400,
-) -> tuple[np.ndarray, float, float] | None:
-    image_path = Path(asset_path) / town_name / f"{town_name}-1024-rgb.png"
-    if not image_path.exists():
+) -> tuple[np.ndarray, float, float, float, float] | None:
+    image_path = None
+    asset_scale = 1024
+    for candidate_scale in (1024, 512, 256, 128):
+        p = Path(asset_path) / town_name / f"{town_name}-{candidate_scale}-rgb.png"
+        if p.exists():
+            image_path = p
+            asset_scale = candidate_scale
+            break
+    if image_path is None:
         return None
     image = Image.open(image_path).convert("RGB")
     width, height = image.size
+    raw_factor = 1024.0 / float(asset_scale)
+    raw_width = width * raw_factor
+    raw_height = height * raw_factor
     scale = min(1.0, max_dim / max(width, height))
     resized = image.resize(
         (max(1, int(round(width * scale))), max(1, int(round(height * scale)))),
         Image.Resampling.BILINEAR,
     )
-    return np.asarray(resized), width / resized.size[0], height / resized.size[1]
+    return (
+        np.asarray(resized),
+        raw_width / resized.size[0],
+        raw_height / resized.size[1],
+        raw_width,
+        raw_height,
+    )
 
 
 def _edge_trace(
@@ -251,18 +270,21 @@ def _direction_arrow_trace(
 
 def build_figure(
     *,
+    town_name: str = DEFAULT_TOWN_NAME,
     rebuild: bool = False,
     show_background: bool = True,
     junction_id: str | None = None,
     show_arrows: bool = True,
 ) -> go.Figure:
-    graph = _load_or_build_graph(rebuild=rebuild)
-    summary = summarize_canonical_graph(graph)
+    graph = _load_or_build_graph(town_name=town_name, rebuild=rebuild)
+    summary = summarize_lane_graph(graph)
     traces = []
+    bg_bounds: tuple[float, float] | None = None
     if show_background:
-        background = _background_image_array()
+        background = _background_image_array(town_name)
         if background is not None:
-            background_img, dx, dy = background
+            background_img, dx, dy, raw_w, raw_h = background
+            bg_bounds = (raw_w, raw_h)
             traces.append(
                 go.Image(
                     z=background_img,
@@ -271,7 +293,7 @@ def build_figure(
                     dx=dx,
                     dy=dy,
                     opacity=0.45,
-                    name="Town01 RGB Map",
+                    name=f"{town_name} RGB Map",
                     hoverinfo="skip",
                 )
             )
@@ -297,7 +319,7 @@ def build_figure(
     title_suffix = f" | junction={junction_id}" if junction_id is not None else ""
     fig.update_layout(
         title=(
-            "Town01 Canonical Vehicle Graph"
+            f"{town_name} Vehicle Lane Graph"
             f"{title_suffix}"
             f"<br><sup>nodes={summary.node_count}, edges={summary.edge_count}, "
             f"weak_components={summary.weak_component_count}, junctions={summary.junction_count}, "
@@ -318,31 +340,45 @@ def build_figure(
             cx, cy, _arms = geometry
             fig.update_xaxes(range=[cx - 900, cx + 900])
             fig.update_yaxes(range=[cy + 900, cy - 900])
+    elif bg_bounds is not None:
+        raw_w, raw_h = bg_bounds
+        fig.update_xaxes(range=[0, raw_w])
+        fig.update_yaxes(range=[raw_h, 0])
     else:
-        fig.update_xaxes(range=[0, 8192])
-        fig.update_yaxes(range=[10240, 0])
+        xs = [float(d["pos_raw"][0]) for _, d in graph.nodes(data=True)]
+        ys = [float(d["pos_raw"][1]) for _, d in graph.nodes(data=True)]
+        if xs and ys:
+            fig.update_xaxes(range=[min(xs) - 256, max(xs) + 256])
+            fig.update_yaxes(range=[max(ys) + 256, min(ys) - 256])
     return fig
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(
-        description="Create an interactive Plotly visualization of the Town01 canonical graph."
+        description="Create an interactive Plotly visualization of a town's vehicle lane graph."
+    )
+    parser.add_argument(
+        "--town",
+        "--map-name",
+        dest="town",
+        default=DEFAULT_TOWN_NAME,
+        help=f"Town name ({', '.join(SUPPORTED_MAPS)}; default: {DEFAULT_TOWN_NAME}).",
     )
     parser.add_argument(
         "--output",
         type=Path,
-        default=Path("debug_log/town01_canonical_graph.html"),
-        help="HTML file to write.",
+        default=None,
+        help="HTML file to write (default: debug_log/<town>_lane_graph.html).",
     )
     parser.add_argument(
         "--rebuild",
         action="store_true",
-        help="Rebuild the canonical graph from the lane data instead of loading the saved pickle.",
+        help="Rebuild the lane graph from <town>-lanes.json instead of using the cache.",
     )
     parser.add_argument(
         "--no-background",
         action="store_true",
-        help="Disable the Town01 RGB background image overlay.",
+        help="Disable the town RGB background image overlay.",
     )
     parser.add_argument(
         "--junction-id",
@@ -357,15 +393,17 @@ def main() -> int:
     )
     args = parser.parse_args()
 
+    output = args.output or Path(f"debug_log/{args.town.lower()}_lane_graph.html")
     fig = build_figure(
+        town_name=args.town,
         rebuild=args.rebuild,
         show_background=not args.no_background,
         junction_id=args.junction_id,
         show_arrows=not args.hide_arrows,
     )
-    args.output.parent.mkdir(parents=True, exist_ok=True)
-    fig.write_html(args.output, include_plotlyjs="cdn")
-    print(args.output.resolve())
+    output.parent.mkdir(parents=True, exist_ok=True)
+    fig.write_html(output, include_plotlyjs="cdn")
+    print(output.resolve())
     return 0
 
 

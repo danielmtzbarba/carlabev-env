@@ -496,9 +496,7 @@ def _traffic_rules_rows(dt: float) -> list[dict]:
 
     # right of way: two NPCs merging at T-junction 332 (south->north vs west->north)
     def crossing(u):
-        from CarlaBEV.src.planning.town01_canonical_graph import (
-            load_canonical_vehicle_graph,
-        )
+        from CarlaBEV.src.planning.lane_graph import load_lane_graph
         from CarlaBEV.src.scenes.scenarios.red_light_running import (
             _connector_chains,
             _walk_downstream,
@@ -507,7 +505,7 @@ def _traffic_rules_rows(dt: float) -> list[dict]:
 
         random.seed(1)
         np.random.seed(1)
-        graph = load_canonical_vehicle_graph("Town01")
+        graph = load_lane_graph("Town01")
         entries = {
             f"{d['canonical_road_id']}:{d['canonical_lane_id']}": n
             for n, d in graph.nodes(data=True)

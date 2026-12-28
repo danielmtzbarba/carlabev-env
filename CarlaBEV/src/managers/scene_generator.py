@@ -171,8 +171,12 @@ class SceneGenerator:
         self.planners = PlannerManager(self.map_name, metric=self.metric)
 
         self.scenarios = {
-            "lead_brake": LeadBrakeScenario(map_size=self.size, units=self.units),
-            "jaywalk": JaywalkScenario(map_size=self.size, units=self.units),
+            "lead_brake": LeadBrakeScenario(
+                map_size=self.size, map_name=self.map_name, units=self.units
+            ),
+            "jaywalk": JaywalkScenario(
+                map_size=self.size, map_name=self.map_name, units=self.units
+            ),
             "red_light_runner": RedLightRunningScenario(
                 map_size=self.size, map_name=self.map_name, units=self.units
             ),

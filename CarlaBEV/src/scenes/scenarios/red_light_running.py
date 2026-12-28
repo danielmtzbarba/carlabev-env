@@ -233,6 +233,18 @@ def _measure_vehicle_eta_s(
     return float(best_t)
 
 
+def _are_crossing_headings(yaw_a: float, yaw_b: float) -> bool:
+    """Return True when two approach headings cross at roughly 90 degrees (45..135 deg)."""
+    diff = abs((yaw_a - yaw_b + math.pi) % (2.0 * math.pi) - math.pi)
+    return math.radians(45.0) <= diff <= math.radians(135.0)
+
+
+def _stop_heading_name(stop: SignalStopSpec) -> str:
+    if stop.controls_heading is not None:
+        return stop.controls_heading
+    return _heading_name_from_rad(stop.heading_rad)
+
+
 class RedLightRunningScenario(Scenario):
     """
     Scenario where a perpendicular adversary runs a red light at a signalised
@@ -319,8 +331,8 @@ class RedLightRunningScenario(Scenario):
             ordered_stops = sorted(
                 (s for lane, s in stops.items() if lane in entries),
                 key=lambda s: (
-                    _PREFERRED_EGO_HEADINGS.index(s.controls_heading)
-                    if s.controls_heading in _PREFERRED_EGO_HEADINGS
+                    _PREFERRED_EGO_HEADINGS.index(_stop_heading_name(s))
+                    if _stop_heading_name(s) in _PREFERRED_EGO_HEADINGS
                     else 99,
                     s.lane,
                 ),
@@ -333,6 +345,7 @@ class RedLightRunningScenario(Scenario):
             best_rank = None
             for e_order, e_stop in enumerate(ordered_stops):
                 e_entry = entries[e_stop.lane]
+                e_heading_name = _stop_heading_name(e_stop)
                 for e_turn, e_chain in _connector_chains(graph, e_entry):
                     if e_turn != "straight":
                         continue
@@ -344,8 +357,8 @@ class RedLightRunningScenario(Scenario):
                         dtype=float,
                     )
                     for a_stop in ordered_stops:
-                        if a_stop.controls_heading not in _PERP_HEADINGS.get(
-                            e_stop.controls_heading, ()
+                        if not _are_crossing_headings(
+                            e_stop.heading_rad, a_stop.heading_rad
                         ):
                             continue
                         a_entry = entries[a_stop.lane]
@@ -370,7 +383,7 @@ class RedLightRunningScenario(Scenario):
                                 float(graph.nodes[a_chain[-1]]["heading_rad"])
                             )
                             # True perpendicular / opposite crossing beats trailing merge.
-                            is_true_crossing = adv_exit_dir != e_stop.controls_heading
+                            is_true_crossing = adv_exit_dir != e_heading_name
                             rank = (
                                 0 if is_true_crossing else 1,
                                 e_order,
@@ -446,9 +459,9 @@ class RedLightRunningScenario(Scenario):
                     center_raw=center_raw,
                     center_surface=center_surface,
                     conflict_m=conflict_m,
-                    ego_start_dir=_HEADING_TO_START_DIR[e_stop.controls_heading],
-                    ego_end_dir=e_stop.controls_heading,
-                    adv_start_dir=_HEADING_TO_START_DIR[a_stop.controls_heading],
+                    ego_start_dir=_HEADING_TO_START_DIR[_stop_heading_name(e_stop)],
+                    ego_end_dir=_stop_heading_name(e_stop),
+                    adv_start_dir=_HEADING_TO_START_DIR[_stop_heading_name(a_stop)],
                     adv_end_dir=adv_exit_dir,
                     ego_stop=e_stop,
                     adv_stop=a_stop,
@@ -539,6 +552,9 @@ class RedLightRunningScenario(Scenario):
             length=length_px,
             units=self.units,
             controls_heading=stop.controls_heading,
+            controls_yaw=(
+                None if stop.controls_heading is not None else stop.heading_rad
+            ),
             cycle=cycle,
             light_id=stop.light_id,
             group_id=stop.group_id,
@@ -551,9 +567,12 @@ class RedLightRunningScenario(Scenario):
     ) -> tuple[tuple[float, float], tuple[float, float]]:
         """World-fixed crossing line segment spanning the ego's road at the conflict point."""
         cx, cy = template.conflict_m
-        if template.ego_start_dir in ("south", "north"):
-            return (cx - half_width_m, cy), (cx + half_width_m, cy)
-        return (cx, cy - half_width_m), (cx, cy + half_width_m)
+        yaw = float(template.ego_stop.heading_rad)
+        rx, ry = -math.sin(yaw), math.cos(yaw)
+        return (
+            (cx - half_width_m * rx, cy - half_width_m * ry),
+            (cx + half_width_m * rx, cy + half_width_m * ry),
+        )
 
     def sample(self, level: int = 1, **kwargs):
         if "config_file" in kwargs and kwargs.get("config_file"):

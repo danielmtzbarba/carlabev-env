@@ -33,6 +33,62 @@ import numpy as np
 from CarlaBEV.src.randomness import derive_seed
 
 
+SPAWN_REACTION_TIME_S = 0.1  # the follower reacts one control step late
+SPAWN_STOP_MARGIN_M = 0.5  # gap left once stopped
+SPAWN_AHEAD_LATERAL_M = 2.0  # half-width of the corridor ahead of a spawn
+
+
+def stoppable_speed_mps(
+    gap_m: float,
+    decel_mps2: float,
+    reaction_s: float = SPAWN_REACTION_TIME_S,
+    margin_m: float = SPAWN_STOP_MARGIN_M,
+) -> float:
+    """Highest speed from which a car stops ``margin_m`` short of a body ``gap_m`` ahead.
+
+    Solves ``v * reaction_s + v**2 / (2 * decel_mps2) = gap_m - margin_m``.
+    """
+    distance_m = float(gap_m) - float(margin_m)
+    if distance_m <= 0.0:
+        return 0.0
+    b, t = float(decel_mps2), float(reaction_s)
+    return b * (-t + math.sqrt(t * t + 2.0 * distance_m / b))
+
+
+def limit_spawn_speed(actor, others) -> bool:
+    """Lower ``actor``'s spawn speed so it can stop behind the nearest body ahead.
+
+    A body is ahead when its centre lies in front of the actor along its
+    heading, within ``SPAWN_AHEAD_LATERAL_M`` to either side. Bodies ahead are
+    treated as standing. Call after ``actor.reset()``, once its pose is final.
+    Returns True if the speed was lowered.
+    """
+    from CarlaBEV.src.geometry.collision import gap_between
+
+    if float(getattr(actor, "initial_speed_mps", 0.0) or 0.0) <= 0.0:
+        return False
+    body = actor.body()
+    hx, hy = math.cos(body.yaw), math.sin(body.yaw)
+    nearest_gap_m = None
+    for other in others:
+        if other is None or other is actor or not hasattr(other, "body"):
+            continue
+        if getattr(other, "despawned", False):
+            continue
+        other_body = other.body()
+        dx, dy = other_body.x_m - body.x_m, other_body.y_m - body.y_m
+        if dx * hx + dy * hy <= 0.0 or abs(dy * hx - dx * hy) > SPAWN_AHEAD_LATERAL_M:
+            continue
+        gap_m = gap_between(body, other_body)
+        if nearest_gap_m is None or gap_m < nearest_gap_m:
+            nearest_gap_m = gap_m
+    if nearest_gap_m is None:
+        return False
+    return actor.limit_initial_speed_mps(
+        stoppable_speed_mps(nearest_gap_m, actor.traffic_max_decel_mps2)
+    )
+
+
 @dataclass
 class LifecycleStats:
     recycled: int = 0
@@ -218,6 +274,17 @@ class TrafficLifecycle:
             if not self._spawn_is_clear(actor, rx, ry, hero, others):
                 continue
             self._redispatch(actor, rx, ry)
+            limit_spawn_speed(
+                actor,
+                [
+                    hero,
+                    *(
+                        o
+                        for o in (others or ())
+                        if getattr(o, "kind", None) == "vehicle"
+                    ),
+                ],
+            )
             self.stats.recycled += 1
             self.stats.events.append(
                 {

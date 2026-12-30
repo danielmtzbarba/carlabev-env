@@ -532,6 +532,19 @@ class Actor:
             self.initial_speed_mps
         )
 
+    def limit_initial_speed_mps(self, speed_mps):
+        """Lower the spawn speed after reset(); the controller starts at it too.
+
+        Never raises the speed. Returns True if the speed changed.
+        """
+        current = float(self.initial_speed_mps or 0.0)
+        limited = max(0.0, min(float(speed_mps), current))
+        if limited >= current:
+            return False
+        self.set_initial_speed_mps(limited)
+        self._controller.v_mps = limited
+        return True
+
     def set_startup_ramp_duration(self, duration_s):
         self.startup_ramp_duration_s = max(0.0, float(duration_s))
 

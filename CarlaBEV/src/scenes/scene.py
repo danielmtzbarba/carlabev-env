@@ -323,7 +323,13 @@ class Scene:
                         collision_class = contact.classification
                 else:
                     actor_id, collision = actor.trigger(hero_rect)
-                    if collision and result is None:
+                    # Every overlapping target is consumed, so the goal must
+                    # win over a checkpoint reached on the same step or it is
+                    # lost for the rest of the episode. A vehicle or
+                    # pedestrian collision (checked earlier) still wins.
+                    if collision and (
+                        result is None or (result == "target" and actor_id == "goal")
+                    ):
                         result = id_type
                         coll_id = str(actor_id)
 

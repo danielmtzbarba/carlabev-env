@@ -19,7 +19,7 @@ from CarlaBEV.src.geometry.collision import gap_between
 
 PATH_SPACING_M = 1.0
 CURVATURE_HALF_WINDOW = 3
-MIN_CURVE_SPEED_MPS = 2.0
+MIN_CURVE_SPEED_MPS = 0.5  # the ego cannot steer below 0.1 m/s
 MIN_PREDICTION_SPEED_MPS = 2.0
 STALL_SPEED_MPS = 1.0
 TIME_OFFSETS_S = (-0.5, 0.0, 0.5)
@@ -51,6 +51,40 @@ def visibility_speed_cap(range_m: float, decel_mps2: float, reaction_s: float) -
     return a * (math.sqrt(t * t + 2.0 * max(range_m, 0.0) / a) - t)
 
 
+def steering_speed_cap(
+    curvature,
+    *,
+    wheelbase_m: float,
+    steer_max_deg: float,
+    steer_min_deg: float,
+    steer_speed_scale_per_mps: float,
+    fraction: float,
+):
+    """Highest speed at which the ego can steer each curvature.
+
+    The ego's steering limit is ``clamp(steer_max / (1 + k v), steer_min,
+    steer_max)``; a curvature ``kappa`` needs ``atan(L kappa)``. The cap is the
+    largest ``v`` with ``fraction * limit(v) >= needed``: ``inf`` when even the
+    minimum limit suffices, ``0`` when even the maximum does not.
+    """
+    needed_deg = np.degrees(np.arctan(wheelbase_m * np.abs(np.asarray(curvature))))
+    max_deg = fraction * float(steer_max_deg)
+    min_deg = fraction * float(steer_min_deg)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        cap = (max_deg / needed_deg - 1.0) / float(steer_speed_scale_per_mps)
+    cap = np.where(needed_deg <= min_deg, np.inf, cap)
+    return np.where(needed_deg > max_deg, 0.0, np.maximum(cap, 0.0))
+
+
+def _brake_into(cap, s, decel_mps2):
+    """Lower each cap so the next one can be reached braking at ``decel_mps2``."""
+    cap = np.array(cap, dtype=float)
+    for i in range(len(cap) - 2, -1, -1):
+        ds = max(float(s[i + 1] - s[i]), 0.0)
+        cap[i] = min(cap[i], math.sqrt(cap[i + 1] ** 2 + 2.0 * decel_mps2 * ds))
+    return cap
+
+
 class Autopilot:
     def __init__(self, config: AutopilotConfig | None = None):
         self.config = config or AutopilotConfig()
@@ -70,7 +104,19 @@ class Autopilot:
             decel_mps2=self.config.comfort_decel_mps2,
             v_max_mps=self._speed_limit(env),
         )
-        self._path = (x, y, yaw, np.maximum(cap, MIN_CURVE_SPEED_MPS))
+        # The lateral-acceleration profile alone can plan a corner faster than
+        # the ego's speed-dependent steering limit allows, and the car runs wide.
+        steer_cap = steering_speed_cap(
+            curvature,
+            wheelbase_m=hero.L,
+            steer_max_deg=hero.max_action_steer_deg,
+            steer_min_deg=hero.min_action_steer_deg,
+            steer_speed_scale_per_mps=hero.steer_speed_scale_mps,
+            fraction=self.config.steer_authority_fraction,
+        )
+        cap = np.maximum(np.minimum(cap, steer_cap), MIN_CURVE_SPEED_MPS)
+        cap = _brake_into(cap, s, self.config.comfort_decel_mps2)
+        self._path = (x, y, yaw, cap)
         self._index = 0
         self._waited_s = 0.0
         self.last_debug = {}
@@ -118,10 +164,15 @@ class Autopilot:
 
         speed_limit = self._speed_limit(env)
         curve_cap = self._path[3]
-        ahead = min(index + int(0.5 * v / PATH_SPACING_M), len(curve_cap) - 1)
+        # The speed command is proportional (gain k), so it lags a falling
+        # target by slope * (1/k - lookahead). Looking 1/k seconds ahead
+        # removes that lag; taking the lowest cap in the window keeps the
+        # target from rising into a corner exit before the apex is passed.
+        lookahead_s = 1.0 / cfg.speed_gain
+        ahead = min(index + int(lookahead_s * v / PATH_SPACING_M), len(curve_cap) - 1)
         caps = {
             "free": speed_limit,
-            "curve": float(curve_cap[ahead]),
+            "curve": float(np.min(curve_cap[index : ahead + 1])),
             "visibility": visibility_speed_cap(
                 range_m, hero.max_brake_mps2, cfg.reaction_time_s
             ),

@@ -202,6 +202,27 @@ class ActorManager:
                     continue
                 if hasattr(actor, "reset"):
                     actor.reset()
+        self._limit_background_spawn_speeds()
+
+    def _limit_background_spawn_speeds(self):
+        """Spawn background vehicles no faster than they can stop behind a body ahead.
+
+        Only procedural traffic (``recyclable``) is limited; scenario actors keep
+        their designed speeds. Bodies ahead are the ego and other vehicles.
+        """
+        from CarlaBEV.src.managers.traffic_lifecycle import limit_spawn_speed
+
+        vehicles = [
+            v
+            for v in self.actors.get("vehicle", []) or []
+            if getattr(v, "_controller", None) is not None
+            and not getattr(v, "despawned", False)
+        ]
+        hero = self.actors.get("agent")
+        others = [*([hero] if hero is not None else []), *vehicles]
+        for vehicle in vehicles:
+            if getattr(vehicle, "recyclable", False):
+                limit_spawn_speed(vehicle, others)
 
     def step_all(self, t, dt):
         """Step all non-hero actors with the scene clock's (t, dt).

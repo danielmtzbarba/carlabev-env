@@ -14,6 +14,8 @@ class AutopilotConfig(BaseModel):
     """Half side of the heading-up square it perceives. None = BEV forward extent."""
     use_signals: bool = True
     lat_accel_max_mps2: float = Field(default=2.0, gt=0.0)
+    steer_authority_fraction: float = Field(default=0.9, gt=0.0, le=1.0)
+    """Share of the ego's speed-dependent steering limit a planned corner may use."""
     comfort_decel_mps2: float = Field(default=3.0, gt=0.0)
     speed_gain: float = Field(default=1.0, gt=0.0)
     reaction_time_s: float = Field(default=0.3, ge=0.0)

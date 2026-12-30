@@ -39,11 +39,28 @@ observation raster; `--window-size` only scales the window. Q closes the window.
 | Constraint | Meaning |
 |---|---|
 | `free` | speed limit |
-| `curve` | lateral-acceleration bound on the route curvature |
+| `curve` | corner speed along the route (see [Corner speeds](#corner-speeds)) |
 | `visibility` | stopping distance fits inside the perception range |
 | `lead`, `signal`, `yield` | the traffic rules of background vehicles (IDM, stop lines, junction right-of-way) |
 | `conflict`, `pedestrian` | constant-velocity prediction meets the ego's path along its route |
 | `emergency` | full brake for a conflict that comfortable braking cannot avoid |
+
+## Corner speeds
+
+The planned speed at each route point is the lowest of:
+
+- the lateral-acceleration bound `sqrt(lat_accel_max_mps2 / curvature)`;
+- the steering bound: the highest speed at which `steer_authority_fraction` times the
+  ego's speed-dependent steering limit `clamp(steer_max / (1 + k v), steer_min, steer_max)`
+  still covers the angle `atan(wheelbase * curvature)` the corner needs;
+- the speed limit.
+
+It never goes below 0.5 m/s (the ego cannot steer when stopped), and is lowered
+backwards along the route so each corner is reached braking at `comfort_decel_mps2`.
+The steering parameters are read from the ego, so the profile follows any change to
+its steering model. The speed target is the lowest planned speed within the next
+`1 / speed_gain` seconds of travel: the speed command is proportional, and looking
+this far ahead removes its lag behind a falling target.
 
 ## Perception
 
@@ -60,6 +77,7 @@ ignored; the default is the BEV extent (32 m at 0.5 m/px).
 | `perception_range_m` | BEV extent | m |
 | `use_signals` | true | |
 | `lat_accel_max_mps2` | 2.0 | m/s² |
+| `steer_authority_fraction` | 0.9 | share of the ego's steering limit |
 | `comfort_decel_mps2` | 3.0 | m/s² |
 | `speed_gain` | 1.0 | 1/s |
 | `reaction_time_s` | 0.3 | s |
@@ -74,7 +92,7 @@ Steering, throttle and brake invert the ego model, ignoring its first-order lags
 For discrete profiles:
 
 1. A braking action is chosen when the wanted deceleration exceeds half of `comfort_decel_mps2`; otherwise only non-braking actions are considered.
-2. Below 1 m/s with throttle wanted, zero-throttle actions are excluded.
+2. Below 1 m/s with acceleration wanted (however small), zero-throttle actions are excluded, so a slow corner target from rest cannot round to no throttle.
 3. The action minimising `2 |steer error| + |gas error|` is taken; ties go to the lowest index.
 
 `discrete30_v1` has a single braking action (full brake, no steering), so any braking
@@ -83,5 +101,6 @@ in that profile is at the ego's maximum.
 ## Limitations
 
 - No lane changes or overtaking: a stationary vehicle in the ego lane blocks the ego.
-- Turns across oncoming traffic are not modelled by the right-of-way rules.
+- Turns across oncoming traffic are not modelled by the right-of-way rules. The ego can
+  stop inside the oncoming lane when it predicts a conflict there.
 - Parameters are not yet calibrated on frozen scene splits.

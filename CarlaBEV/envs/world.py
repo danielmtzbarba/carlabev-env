@@ -74,6 +74,53 @@ def map_labels_to_ids(label_array: np.ndarray) -> np.ndarray:
     return ids
 
 
+ROAD_ISLAND_MAX_AREA_M2 = 3.0
+"""Largest non-drivable patch inside the road treated as an export artefact."""
+
+
+def fill_road_islands(
+    ids: np.ndarray, m_per_px: float, max_area_m2: float = ROAD_ISLAND_MAX_AREA_M2
+) -> tuple[np.ndarray, int]:
+    """Fill small non-drivable patches enclosed by road with ``DRIVABLE``.
+
+    The exported rasters contain isolated non-drivable pixels inside the
+    carriageway (1-3 px at 0.5 m/px). The footprint check treats them as
+    walls, so a car driving over one reports a map collision on an empty
+    road. A patch is filled only if it is at most ``max_area_m2`` and every
+    pixel around it (8-connected) is drivable; curbs, buildings and medians
+    touch other non-drivable pixels or are larger and stay as they are.
+
+    Returns the cleaned ids and the number of pixels filled.
+    """
+    from scipy import ndimage
+
+    drivable = _CLASS_IS_DRIVABLE[ids]
+    labels, count = ndimage.label(~drivable, structure=np.ones((3, 3), dtype=bool))
+    if count == 0:
+        return ids, 0
+    max_px = max_area_m2 / (float(m_per_px) ** 2)
+    sizes = ndimage.sum_labels(np.ones_like(labels), labels, np.arange(1, count + 1))
+    out = ids.copy()
+    filled = 0
+    height, width = ids.shape
+    for label, objs in enumerate(ndimage.find_objects(labels), start=1):
+        if objs is None or sizes[label - 1] > max_px:
+            continue
+        y0, y1 = objs[0].start, objs[0].stop
+        x0, x1 = objs[1].start, objs[1].stop
+        if y0 == 0 or x0 == 0 or y1 == height or x1 == width:
+            continue  # touches the map border
+        window = labels[y0 - 1 : y1 + 1, x0 - 1 : x1 + 1]
+        patch = window == label
+        grown = ndimage.binary_dilation(patch, structure=np.ones((3, 3), dtype=bool))
+        ring = grown & ~patch
+        if not drivable[y0 - 1 : y1 + 1, x0 - 1 : x1 + 1][ring].all():
+            continue  # part of a curb, building or larger obstacle
+        out[y0 - 1 : y1 + 1, x0 - 1 : x1 + 1][patch] = int(SemanticClass.DRIVABLE)
+        filled += int(patch.sum())
+    return out, filled
+
+
 class BaseMap:
     """Map + scene + renderers for BEV environments."""
 
@@ -97,7 +144,13 @@ class BaseMap:
         _, _, _, label_array = load_map(
             cfg.map_name, cfg.size, metric=self._units.metric, return_labels=True
         )
-        self._static_ids = map_labels_to_ids(label_array)
+        # The loaded raster has label_array.shape; its pixel size follows from
+        # the metric frame (surface_size pixels span visible_meters).
+        metric = self._units.metric
+        raster_m_per_px = metric.meters_per_pixel * metric.surface_size / int(cfg.size)
+        self._static_ids, self.road_islands_filled = fill_road_islands(
+            map_labels_to_ids(label_array), raster_m_per_px
+        )
         self._query_map_arr = PALETTE_LUT[
             self._static_ids
         ]  # RGB view kept for compatibility

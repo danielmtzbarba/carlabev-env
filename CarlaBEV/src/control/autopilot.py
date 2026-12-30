@@ -131,7 +131,9 @@ class Autopilot:
         spec = get_action_profile_spec(env.cfg.action_profile_id)
         if spec.action_mode == "continuous":
             return np.asarray(gsb, dtype=np.float32)
-        return self._nearest_discrete(spec.discrete_actions, gsb, env.map.hero)
+        return self._nearest_discrete(
+            spec.discrete_actions, gsb, env.map.hero, accel_mps2=accel
+        )
 
     def _speed_limit(self, env) -> float:
         return self.config.target_speed_mps or env.units.scene.speed_limit_mps
@@ -314,15 +316,18 @@ class Autopilot:
         steer = 0.0 if full_lock <= 0.0 else min(max(delta / full_lock, -1.0), 1.0)
         return [float(gas), float(steer), float(brake)]
 
-    def _nearest_discrete(self, actions, gsb, hero) -> int:
+    def _nearest_discrete(self, actions, gsb, hero, accel_mps2=None) -> int:
         """Brake wins when coasting is not enough; otherwise steer, then gas."""
         gas, steer, brake = gsb
         wants_brake = brake * hero.max_brake_mps2 > 0.5 * self.config.comfort_decel_mps2
         candidates = [
             i for i, (_, _, b) in enumerate(actions) if (b > 0.0) == wants_brake
         ]
-        if not wants_brake and gas >= 0.15 and hero.v_mps < STALL_SPEED_MPS:
-            # Steering alone must not pick a zero-throttle action and stall the ego.
+        wants_speed = gas > 0.0 if accel_mps2 is None else accel_mps2 > 0.0
+        if not wants_brake and wants_speed and hero.v_mps < STALL_SPEED_MPS:
+            # Steering alone must not pick a zero-throttle action and stall the
+            # ego: a small wanted throttle (a slow corner target from rest)
+            # would otherwise round to none and the ego would never move.
             candidates = [i for i in candidates if actions[i][0] > 0.0]
         return min(
             candidates,

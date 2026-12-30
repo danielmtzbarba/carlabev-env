@@ -92,7 +92,7 @@ Steering, throttle and brake invert the ego model, ignoring its first-order lags
 For discrete profiles:
 
 1. A braking action is chosen when the wanted deceleration exceeds half of `comfort_decel_mps2`; otherwise only non-braking actions are considered.
-2. Below 1 m/s with throttle wanted, zero-throttle actions are excluded.
+2. Below 1 m/s with acceleration wanted (however small), zero-throttle actions are excluded, so a slow corner target from rest cannot round to no throttle.
 3. The action minimising `2 |steer error| + |gas error|` is taken; ties go to the lowest index.
 
 `discrete30_v1` has a single braking action (full brake, no steering), so any braking

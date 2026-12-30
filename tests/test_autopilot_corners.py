@@ -145,3 +145,80 @@ def test_autopilot_stays_on_route_in_tight_corners(profile, seed):
         assert worst < 1.0
     finally:
         env.close()
+
+
+def _standing_hero():
+    env = _env("discrete30_v1")
+    _reset(env, TIGHT_CORNER_SEEDS[0])
+    return env, env.map.hero
+
+
+def test_small_wanted_acceleration_from_rest_gets_throttle():
+    # A 0.5 m/s corner target from rest wants ~0.5 m/s^2 (throttle ~0.11);
+    # rounding that to a no-throttle action left the ego standing forever.
+    from CarlaBEV.config.action_profiles import get_action_profile_spec
+
+    env, hero = _standing_hero()
+    try:
+        hero.v_mps = 0.0
+        actions = get_action_profile_spec("discrete30_v1").discrete_actions
+        chosen = actions[
+            Autopilot()._nearest_discrete(
+                actions, [0.11, 1.0, 0.0], hero, accel_mps2=0.5
+            )
+        ]
+        assert chosen[0] > 0.0
+    finally:
+        env.close()
+
+
+def test_settling_near_rest_does_not_force_throttle():
+    # Rolling resistance gives a small positive throttle while the autopilot
+    # is settling (wanting slight deceleration); that must not force throttle.
+    from CarlaBEV.config.action_profiles import get_action_profile_spec
+
+    env, hero = _standing_hero()
+    try:
+        hero.v_mps = 0.3
+        actions = get_action_profile_spec("discrete30_v1").discrete_actions
+        chosen = actions[
+            Autopilot()._nearest_discrete(
+                actions, [0.02, 0.0, 0.0], hero, accel_mps2=-0.1
+            )
+        ]
+        assert chosen[0] == 0.0
+    finally:
+        env.close()
+
+
+@pytest.mark.parametrize("profile", ["continuous_gsb_v1", "discrete30_v1"])
+def test_autopilot_does_not_stall_in_tight_town02_corner(profile):
+    # Town02, 100-250 m, no traffic, seed 2: the corner caps the plan at the
+    # 0.5 m/s floor. The discrete autopilot used to stop there for good.
+    mode = "continuous" if profile.startswith("continuous") else "discrete"
+    env = CarlaBEV(
+        EnvConfig(
+            render_mode="rgb_array",
+            action_mode=mode,
+            action_profile_id=profile,
+            scene_library_enabled=False,
+            map_name="Town02",
+            signals_enabled=True,
+            max_episode_duration_s=120.0,
+        )
+    )
+    try:
+        options = build_random_navigation_options(
+            RandomNavigationReset(difficulty_preset_id="no_traffic")
+        )
+        options["route_dist_range"] = [100, 250]
+        env.reset(seed=2, options=options)
+        autopilot = Autopilot()
+        autopilot.reset(env)
+        while True:
+            _, _, terminated, truncated, _ = env.step(autopilot.act(env))
+            if terminated or truncated:
+                break
+        assert not truncated
+    finally:
+        env.close()
